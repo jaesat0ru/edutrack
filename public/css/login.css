@@ -1,0 +1,290 @@
+/* ============================================
+   EduTrack Login Page
+   Colors / spacing pulled directly from Figma
+   ============================================ */
+
+:root {
+    --color-primary: #5938d9;   /* purple background + button */
+    --color-text: #000000;
+    --color-muted: #737373;     /* placeholder text / muted link */
+    --color-link: #1067cc;      /* "Forgot password?" link */
+    --color-border: #d2d2d2;    /* input border */
+    --color-input-bg: #fffbfb;
+    --color-card-bg: #efefef;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: 'Roboto', sans-serif;
+}
+
+.login-page {
+    display: flex;
+    min-height: 100vh;
+    background-color: var(--color-primary);
+}
+
+/* ---------- LEFT: photo panel ---------- */
+
+.login-visual {
+    position: relative;
+    flex: 0 0 49.2%;     /* 709 / 1440 from the design */
+    min-height: 100vh;
+    overflow: hidden;
+    background-image: url('/images/login-photo.jpg'); /* export "image 1" from Figma into this path */
+    background-size: cover;
+    background-position: center;
+    background-color: #1e1e1e; /* fallback while the photo isn't in place yet */
+}
+
+.login-visual__overlay {
+    position: absolute;
+    inset: 0;
+    background-color: rgba(30, 30, 30, 0.65);
+}
+
+.login-visual__brand {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    height: 100%;
+    padding: 40px;
+    text-align: center;
+}
+
+.login-visual__logo {
+    width: 300px;
+    height: auto;
+}
+
+.login-visual__wordmark {
+    margin: 0;
+    font-family: 'Solway', serif;
+    font-weight: 700;
+    font-size: 48px;
+    color: #ffffff;
+}
+
+.login-visual__wordmark .accent {
+    color: #684bd8;
+}
+
+/* ---------- RIGHT: purple area holding the card ---------- */
+
+.login-content {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 420px;
+    background-color: var(--color-card-bg);
+    border-radius: 20px;
+    box-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
+    padding: 24px 40px;
+}
+
+.login-card__title {
+    margin: 0 0 10px;
+    font-family: 'Roboto', sans-serif;
+    font-weight: 700;
+    font-size: 28px;
+    color: var(--color-text);
+    text-align: center;
+}
+
+.login-card__subtitle {
+    margin: 0 0 16px;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--color-text);
+    text-align: center;
+}
+
+/* ---------- Role selector ---------- */
+
+.role-select {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-weight: 600;
+    font-size: 14px;
+    justify-content: center;
+}
+
+.role-select__label {
+    width: 100%;
+    margin-bottom: 4px;
+}
+
+.role-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.role-option input[type="radio"] {
+    display: none;
+}
+
+.role-option__dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--color-border);
+    background-color: #fff;
+    display: inline-block;
+    position: relative;
+}
+
+.role-option input[type="radio"]:checked + .role-option__dot {
+    border-color: var(--color-primary);
+}
+
+.role-option input[type="radio"]:checked + .role-option__dot::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    background-color: var(--color-primary);
+}
+
+/* ---------- Form fields ---------- */
+
+.form-group {
+    margin-bottom: 12px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 4px;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--color-text);
+}
+
+.form-group input[type="email"],
+.form-group input[type="password"],
+.form-group input[type="text"] {
+    width: 100%;
+    height: 40px;
+    padding: 0 14px;
+    font-size: 13px;
+    font-family: 'Roboto', sans-serif;
+    color: var(--color-text);
+    background-color: var(--color-input-bg);
+    border: 2px solid var(--color-border);
+    border-radius: 12px;
+}
+
+.form-group input::placeholder {
+    color: var(--color-muted);
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: var(--color-primary);
+}
+
+.form-error {
+    display: block;
+    margin-top: 6px;
+    color: #d9534f;
+    font-size: 12px;
+}
+
+/* Password field + show/hide toggle */
+
+.password-field {
+    position: relative;
+}
+
+.password-toggle {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.password-toggle svg {
+    width: 100%;
+    height: 100%;
+}
+
+/* ---------- Button ---------- */
+
+.btn-login {
+    display: block;
+    width: 150px;
+    height: 42px;
+    margin: 6px auto 0;
+    background-color: var(--color-primary);
+    color: #ffffff;
+    font-family: 'Roboto', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    border: 2px solid var(--color-border);
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.btn-login:hover {
+    filter: brightness(1.08);
+}
+
+/* ---------- Footer links ---------- */
+
+.login-card__footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    font-size: 13px;
+}
+
+.link-muted {
+    color: var(--color-muted);
+    text-decoration: underline;
+}
+
+.link-primary {
+    color: var(--color-link);
+    text-decoration: underline;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 900px) {
+    .login-visual {
+        display: none; /* hide the photo panel on small screens, card takes over */
+    }
+
+    .login-card {
+        padding: 40px 32px;
+    }
+
+    .login-card__title {
+        font-size: 30px;
+    }
+}

@@ -1,0 +1,15 @@
+/* ============================================
+   EduTrack Sign Up page
+   Loaded AFTER login.css — this only holds what's
+   genuinely different between login and register.
+   ============================================ */
+
+.register-card .login-card__title {
+    text-align: center;
+}
+
+/* Only one link on this page ("Already have an account?"), so center it
+   instead of the space-between layout used on the login page. */
+.register-card__footer {
+    justify-content: center;
+}
