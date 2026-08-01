@@ -13,3 +13,7 @@ Route::get('/register', function () {
 Route::get('/forgot-password', function () {
     return 'Forgot password page coming soon!';
 })->name('password.request');
+
+Route::get('/student-dashboard', function () {
+    return view('dashboard.student');
+});
