@@ -66,11 +66,17 @@ body {
     font-style: italic;
 }
 
+.topbar__avatar-link {
+    display: block;
+    line-height: 0;
+}
+
 .topbar__avatar {
     width: 28px;
     height: 28px;
     border-radius: 50%;
     object-fit: cover;
+    display: block;
 }
 
 .not-ready {
@@ -81,13 +87,10 @@ body {
     padding: 40px 0;
 }
 
-/* ---------- Layout shell ---------- */
-
 .layout {
-    display: flex;
 }
 
-/* ---------- Sidebar ------------ */
+/* ---------- Sidebar ---------- */
 
 .sidebar {
     position: fixed;
@@ -107,10 +110,6 @@ body {
     display: flex;
     flex-direction: column;
     gap: 24px;
-    /* Sizes to the widest label ("CGPA Planner"), then gets centered as one
-       block via margin: 0 auto. Icons/text inside are left-aligned within
-       THIS box, so every icon lines up on the same vertical edge instead of
-       shifting per-row based on each label's length. */
     width: max-content;
     margin: 0 auto;
 }
@@ -166,6 +165,8 @@ body {
     margin: 0;
     width: 100%;
 }
+
+/* ---------- Main content ---------- */
 
 .main {
     margin-left: 240px;
@@ -305,7 +306,6 @@ body {
     display: inline-block;
 }
 
-/* These match the actual slice colors in the pie chart image */
 .pie-legend__dot--cbs { background: #d9481f; }
 .pie-legend__dot--crm { background: #e8952e; }
 .pie-legend__dot--stt { background: #6a9bd8; }
@@ -396,8 +396,4 @@ body {
     color: #737373;
     font-size: 18px;
     padding: 24px 0;
-}
-
-.btn-add-task:hover {
-    background: #4a2ec2;
 }

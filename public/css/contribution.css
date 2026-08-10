@@ -1,0 +1,105 @@
+.contribution-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+
+.subject-select-form {
+    margin: 0;
+}
+
+.subject-select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-color: #907ce3;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 16px;
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    padding: 8px 40px 8px 20px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.subject-select option {
+    color: #000;
+    font-weight: 400;
+    background: #fff;
+}
+
+.contribution-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.contribution-section {
+    padding: 4px 0;
+}
+
+.contribution-section .card__title {
+    margin-bottom: 4px;
+}
+
+.card__subtitle {
+    color: #737373;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+.contribution-divider {
+    border: none;
+    border-top: 1px solid #e5e5e5;
+    margin: 16px 0;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    text-align: left;
+    text-transform: uppercase;
+    font-size: 13px;
+    color: #737373;
+    padding: 8px 8px 12px 8px;
+    border-bottom: 1px solid #e5e5e5;
+}
+
+.data-table td {
+    padding: 14px 8px;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 16px;
+}
+
+.level-select {
+    border: 1px solid #d2d2d2;
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 14px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 4px 16px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.status-badge--active {
+    background: #4caf50;
+}
+
+.status-badge--inactive {
+    background: #e53935;
+}

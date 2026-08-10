@@ -8,6 +8,11 @@
 </head>
 <body>
 
+    {{--
+        Navbar is "sticky" (stays pinned to the top as you scroll) so it lines
+        up with the fixed sidebar below. Without this, the sidebar would stay
+        frozen in place while the navbar scrolled away, leaving a weird gap.
+    --}}
     <header class="topbar">
         <div class="topbar__logo">
             <img src="{{ asset('images/logo(3).png') }}" alt="EduTrack logo" class="topbar__logo-img">
@@ -20,38 +25,52 @@
                 <span class="topbar__username">{{ auth()->user()->name ?? 'John Doe' }}</span>
                 <span class="topbar__program">{{ auth()->user()->course ?? "There's nothing to show yet!" }}</span>
             </div>
-            <img src="{{ asset('images/avatar-placeholder.png') }}" alt="Profile picture" class="topbar__avatar">
+            {{-- Clicking the avatar also opens Settings, same as the sidebar link --}}
+            <a href="{{ url('/settings') }}" class="topbar__avatar-link" aria-label="Go to Settings">
+                <svg viewBox="0 0 100 100" class="topbar__avatar">
+                    <circle cx="50" cy="50" r="50" fill="#dcdcdc"></circle>
+                    <circle cx="50" cy="38" r="18" fill="#9e9e9e"></circle>
+                    <path d="M50 60c-22 0-38 14-38 30v10h76v-10c0-16-16-30-38-30z" fill="#9e9e9e"></path>
+                </svg>
+            </a>
         </div>
     </header>
 
     <div class="layout">
 
+        {{--
+            Sidebar is fixed (frozen in place). Only .main scrolls.
+            NOTE: icons below are reused placeholders from the Figma "std dashboard"
+            frame — Contribution / CGPA Planner / History don't have matching
+            exported icons yet. Swap these <img> srcs once those are exported.
+        --}}
         <aside class="sidebar">
             <nav class="sidebar__nav">
                 <a href="{{ url('/dashboard') }}" class="sidebar__link {{ request()->is('dashboard') ? 'sidebar__link--active' : '' }}">
-                    <img src="https://www.figma.com/api/mcp/asset/b11e1e24-cf1d-45e9-8144-bb9fd91d3604" alt="" class="sidebar__link-icon">
+                    <img src="{{ asset('icons/clipboard-text.png') }}" alt="" class="sidebar__link-icon">
                     <span>Dashboard</span>
                 </a>
                 <a href="{{ url('/contribution') }}" class="sidebar__link {{ request()->is('contribution') ? 'sidebar__link--active' : '' }}">
-                    <img src="https://www.figma.com/api/mcp/asset/11511d75-8660-4228-aa65-12679614e1be" alt="" class="sidebar__link-icon">
+                    <img src="{{ asset('icons/people.png') }}" alt="" class="sidebar__link-icon">
                     <span>Contribution</span>
                 </a>
                 <a href="{{ url('/cgpa-planner') }}" class="sidebar__link {{ request()->is('cgpa-planner') ? 'sidebar__link--active' : '' }}">
-                    <img src="https://www.figma.com/api/mcp/asset/83999506-ccc9-48b0-ac64-13959cb54469" alt="" class="sidebar__link-icon">
+                    <img src="{{ asset('icons/book.png') }}" alt="" class="sidebar__link-icon">
                     <span>CGPA Planner</span>
                 </a>
                 <a href="{{ url('/history') }}" class="sidebar__link {{ request()->is('history') ? 'sidebar__link--active' : '' }}">
-                    <img src="https://www.figma.com/api/mcp/asset/4d911ba2-35d0-4461-acba-af0b0e485364" alt="" class="sidebar__link-icon">
+                    <img src="{{ asset('icons/gift.png') }}" alt="" class="sidebar__link-icon">
                     <span>History</span>
                 </a>
                 <a href="{{ url('/settings') }}" class="sidebar__link {{ request()->is('settings') ? 'sidebar__link--active' : '' }}">
-                    <img src="https://www.figma.com/api/mcp/asset/9e543c7b-b35d-41f1-8ef9-6f9988031d31" alt="" class="sidebar__link-icon">
+                    <img src="{{ asset('icons/setting-2.png') }}" alt="" class="sidebar__link-icon">
                     <span>Settings</span>
                 </a>
 
                 <div class="sidebar__divider"></div>
             </nav>
 
+            {{-- Log Out gets pushed to the very bottom of the sidebar via CSS (margin-top: auto) --}}
             <div class="sidebar__bottom">
                 <form method="POST" action="{{ url('/logout') }}" class="sidebar__logout-form">
                     @csrf
