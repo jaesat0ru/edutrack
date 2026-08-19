@@ -1,0 +1,140 @@
+.card + .card {
+    margin-top: 24px;
+}
+
+.profile-row {
+    display: flex;
+    gap: 40px;
+    align-items: flex-start;
+}
+
+.profile-fields {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.field-label {
+    font-weight: 600;
+    font-size: 14px;
+    margin-top: 8px;
+}
+
+.field-input {
+    border: 1px solid #d2d2d2;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-family: inherit;
+}
+
+.profile-picture-block {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.profile-picture {
+    width: 182px;
+    height: 182px;
+    border-radius: 50%;
+}
+
+.btn-edit-picture {
+    background: #5938d9;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 32px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-edit-picture:hover {
+    background: #4a2ec2;
+}
+
+/* ---------- Notification toggle rows ---------- */
+
+.toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+}
+
+.toggle-label {
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.toggle-divider {
+    border: none;
+    border-top: 1px solid #f0f0f0;
+    margin: 0;
+}
+
+.toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 46px;
+    height: 24px;
+}
+
+.toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #d2d2d2;
+    border-radius: 24px;
+    transition: background-color 0.2s ease;
+}
+
+.toggle-slider::before {
+    content: "";
+    position: absolute;
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s ease;
+}
+
+.toggle-switch input:checked + .toggle-slider {
+    background-color: #5938d9;
+}
+
+.toggle-switch input:checked + .toggle-slider::before {
+    transform: translateX(22px);
+}
+
+/* ---------- Privacy & Security rows ---------- */
+
+.privacy-row {
+    padding: 14px 0;
+    cursor: pointer;
+}
+
+.privacy-label {
+    font-weight: 700;
+    font-size: 16px;
+}
+
+.privacy-row:hover .privacy-label {
+    color: #5938d9;
+}
