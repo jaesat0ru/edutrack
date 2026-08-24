@@ -53,6 +53,14 @@
                             <span class="form-error">{{ $message }}</span>
                         @enderror
                     </div>
+
+                    <div class="form-group">
+                        <label for="password_confirmation">Confirm password</label>
+                        <input type="password" id="password_confirmation" name="password_confirmation" placeholder="Confirm password" required>
+                        @error('password_confirmation')
+                            <span class="form-error">{{ $message }}</span>
+                        @enderror
+                    </div>
  
                     <div class="form-group">
                         <label for="name">Name</label>
@@ -85,15 +93,9 @@
                         <span class="role-select__label">Who are you?</span>
  
                         <label class="role-option">
-                            <input type="radio" name="role" value="student" checked>
+                            <input type="radio" name="role" value="team_member" checked>
                             <span class="role-option__dot"></span>
-                            Student
-                        </label>
- 
-                        <label class="role-option">
-                            <input type="radio" name="role" value="teacher">
-                            <span class="role-option__dot"></span>
-                            Teacher
+                            Team Member
                         </label>
                     </div>
  
