@@ -1,4 +1,4 @@
-]<?php
+<?php
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::table('users', function (Blueprint $table) {
             $table->string('institution')->nullable();
             $table->string('course')->nullable();
-            $table->string('role')->default('student');
+            $table->string('role')->default('team_member');
         });
     }
 

@@ -20,10 +20,10 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', Password::min(8)],
+            'password' => ['required', 'confirmed', Password::min(8)],
             'institution' => ['required', 'string', 'max:255'],
             'course' => ['required', 'string', 'max:255'],
-            'role' => ['required', 'in:student,teacher'],
+            'role' => ['required', 'in:team_member'],
         ]);
 
         $user = User::create([

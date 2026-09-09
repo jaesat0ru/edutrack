@@ -24,7 +24,7 @@
         <div class="contribution-section">
             <h2 class="card__title">Task Completion Heatmap</h2>
             <p class="card__subtitle">The measurement of actual hours of work</p>
-            <p class="not-ready">There's nothing here yet.</p>
+            <p class="card__subtitle">Contribution is calculated from actual hours recorded on assigned tasks.</p>
         </div>
 
         <hr class="contribution-divider">
@@ -43,10 +43,24 @@
                 </thead>
                 <tbody>
 
+<<<<<<< Updated upstream
                     <tr>
                         <td colspan="3" class="not-ready">There's nothing here yet.</td>
                     </tr>
                     {{-- @endforelse --}}
+=======
+                    @forelse ($tasks as $task)
+                        <tr>
+                            <td>{{ $task->title }}</td>
+                            <td>{{ $task->completion_percentage }}%</td>
+                            <td>{{ $task->contribution_score }}%</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="3" class="not-ready">No tasks are currently assigned to you.</td>
+                        </tr>
+                    @endforelse
+>>>>>>> Stashed changes
                 </tbody>
             </table>
         </div>
@@ -66,9 +80,23 @@
                     </tr>
                 </thead>
                 <tbody>
+<<<<<<< Updated upstream
                     <tr>
                         <td colspan="3" class="not-ready">There's nothing here yet.</td>
                     </tr>
+=======
+                    @forelse ($participation as $userId => $score)
+                        <tr>
+                            <td>{{ $userId === auth()->id() ? 'You' : 'Member' }}</td>
+                            <td>{{ $score }}%</td>
+                            <td>{{ $score > 0 ? 'Active' : 'Not started' }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="3" class="not-ready">No participation data is available.</td>
+                        </tr>
+                    @endforelse
+>>>>>>> Stashed changes
                 </tbody>
             </table>
         </div>
