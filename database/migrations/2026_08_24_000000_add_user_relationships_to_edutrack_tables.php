@@ -13,9 +13,11 @@ return new class extends Migration
             $table->foreignId('team_leader_id')->nullable()->constrained('users')->nullOnDelete();
         });
 
-        Schema::table('tasks', function (Blueprint $table) {
-            $table->foreignId('assigned_to')->nullable()->constrained('users')->nullOnDelete();
-        });
+        if (! Schema::hasColumn('tasks', 'assigned_to')) {
+            Schema::table('tasks', function (Blueprint $table) {
+                $table->foreignId('assigned_to')->nullable()->constrained('users')->nullOnDelete();
+            });
+        }
 
         Schema::table('reports', function (Blueprint $table) {
             $table->foreignId('generated_by')->nullable()->constrained('users')->nullOnDelete();
@@ -38,10 +40,6 @@ return new class extends Migration
             $table->dropColumn('generated_by');
         });
 
-        Schema::table('tasks', function (Blueprint $table) {
-            $table->dropForeign(['assigned_to']);
-            $table->dropColumn('assigned_to');
-        });
 
         Schema::table('workgroups', function (Blueprint $table) {
             $table->dropForeign(['lecturer_id']);

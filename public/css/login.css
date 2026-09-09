@@ -1,14 +1,10 @@
-/* ============================================
-   EduTrack Login Page
-   Colors / spacing pulled directly from Figma
-   ============================================ */
 
 :root {
-    --color-primary: #5938d9;   /* purple background + button */
+    --color-primary: #5938d9;
     --color-text: #000000;
-    --color-muted: #737373;     /* placeholder text / muted link */
-    --color-link: #1067cc;      /* "Forgot password?" link */
-    --color-border: #d2d2d2;    /* input border */
+    --color-muted: #737373;
+    --color-link: #1067cc;
+    --color-border: #d2d2d2;
     --color-input-bg: #fffbfb;
     --color-card-bg: #efefef;
 }
@@ -28,17 +24,16 @@ body {
     background-color: var(--color-primary);
 }
 
-/* ---------- LEFT: photo panel ---------- */
 
 .login-visual {
     position: relative;
-    flex: 0 0 49.2%;     /* 709 / 1440 from the design */
+    flex: 0 0 49.2%;
     min-height: 100vh;
     overflow: hidden;
-    background-image: url('/images/login-photo.jpg'); /* export "image 1" from Figma into this path */
+    background-image: url('/images/login-photo.jpg');
     background-size: cover;
     background-position: center;
-    background-color: #1e1e1e; /* fallback while the photo isn't in place yet */
+    background-color: #1e1e1e;
 }
 
 .login-visual__overlay {
@@ -77,7 +72,6 @@ body {
     color: #684bd8;
 }
 
-/* ---------- RIGHT: purple area holding the card ---------- */
 
 .login-content {
     flex: 1;
@@ -113,9 +107,10 @@ body {
     text-align: center;
 }
 
-/* ---------- Role selector ---------- */
 
 .role-select {
+    border: 0;
+    padding: 0;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -124,6 +119,13 @@ body {
     font-weight: 600;
     font-size: 14px;
     justify-content: center;
+}
+
+.role-select legend {
+    width: 100%;
+    padding: 0;
+    margin-bottom: 4px;
+    font-weight: 600;
 }
 
 .role-select__label {
@@ -139,7 +141,10 @@ body {
 }
 
 .role-option input[type="radio"] {
-    display: none;
+    width: 14px;
+    height: 14px;
+    accent-color: var(--color-primary);
+    margin: 0;
 }
 
 .role-option__dot {
@@ -164,7 +169,14 @@ body {
     background-color: var(--color-primary);
 }
 
-/* ---------- Form fields ---------- */
+.student-role-select {
+    margin-top: -2px;
+}
+
+.student-role-select[hidden] {
+    display: none;
+}
+
 
 .form-group {
     margin-bottom: 12px;
@@ -192,6 +204,12 @@ body {
     border-radius: 12px;
 }
 
+.form-group input[type="email"],
+.form-group input[type="password"],
+.form-group input[type="text"] {
+    border-radius: 9px;
+}
+
 .form-group input::placeholder {
     color: var(--color-muted);
 }
@@ -208,7 +226,6 @@ body {
     font-size: 12px;
 }
 
-/* Password field + show/hide toggle */
 
 .password-field {
     position: relative;
@@ -232,7 +249,6 @@ body {
     height: 100%;
 }
 
-/* ---------- Button ---------- */
 
 .btn-login {
     display: block;
@@ -253,7 +269,6 @@ body {
     filter: brightness(1.08);
 }
 
-/* ---------- Footer links ---------- */
 
 .login-card__footer {
     display: flex;
@@ -273,11 +288,10 @@ body {
     text-decoration: underline;
 }
 
-/* ---------- Responsive ---------- */
 
 @media (max-width: 900px) {
     .login-visual {
-        display: none; /* hide the photo panel on small screens, card takes over */
+        display: none;
     }
 
     .login-card {
@@ -286,5 +300,16 @@ body {
 
     .login-card__title {
         font-size: 30px;
+    }
+}
+
+@media (max-width: 520px) {
+    .login-content {
+        padding: 20px 14px;
+    }
+
+    .login-card {
+        padding: 24px 22px;
+        border-radius: 14px;
     }
 }

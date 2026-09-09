@@ -14,7 +14,6 @@ body {
     color: #000;
 }
 
-/* ---------- Top navbar ---------- */
 
 .topbar {
     display: flex;
@@ -73,13 +72,11 @@ body {
     object-fit: cover;
 }
 
-/* ---------- Layout shell ---------- */
 
 .layout {
     display: flex;
 }
 
-/* ---------- Sidebar ---------- */
 
 .sidebar {
     width: 89px;
@@ -104,8 +101,6 @@ body {
 .sidebar__icon img {
     width: 100%;
     height: 100%;
-    /* If your icon SVGs are dark by default, this filter makes them white
-       to sit on the purple sidebar. Remove if your icons are already white. */
     filter: brightness(0) invert(1);
 }
 
@@ -118,7 +113,6 @@ body {
     margin-bottom: 32px;
 }
 
-/* ---------- Main content ---------- */
 
 .main {
     flex: 1;
@@ -135,7 +129,6 @@ body {
     margin-top: 40px;
 }
 
-/* ---------- Card base ---------- */
 
 .card {
     background: #fff;
@@ -151,7 +144,6 @@ body {
     text-transform: uppercase;
 }
 
-/* ---------- Trends row (bar chart + pie chart) ---------- */
 
 .trends-row {
     display: flex;
@@ -258,14 +250,12 @@ body {
     display: inline-block;
 }
 
-/* These match the actual slice colors in the pie chart image */
 .pie-legend__dot--cbs { background: #d9481f; }
 .pie-legend__dot--crm { background: #e8952e; }
 .pie-legend__dot--stt { background: #6a9bd8; }
 .pie-legend__dot--spg { background: #1f9e86; }
 .pie-legend__dot--fyp { background: #a9e5e0; }
 
-/* ---------- Performance progress ---------- */
 
 .card--wide {
     margin-bottom: 24px;
@@ -277,7 +267,6 @@ body {
     line-height: 1.5;
 }
 
-/* ---------- Task & deadlines ---------- */
 
 .card--tasks {
     padding-bottom: 32px;

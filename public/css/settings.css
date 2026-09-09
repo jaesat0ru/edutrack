@@ -1,3 +1,7 @@
+.main > .card {
+    width: 100%;
+}
+
 .card + .card {
     margin-top: 24px;
 }
@@ -10,6 +14,7 @@
 
 .profile-fields {
     flex: 1;
+    max-width: 520px;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -30,7 +35,7 @@
 }
 
 .profile-picture-block {
-    flex: 0 0 auto;
+    flex: 0 0 260px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -41,6 +46,7 @@
     width: 182px;
     height: 182px;
     border-radius: 50%;
+    object-fit: cover;
 }
 
 .btn-edit-picture {
@@ -58,7 +64,6 @@
     background: #4a2ec2;
 }
 
-/* ---------- Notification toggle rows ---------- */
 
 .toggle-row {
     display: flex;
@@ -123,7 +128,6 @@
     transform: translateX(22px);
 }
 
-/* ---------- Privacy & Security rows ---------- */
 
 .privacy-row {
     padding: 14px 0;
@@ -137,4 +141,75 @@
 
 .privacy-row:hover .privacy-label {
     color: #5938d9;
+}
+
+.photo-crop-modal[hidden] {
+    display: none;
+}
+
+.photo-crop-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.photo-crop-dialog {
+    width: min(100%, 420px);
+    padding: 24px;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+}
+
+.photo-crop-dialog h2 {
+    margin: 0 0 8px;
+}
+
+.photo-crop-dialog p {
+    margin: 0 0 16px;
+    color: #666;
+}
+
+#photoCropCanvas {
+    display: block;
+    width: min(100%, 320px);
+    height: auto;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    cursor: grab;
+    touch-action: none;
+}
+
+#photoCropCanvas:active {
+    cursor: grabbing;
+}
+
+.photo-crop-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.btn-cancel-photo,
+.btn-save-photo {
+    padding: 9px 18px;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-cancel-photo {
+    background: #eee;
+    color: #333;
+}
+
+.btn-save-photo {
+    background: #5938d9;
+    color: #fff;
 }

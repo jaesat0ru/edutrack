@@ -2,14 +2,9 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContributionController;
+use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\TaskController;
 use Illuminate\Support\Facades\Route;
-
-/*
-|--------------------------------------------------------------------------
-| Public Routes
-|--------------------------------------------------------------------------
-*/
 
 Route::view('/', 'welcome')->name('home');
 
@@ -31,50 +26,39 @@ Route::get('/forgot-password', function () {
 })->name('password.request');
 
 
-/*
-|--------------------------------------------------------------------------
-| Student Dashboard
-|--------------------------------------------------------------------------
-*/
-
 Route::get('/student-dashboard', function () {
     return view('dashboard.student');
 })
     ->name('student-dashboard')
     ->middleware(['auth', 'role:team_member,team_leader']);
 
-
-/*
-|--------------------------------------------------------------------------
-| Team Member / Team Leader Routes
-|--------------------------------------------------------------------------
-*/
+Route::redirect('/dashboard', '/student-dashboard')
+    ->middleware(['auth', 'role:team_member,team_leader']);
 
 Route::middleware(['auth', 'role:team_member,team_leader'])->group(function () {
+    Route::view('/cgpa-planner', 'dashboard.cgpa-planner')->name('cgpa-planner');
+    Route::view('/history', 'dashboard.history')->name('history');
+    Route::view('/settings', 'dashboard.settings')->name('settings');
+    Route::post('/settings/profile-photo', [ProfilePhotoController::class, 'update'])
+        ->name('settings.profile-photo.update');
+});
 
+
+Route::middleware(['auth', 'role:team_member,team_leader'])->group(function () {
 
     Route::get('/tasks', [TaskController::class, 'index'])
         ->name('tasks.index');
 
-    // View a specific task
     Route::get('/tasks/{task}', [TaskController::class, 'show'])
         ->name('tasks.show');
 
-    // Update a task
     Route::put('/tasks/{task}', [TaskController::class, 'update'])
         ->name('tasks.update');
 
-    // View contribution
     Route::get('/contribution', [ContributionController::class, 'index'])
         ->name('contribution.index');
 });
 
-
-/*
-|--------------------------------------------------------------------------
-| Team Leader Routes
-|--------------------------------------------------------------------------
-*/
 
 Route::middleware(['auth', 'role:team_leader'])->group(function () {
 
@@ -96,12 +80,6 @@ Route::middleware(['auth', 'role:team_leader'])->group(function () {
 });
 
 
-/*
-|--------------------------------------------------------------------------
-| Lecturer Routes
-|--------------------------------------------------------------------------
-*/
-
 Route::middleware(['auth', 'role:lecturer'])->group(function () {
 
     Route::get('/reports/create', function () {
@@ -113,26 +91,37 @@ Route::middleware(['auth', 'role:lecturer'])->group(function () {
     })->name('plagiarism.check');
 });
 
-Route::get('/settings', function () {
-    return view('dashboard.settings');
+
+Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::view('/admin', 'admin.dashboard')->name('admin.dashboard');
+    Route::view('/admin/subjects', 'admin.manage-subjects')->name('admin.subjects');
+    Route::view('/admin/workgroups', 'admin.manage-workgroups')->name('admin.workgroups');
+    Route::view('/admin/system-data', 'admin.manage-system-data')->name('admin.system-data');
 });
 
-Route::get('/admin', function () {
-    return view('admin.dashboard');
-})->name('admin.dashboard');
 
-Route::get('/admin/subjects', function () {
-    return view('admin.manage-subjects');
-})->name('admin.subjects');
+Route::middleware(['auth', 'role:team_leader,lecturer'])
+    ->prefix('workgroups/{workgroup}')
+    ->group(function () {
 
-Route::get('/admin/workgroups', function () {
-    return view('admin.manage-workgroups');
-})->name('admin.workgroups');
+        Route::get('/tasks', [TaskController::class, 'workgroupIndex'])
+            ->name('workgroups.tasks.index');
 
-Route::get('/admin/system-data', function () {
-    return view('admin.manage-system-data');
-})->name('admin.system-data');
+        Route::get('/tasks/create', [TaskController::class, 'create'])
+            ->name('workgroups.tasks.create');
 
-Route::post('/logout', function () {
-    return redirect('/login');
-})->name('logout');
+        Route::post('/tasks', [TaskController::class, 'store'])
+            ->name('workgroups.tasks.store');
+
+        Route::get('/tasks/{task}', [TaskController::class, 'show'])
+            ->name('workgroups.tasks.show');
+
+        Route::get('/tasks/{task}/edit', [TaskController::class, 'edit'])
+            ->name('workgroups.tasks.edit');
+
+        Route::put('/tasks/{task}', [TaskController::class, 'update'])
+            ->name('workgroups.tasks.update');
+
+        Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])
+            ->name('workgroups.tasks.destroy');
+    });

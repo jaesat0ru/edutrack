@@ -11,7 +11,6 @@
  
     <div class="login-page">
  
-        {{-- LEFT SIDE: same photo + logo as the login page --}}
         <div class="login-visual">
             <div class="login-visual__overlay"></div>
  
@@ -20,7 +19,6 @@
             </div>
         </div>
  
-        {{-- RIGHT SIDE: purple background with the sign up card --}}
         <div class="login-content">
             <div class="login-card register-card">
  
@@ -37,6 +35,33 @@
                             <span class="form-error">{{ $message }}</span>
                         @enderror
                     </div>
+
+                    <fieldset class="role-select account-type-select">
+                        <legend>Who are you?</legend>
+                        <label class="role-option">
+                            <input type="radio" name="account_type" value="student" {{ old('account_type', 'student') === 'student' ? 'checked' : '' }} required>
+                            <span>Student</span>
+                        </label>
+                        <label class="role-option">
+                            <input type="radio" name="account_type" value="lecturer" {{ old('account_type') === 'lecturer' ? 'checked' : '' }}>
+                            <span>Lecturer</span>
+                        </label>
+                        @error('account_type')
+                            <span class="form-error">{{ $message }}</span>
+                        @enderror
+                    </fieldset>
+
+                    <fieldset class="role-select student-role-select" id="studentRoleSelect" {{ old('account_type', 'student') === 'lecturer' ? 'hidden' : '' }}>
+                        <legend>Student role</legend>
+                        <label class="role-option">
+                            <input type="radio" name="student_role" value="team_member" {{ old('student_role', 'team_member') === 'team_member' ? 'checked' : '' }}>
+                            <span>Team Member</span>
+                        </label>
+                        <label class="role-option">
+                            <input type="radio" name="student_role" value="team_leader" {{ old('student_role') === 'team_leader' ? 'checked' : '' }}>
+                            <span>Team Leader</span>
+                        </label>
+                    </fieldset>
  
                     <div class="form-group">
                         <label for="password">Password</label>
@@ -89,16 +114,6 @@
                         @enderror
                     </div>
  
-                    <div class="role-select">
-                        <span class="role-select__label">Who are you?</span>
- 
-                        <label class="role-option">
-                            <input type="radio" name="role" value="team_member" checked>
-                            <span class="role-option__dot"></span>
-                            Team Member
-                        </label>
-                    </div>
- 
                     <button type="submit" class="btn-login">Sign Up</button>
  
                     <div class="login-card__footer register-card__footer">
@@ -112,9 +127,20 @@
     </div>
  
     <script>
-        document.querySelector('.password-toggle').addEventListener('click', function () {
+        const passwordToggle = document.querySelector('.password-toggle');
+        passwordToggle.addEventListener('click', function () {
             const input = document.getElementById('password');
             input.type = input.type === 'password' ? 'text' : 'password';
+        });
+
+        const studentRoleSelect = document.getElementById('studentRoleSelect');
+        document.querySelectorAll('input[name="account_type"]').forEach(function (input) {
+            input.addEventListener('change', function () {
+                studentRoleSelect.hidden = this.value !== 'student';
+                studentRoleSelect.querySelectorAll('input').forEach(function (roleInput) {
+                    roleInput.disabled = this.value !== 'student';
+                }, this);
+            });
         });
     </script>
  
