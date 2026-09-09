@@ -57,14 +57,9 @@
                         @enderror
                     </div>
  
-                {{-- Role selector (used when signing up) --}}
-                <div class="role-select">
-                    <span class="role-select__label">Who are you?</span>
- 
-                    <label class="role-option">
-                        <input type="radio" name="role" value="student" checked>
-                        <span class="role-option__dot"></span>
-                        Student
+                    <label class="remember-option">
+                        <input type="checkbox" name="remember" value="1">
+                        Remember me
                     </label>
  
                     <label class="role-option">
