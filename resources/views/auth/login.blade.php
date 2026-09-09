@@ -76,14 +76,6 @@
                         <input type="checkbox" name="remember" value="1">
                         Remember me
                     </label>
- 
-                    <label class="role-option">
-                        <input type="radio" name="role" value="teacher">
-                        <span class="role-option__dot"></span>
-                        Teacher
-                    </label>
-
-                </div>
 
                     <button type="submit" class="btn-login">Log In</button>
  
