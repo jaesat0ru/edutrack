@@ -23,8 +23,22 @@ class AuthController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)],
             'institution' => ['required', 'string', 'max:255'],
             'course' => ['required', 'string', 'max:255'],
-            'role' => ['required', 'in:team_member'],
+            'account_type' => ['nullable', 'in:student,lecturer'],
+            'student_role' => ['nullable', 'required_if:account_type,student', 'in:team_member,team_leader'],
+            'role' => ['nullable', 'in:team_member,team_leader,lecturer'],
         ]);
+
+        $role = $validated['role'] ?? null;
+
+        if (($validated['account_type'] ?? null) === 'lecturer') {
+            $role = 'lecturer';
+        } elseif (($validated['account_type'] ?? null) === 'student') {
+            $role = $validated['student_role'];
+        }
+
+        if ($role === null) {
+            return back()->withErrors(['account_type' => 'Please select whether you are a student or lecturer.'])->withInput();
+        }
 
         $user = User::create([
             'name' => $validated['name'],
@@ -32,7 +46,7 @@ class AuthController extends Controller
             'password' => Hash::make($validated['password']),
             'institution' => $validated['institution'],
             'course' => $validated['course'],
-            'role' => $validated['role'],
+            'role' => $role,
         ]);
 
         Auth::login($user);
@@ -52,12 +66,33 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+            'account_type' => ['nullable', 'in:student,lecturer,admin'],
         ]);
 
+        $accountType = $credentials['account_type'] ?? null;
+        unset($credentials['account_type']);
+
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            $user = $request->user();
+
+            if ($accountType === 'lecturer' && $user->role !== 'lecturer') {
+                Auth::logout();
+                return back()->withErrors(['account_type' => 'This account is registered as a student.'])->onlyInput('email');
+            }
+
+            if ($accountType === 'student' && ! in_array($user->role, ['team_member', 'team_leader'], true)) {
+                Auth::logout();
+                return back()->withErrors(['account_type' => 'This account is registered as a lecturer.'])->onlyInput('email');
+            }
+
+            if ($accountType === 'admin' && $user->role !== 'admin') {
+                Auth::logout();
+                return back()->withErrors(['account_type' => 'This account is not registered as an administrator.'])->onlyInput('email');
+            }
+
             $request->session()->regenerate();
 
-            return redirect()->intended(route('student-dashboard'));
+            return redirect()->intended($user->role === 'admin' ? route('admin.dashboard') : route('student-dashboard'));
         }
 
         return back()->withErrors([

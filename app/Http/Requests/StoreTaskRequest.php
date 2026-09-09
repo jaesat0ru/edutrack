@@ -6,10 +6,6 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreTaskRequest extends FormRequest
 {
-    /**
-     * Determine whether the user is authorized
-     * to create a task.
-     */
     public function authorize(): bool
     {
         return in_array($this->user()?->role, [
@@ -18,9 +14,6 @@ class StoreTaskRequest extends FormRequest
         ]);
     }
 
-    /**
-     * Get the validation rules.
-     */
     public function rules(): array
     {
         return [
@@ -52,9 +45,6 @@ class StoreTaskRequest extends FormRequest
         ];
     }
 
-    /**
-     * Custom validation messages.
-     */
     public function messages(): array
     {
         return [

@@ -14,9 +14,6 @@ use Illuminate\View\View;
 
 class TaskController extends Controller
 {
-    /**
-     * Display tasks available to the current user.
-     */
     public function index(Request $request): View
     {
         $tasks = $request->user()
@@ -27,11 +24,6 @@ class TaskController extends Controller
         return view('tasks.index', compact('tasks'));
     }
 
-    /**
-     * Display tasks belonging to a workgroup.
-     *
-     * For Team Leaders and Lecturers.
-     */
     public function workgroupIndex(Workgroup $workgroup): View
 {
     $tasks = $workgroup->tasks()
@@ -44,9 +36,6 @@ class TaskController extends Controller
     );
 }
 
-    /**
-     * Show the create task form.
-     */
     public function create(Workgroup $workgroup): View
     {
         Gate::authorize('create', Task::class);
@@ -57,9 +46,6 @@ class TaskController extends Controller
         );
     }
 
-    /**
-     * Store a new task.
-     */
     public function store(
         StoreTaskRequest $request,
         Workgroup $workgroup
@@ -81,9 +67,6 @@ class TaskController extends Controller
             );
     }
 
-    /**
-     * Display a specific task.
-     */
     public function show(
         Request $request,
         Task $task
@@ -97,9 +80,6 @@ class TaskController extends Controller
         );
     }
 
-    /**
-     * Show the edit task form.
-     */
     public function edit(Task $task): View
     {
         Gate::authorize('update', $task);
@@ -110,9 +90,6 @@ class TaskController extends Controller
         );
     }
 
-    /**
-     * Update a task.
-     */
     public function update(
         UpdateTaskRequest $request,
         Task $task,
@@ -138,9 +115,6 @@ class TaskController extends Controller
             );
     }
 
-    /**
-     * Delete a task.
-     */
     public function destroy(
         Task $task
     ): RedirectResponse {

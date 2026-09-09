@@ -4,14 +4,12 @@
     <meta charset="UTF-8">
     <title>Log In - EduTrack</title>
     <link rel="stylesheet" href="{{ asset('css/login.css') }}">
-    {{-- Fonts used in the design: Solway (logo wordmark) + Roboto (body/UI text) --}}
     <link href="https://fonts.googleapis.com/css2?family=Solway:wght@700&family=Roboto:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
  
     <div class="login-page">
  
-        {{-- LEFT SIDE: photo + dark overlay + logo + brand name --}}
         <div class="login-visual">
             <div class="login-visual__overlay"></div>
  
@@ -20,7 +18,6 @@
             </div>
         </div>
  
-        {{-- RIGHT SIDE: purple background with the floating card --}}
         <div class="login-content">
             <div class="login-card">
  
@@ -45,7 +42,6 @@
                         <div class="password-field">
                             <input type="password" id="password" name="password" placeholder="Enter password" required>
                             <button type="button" class="password-toggle" aria-label="Show password">
-                                {{-- eye icon --}}
                                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" stroke="#33363F" stroke-width="1.5"/>
                                     <circle cx="12" cy="12" r="3" stroke="#33363F" stroke-width="1.5"/>
@@ -57,6 +53,25 @@
                         @enderror
                     </div>
  
+                    <fieldset class="role-select">
+                        <legend>Who are you?</legend>
+                        <label class="role-option">
+                            <input type="radio" name="account_type" value="student" {{ old('account_type', 'student') === 'student' ? 'checked' : '' }} required>
+                            <span>Student</span>
+                        </label>
+                        <label class="role-option">
+                            <input type="radio" name="account_type" value="lecturer" {{ old('account_type') === 'lecturer' ? 'checked' : '' }}>
+                            <span>Lecturer</span>
+                        </label>
+                        <label class="role-option">
+                            <input type="radio" name="account_type" value="admin" {{ old('account_type') === 'admin' ? 'checked' : '' }}>
+                            <span>Admin</span>
+                        </label>
+                        @error('account_type')
+                            <span class="form-error">{{ $message }}</span>
+                        @enderror
+                    </fieldset>
+
                     <label class="remember-option">
                         <input type="checkbox" name="remember" value="1">
                         Remember me
