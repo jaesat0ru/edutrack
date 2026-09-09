@@ -72,12 +72,7 @@
                         <span class="role-option__dot"></span>
                         Teacher
                     </label>
- 
-                    <label class="role-option">
-                        <input type="radio" name="role" value="admin">
-                        <span class="role-option__dot"></span>
-                        Admin
-                    </label>
+
                 </div>
 
                     <button type="submit" class="btn-login">Log In</button>

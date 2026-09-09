@@ -33,3 +33,23 @@ Route::get('/history', function () {
 Route::get('/settings', function () {
     return view('dashboard.settings');
 });
+
+Route::get('/admin', function () {
+    return view('admin.dashboard');
+})->name('admin.dashboard');
+
+Route::get('/admin/subjects', function () {
+    return view('admin.manage-subjects');
+})->name('admin.subjects');
+
+Route::get('/admin/workgroups', function () {
+    return view('admin.manage-workgroups');
+})->name('admin.workgroups');
+
+Route::get('/admin/system-data', function () {
+    return view('admin.manage-system-data');
+})->name('admin.system-data');
+
+Route::post('/logout', function () {
+    return redirect('/login');
+})->name('logout');
