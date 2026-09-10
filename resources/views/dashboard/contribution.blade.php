@@ -20,7 +20,6 @@
 
     <section class="card contribution-card">
 
-        {{-- Task Completion Heatmap --}}
         <div class="contribution-section">
             <h2 class="card__title">Task Completion Heatmap</h2>
             <p class="card__subtitle">The measurement of actual hours of work</p>
@@ -29,7 +28,6 @@
 
         <hr class="contribution-divider">
 
-        {{-- My Tasks --}}
         <div class="contribution-section">
             <h2 class="card__title">My Tasks</h2>
 
@@ -59,7 +57,6 @@
 
         <hr class="contribution-divider">
 
-        {{-- Group Members Participation --}}
         <div class="contribution-section">
             <h2 class="card__title">Group Members Participation</h2>
 

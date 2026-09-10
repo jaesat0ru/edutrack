@@ -4,14 +4,17 @@
     <meta charset="UTF-8">
     <title>Log In - EduTrack</title>
     <link rel="stylesheet" href="{{ asset('css/login.css') }}">
-    {{-- Fonts used in the design: Solway (logo wordmark) + Roboto (body/UI text) --}}
     <link href="https://fonts.googleapis.com/css2?family=Solway:wght@700&family=Roboto:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
 
     <div class="login-page">
+<<<<<<< HEAD
 
         {{-- LEFT SIDE: photo + dark overlay + logo + brand name --}}
+=======
+ 
+>>>>>>> 433fc9e92312d863b56482dce06ddc485ec61dd6
         <div class="login-visual">
             <div class="login-visual__overlay"></div>
 
@@ -19,8 +22,12 @@
                 <img src="{{ asset('images/logo.png') }}" alt="EduTrack logo" class="login-visual__logo">
             </div>
         </div>
+<<<<<<< HEAD
 
         {{-- RIGHT SIDE: purple background with the floating card --}}
+=======
+ 
+>>>>>>> 433fc9e92312d863b56482dce06ddc485ec61dd6
         <div class="login-content">
             <div class="login-card">
 
@@ -44,7 +51,6 @@
                         <div class="password-field">
                             <input type="password" id="password" name="password" placeholder="Enter password" required>
                             <button type="button" class="password-toggle" aria-label="Show password">
-                                {{-- eye icon --}}
                                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" stroke="#33363F" stroke-width="1.5"/>
                                     <circle cx="12" cy="12" r="3" stroke="#33363F" stroke-width="1.5"/>
@@ -60,6 +66,7 @@
                         <input type="checkbox" name="remember" value="1">
                         Remember me
                     </label>
+<<<<<<< HEAD
 
                     {{-- Role selector --}}
                     <div class="role-select">
@@ -77,6 +84,8 @@
                             Teacher
                         </label>
                     </div>
+=======
+>>>>>>> 433fc9e92312d863b56482dce06ddc485ec61dd6
 
                     <button type="submit" class="btn-login">Log In</button>
 

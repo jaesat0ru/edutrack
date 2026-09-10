@@ -81,19 +81,17 @@ body {
     padding: 40px 0;
 }
 
-/* ---------- Layout shell ---------- */
 
 .layout {
     display: flex;
 }
 
-/* ---------- Sidebar ------------ */
 
 .sidebar {
     position: fixed;
     top: 44px;
     left: 0;
-    width: 240px;
+    width: 252px;
     height: calc(100vh - 44px);
     background: #5938d9;
     display: flex;
@@ -107,10 +105,6 @@ body {
     display: flex;
     flex-direction: column;
     gap: 24px;
-    /* Sizes to the widest label ("CGPA Planner"), then gets centered as one
-       block via margin: 0 auto. Icons/text inside are left-aligned within
-       THIS box, so every icon lines up on the same vertical edge instead of
-       shifting per-row based on each label's length. */
     width: max-content;
     margin: 0 auto;
 }
@@ -168,8 +162,10 @@ body {
 }
 
 .main {
-    margin-left: 240px;
-    padding: 40px 48px;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-left: 252px;
+    padding: 42px 52px 64px;
 }
 
 .page-title {
@@ -182,7 +178,6 @@ body {
     margin-top: 40px;
 }
 
-/* ---------- Card base ---------- */
 
 .card {
     background: #fff;
@@ -198,7 +193,6 @@ body {
     text-transform: uppercase;
 }
 
-/* ---------- Trends row (bar chart + pie chart) ---------- */
 
 .trends-row {
     display: flex;
@@ -305,14 +299,12 @@ body {
     display: inline-block;
 }
 
-/* These match the actual slice colors in the pie chart image */
 .pie-legend__dot--cbs { background: #d9481f; }
 .pie-legend__dot--crm { background: #e8952e; }
 .pie-legend__dot--stt { background: #6a9bd8; }
 .pie-legend__dot--spg { background: #1f9e86; }
 .pie-legend__dot--fyp { background: #a9e5e0; }
 
-/* ---------- Performance progress ---------- */
 
 .card--wide {
     margin-bottom: 24px;
@@ -324,7 +316,6 @@ body {
     line-height: 1.5;
 }
 
-/* ---------- Task & deadlines ---------- */
 
 .card--tasks {
     padding-bottom: 32px;

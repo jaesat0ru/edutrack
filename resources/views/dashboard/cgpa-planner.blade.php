@@ -49,11 +49,11 @@
                         <td class="cgpa-row__actions">
                             <button type="button" class="row-btn row-btn--edit" aria-label="Edit row">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M12 20h9"></path>
-                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                                    <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+                                    <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
                                 </svg>
                             </button>
-                            <button type="button" class="row-btn row-btn--delete" aria-label="Delete row">
+                            <button type="button" class="row-btn row-btn--delete" aria-label="Remove subject">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <line x1="18" y1="6" x2="6" y2="18"></line>
                                     <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -72,14 +72,11 @@
     <section class="gpa-summary-row">
         <div class="card gpa-summary-card">
             <p class="gpa-summary-label">Estimated GPA:</p>
-            {{-- TEMP: always "-" for now. Real calculation comes once credit
-                 hours + grades actually get saved and a grade-point formula
-                 is agreed on with the team. --}}
-            <p class="gpa-summary-value">-</p>
+              <p class="gpa-summary-value" id="estimatedGpa">-</p>
         </div>
         <div class="card gpa-summary-card">
             <p class="gpa-summary-label">Estimated CGPA:</p>
-            <p class="gpa-summary-value">-</p>
+            <p class="gpa-summary-value" id="estimatedCgpa">-</p>
         </div>
     </section>
 
@@ -139,7 +136,70 @@
     </section>
 
     <script>
-        // ---------- Add / Edit / Delete subject rows ----------
+        const GRADE_POINTS = {
+            A: '4.00', 'A-': '3.67', 'B+': '3.33', B: '3.00', 'B-': '2.67',
+            'C+': '2.33', C: '2.00', 'C-': '1.67', 'D+': '1.33', D: '1.00', F: '0.00'
+        };
+
+        function calculateAverage() {
+            let weightedPoints = 0;
+            let totalCredits = 0;
+
+            document.querySelectorAll('#cgpaRows .cgpa-row').forEach(function (row) {
+                const grade = row.querySelector('.cgpa-input--grade').value;
+                const credits = parseFloat(row.querySelector('.cgpa-input--credit').value);
+                const points = Number(GRADE_POINTS[grade]);
+
+                if (grade && Number.isFinite(credits) && credits > 0 && Number.isFinite(points)) {
+                    weightedPoints += points * credits;
+                    totalCredits += credits;
+                }
+            });
+
+            const average = totalCredits > 0 ? weightedPoints / totalCredits : null;
+            const displayValue = average === null ? '-' : average.toFixed(2);
+            document.getElementById('estimatedGpa').textContent = displayValue;
+            document.getElementById('estimatedCgpa').textContent = displayValue;
+            updateTargetMessage(average);
+
+            return average;
+        }
+
+        function updateTargetMessage(currentCgpa) {
+            const targetInput = document.getElementById('targetInput');
+            const targetHeadline = document.getElementById('targetHeadline');
+            const targetBody = document.getElementById('targetBody');
+            const target = parseFloat(targetInput.value);
+
+            if (currentCgpa === null || !Number.isFinite(target)) {
+                targetHeadline.textContent = 'Enter grades and a CGPA goal to see your progress.';
+                targetBody.textContent = 'Your progress message will update as you complete the planner.';
+                return;
+            }
+
+            const difference = target - currentCgpa;
+            const absoluteDifference = Math.abs(difference).toFixed(2);
+
+            if (difference > 0.005) {
+                targetHeadline.textContent = `You are ${absoluteDifference} grade points away from your goal.`;
+                targetBody.textContent = 'Keep going. You are making progress toward your target CGPA.';
+            } else if (difference < -0.005) {
+                targetHeadline.textContent = `You are ${absoluteDifference} grade points above your goal.`;
+                targetBody.textContent = 'Excellent work. Your current CGPA is above your target.';
+            } else {
+                targetHeadline.textContent = 'You have reached your CGPA goal.';
+                targetBody.textContent = 'Great work. Your current CGPA matches your target.';
+            }
+        }
+
+        function bindRowInputs(row) {
+            row.querySelectorAll('.cgpa-input--credit, .cgpa-input--grade').forEach(function (input) {
+                input.addEventListener('input', calculateAverage);
+                input.addEventListener('change', calculateAverage);
+            });
+        }
+
+        // ---------- Add / Lock / Remove subject rows ----------
 
         function newRowHTML() {
             return `
@@ -153,13 +213,13 @@
                     </select>
                 </td>
                 <td class="cgpa-row__actions">
-                    <button type="button" class="row-btn row-btn--edit" aria-label="Edit row">
+                    <button type="button" class="row-btn row-btn--edit" aria-label="Lock row" title="Lock row">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 20h9"></path>
-                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                            <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+                            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
                         </svg>
                     </button>
-                    <button type="button" class="row-btn row-btn--delete" aria-label="Delete row">
+                        <button type="button" class="row-btn row-btn--delete" aria-label="Remove subject" title="Remove subject">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="18" y1="6" x2="6" y2="18"></line>
                             <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -175,6 +235,7 @@
             row.className = 'cgpa-row';
             row.innerHTML = newRowHTML();
             tbody.appendChild(row);
+            bindRowInputs(row);
         });
 
         // One listener on the table body handles clicks for every row,
@@ -185,16 +246,22 @@
 
             if (editBtn) {
                 const row = editBtn.closest('tr');
+                const isLocked = editBtn.classList.toggle('row-btn--active');
                 row.querySelectorAll('.cgpa-input').forEach(function (input) {
-                    input.disabled = !input.disabled;
+                    input.disabled = isLocked;
                 });
-                editBtn.classList.toggle('row-btn--active');
+                editBtn.setAttribute('aria-label', isLocked ? 'Unlock row' : 'Lock row');
+                editBtn.setAttribute('title', isLocked ? 'Unlock row' : 'Lock row');
             }
 
             if (deleteBtn) {
                 deleteBtn.closest('tr').remove();
+                calculateAverage();
             }
         });
+
+        document.querySelectorAll('#cgpaRows .cgpa-row').forEach(bindRowInputs);
+        calculateAverage();
 
         // ---------- CGPA Target gauge ----------
 
@@ -223,10 +290,11 @@
             document.getElementById('gaugeGoalLabel').textContent = target.toFixed(2);
 
 
-            document.getElementById('targetHeadline').textContent =
-                "You are -.-- grade points away from your goal.";
-            document.getElementById('targetBody').textContent =
-                "You are -.-- grade points away from your goal. You got this!";
+            updateTargetMessage(calculateAverage());
+        });
+
+        document.getElementById('targetInput').addEventListener('input', function () {
+            updateTargetMessage(calculateAverage());
         });
     </script>
 
