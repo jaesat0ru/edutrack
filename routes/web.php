@@ -43,6 +43,17 @@ Route::get('/student-dashboard', function () {
     ->name('student-dashboard')
     ->middleware(['auth', 'role:team_member,team_leader']);
 
+Route::get('/history', function () {
+    return view('dashboard.history');
+})->name('history');
+
+Route::get('/history', function () {
+    return view('dashboard.history');
+})->name('history');
+
+Route::get('/cgpa-planner', function () {
+    return view('dashboard.cgpa-planner');
+})->name('cgpa-planner');
 
 /*
 |--------------------------------------------------------------------------

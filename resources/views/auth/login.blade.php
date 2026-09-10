@@ -8,29 +8,28 @@
     <link href="https://fonts.googleapis.com/css2?family=Solway:wght@700&family=Roboto:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
- 
+
     <div class="login-page">
- 
+
         {{-- LEFT SIDE: photo + dark overlay + logo + brand name --}}
         <div class="login-visual">
             <div class="login-visual__overlay"></div>
- 
+
             <div class="login-visual__brand">
                 <img src="{{ asset('images/logo.png') }}" alt="EduTrack logo" class="login-visual__logo">
             </div>
         </div>
- 
+
         {{-- RIGHT SIDE: purple background with the floating card --}}
         <div class="login-content">
             <div class="login-card">
- 
+
                 <h1 class="login-card__title">Welcome to EduTrack!</h1>
                 <p class="login-card__subtitle">Log in or Sign up to continue.</p>
- 
- 
+
                 <form method="POST" action="{{ route('login') }}">
                     @csrf
- 
+
                     <div class="form-group">
                         <label for="email">Email</label>
                         <input type="email" id="email" name="email" placeholder="Enter email"
@@ -39,7 +38,7 @@
                             <span class="form-error">{{ $message }}</span>
                         @enderror
                     </div>
- 
+
                     <div class="form-group">
                         <label for="password">Password</label>
                         <div class="password-field">
@@ -56,40 +55,48 @@
                             <span class="form-error">{{ $message }}</span>
                         @enderror
                     </div>
- 
+
                     <label class="remember-option">
                         <input type="checkbox" name="remember" value="1">
                         Remember me
                     </label>
- 
-                    <label class="role-option">
-                        <input type="radio" name="role" value="teacher">
-                        <span class="role-option__dot"></span>
-                        Teacher
-                    </label>
 
-                </div>
+                    {{-- Role selector --}}
+                    <div class="role-select">
+                        <span class="role-select__label">Who are you?</span>
+
+                        <label class="role-option">
+                            <input type="radio" name="role" value="team_member" checked>
+                            <span class="role-option__dot"></span>
+                            Student
+                        </label>
+
+                        <label class="role-option">
+                            <input type="radio" name="role" value="lecturer">
+                            <span class="role-option__dot"></span>
+                            Teacher
+                        </label>
+                    </div>
 
                     <button type="submit" class="btn-login">Log In</button>
- 
+
                     <div class="login-card__footer">
                         <a href="{{ route('register') }}" class="link-muted">No account yet? Sign up.</a>
                         <a href="{{ route('password.request') }}" class="link-primary">Forgot password?</a>
                     </div>
                 </form>
- 
+
             </div>
         </div>
- 
+
     </div>
- 
+
     <script>
         document.querySelector('.password-toggle').addEventListener('click', function () {
             const input = document.getElementById('password');
             input.type = input.type === 'password' ? 'text' : 'password';
         });
     </script>
- 
+
 </body>
 </html>
- 

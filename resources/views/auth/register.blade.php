@@ -8,27 +8,27 @@
     <link href="https://fonts.googleapis.com/css2?family=Solway:wght@700&family=Roboto:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
- 
+
     <div class="login-page">
- 
+
         {{-- LEFT SIDE: same photo + logo as the login page --}}
         <div class="login-visual">
             <div class="login-visual__overlay"></div>
- 
+
             <div class="login-visual__brand">
                 <img src="{{ asset('images/logo.png') }}" alt="EduTrack logo" class="login-visual__logo">
             </div>
         </div>
- 
+
         {{-- RIGHT SIDE: purple background with the sign up card --}}
         <div class="login-content">
             <div class="login-card register-card">
- 
+
                 <h1 class="login-card__title">Sign Up</h1>
- 
+
                 <form method="POST" action="{{ route('register') }}">
                     @csrf
- 
+
                     <div class="form-group">
                         <label for="email">Email</label>
                         <input type="email" id="email" name="email" placeholder="Enter email"
@@ -37,7 +37,7 @@
                             <span class="form-error">{{ $message }}</span>
                         @enderror
                     </div>
- 
+
                     <div class="form-group">
                         <label for="password">Password</label>
                         <div class="password-field">
@@ -61,7 +61,7 @@
                             <span class="form-error">{{ $message }}</span>
                         @enderror
                     </div>
- 
+
                     <div class="form-group">
                         <label for="name">Name</label>
                         <input type="text" id="name" name="name" placeholder="Enter name"
@@ -70,7 +70,7 @@
                             <span class="form-error">{{ $message }}</span>
                         @enderror
                     </div>
- 
+
                     <div class="form-group">
                         <label for="institution">Institution</label>
                         <input type="text" id="institution" name="institution" placeholder="Enter institution"
@@ -79,7 +79,7 @@
                             <span class="form-error">{{ $message }}</span>
                         @enderror
                     </div>
- 
+
                     <div class="form-group">
                         <label for="course">Course</label>
                         <input type="text" id="course" name="course" placeholder="Enter course"
@@ -88,36 +88,41 @@
                             <span class="form-error">{{ $message }}</span>
                         @enderror
                     </div>
- 
+
                     <div class="role-select">
                         <span class="role-select__label">Who are you?</span>
- 
+
                         <label class="role-option">
-                            <input type="radio" name="role" value="team_member" checked>
+                            <input type="radio" name="role" value="student" checked>
                             <span class="role-option__dot"></span>
-                            Team Member
+                            Student
+                        </label>
+
+                        <label class="role-option">
+                            <input type="radio" name="role" value="teacher">
+                            <span class="role-option__dot"></span>
+                            Teacher
                         </label>
                     </div>
- 
+
                     <button type="submit" class="btn-login">Sign Up</button>
- 
+
                     <div class="login-card__footer register-card__footer">
                         <a href="{{ route('login') }}" class="link-muted">Already have an account? Log in.</a>
                     </div>
                 </form>
- 
+
             </div>
         </div>
- 
+
     </div>
- 
+
     <script>
         document.querySelector('.password-toggle').addEventListener('click', function () {
             const input = document.getElementById('password');
             input.type = input.type === 'password' ? 'text' : 'password';
         });
     </script>
- 
+
 </body>
 </html>
- 
