@@ -53,7 +53,7 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route('student-dashboard');
+        return redirect()->route($role === 'lecturer' ? 'lecturer.dashboard' : 'student-dashboard');
     }
 
     public function showLogin()
@@ -92,7 +92,13 @@ class AuthController extends Controller
 
             $request->session()->regenerate();
 
-            return redirect()->intended($user->role === 'admin' ? route('admin.dashboard') : route('student-dashboard'));
+            $destination = match ($user->role) {
+                'admin' => route('admin.dashboard'),
+                'lecturer' => route('lecturer.dashboard'),
+                default => route('student-dashboard'),
+            };
+
+            return redirect()->intended($destination);
         }
 
         return back()->withErrors([

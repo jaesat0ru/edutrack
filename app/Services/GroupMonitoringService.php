@@ -1,0 +1,188 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Report;
+use App\Models\AcademicRecord;
+use App\Models\Task;
+use App\Models\User;
+use App\Models\Workgroup;
+use Illuminate\Support\Collection;
+
+class GroupMonitoringService
+{
+    public function __construct(
+        private readonly AcademicRiskService $academicRisk,
+    ) {}
+
+    /**
+     * Aggregated monitoring data for one workgroup, matching the lecturer
+     * dashboard: progress, contribution balance, plagiarism risk, per-member
+     * rows, and generated alerts.
+     *
+     * @return array{
+     *     workgroup_id: int,
+     *     name: string,
+     *     subject: string,
+     *     overall_progress: int,
+     *     contribution_status: string,
+     *     plagiarism_risk: string,
+     *     plagiarism_score: float,
+     *     members: Collection,
+     *     alerts: array<int, array{type: string, message: string}>,
+     *     status_label: string,
+     * }
+     */
+    public function statsFor(Workgroup $workgroup): array
+    {
+        $tasks = $workgroup->tasks()->get();
+        $members = $workgroup->members()->orderBy('name')->get();
+        $cgpaRecords = AcademicRecord::query()
+            ->whereIn('user_id', $members->pluck('id'))
+            ->orderBy('recorded_at')
+            ->get()
+            ->groupBy('user_id');
+
+        $overallProgress = (int) round((float) ($tasks->avg('completion_percentage') ?? 0));
+
+        $memberRows = $this->memberRows($members, $tasks, $cgpaRecords);
+
+        $scores = $memberRows->pluck('contribution');
+        $contributionStatus = 'Unknown';
+
+        if ($scores->isNotEmpty()) {
+            $spread = $scores->max() - $scores->min();
+            $contributionStatus = $spread >= 30 ? 'Imbalanced' : 'Balanced';
+        }
+
+        [$plagiarismRisk, $plagiarismScore] = $this->plagiarismRisk($workgroup);
+
+        $alerts = $this->alerts($memberRows, $contributionStatus, $plagiarismRisk, $plagiarismScore);
+
+        $inactive = $memberRows->where('status', 'Inactive')->count();
+        $statusLabel = $memberRows->isNotEmpty() && $inactive > $memberRows->count() / 2
+            ? 'Low Participation'
+            : 'Active';
+
+        return [
+            'workgroup_id' => $workgroup->id,
+            'name' => $workgroup->name,
+            'subject' => $workgroup->subject?->code ?? '—',
+            'overall_progress' => $overallProgress,
+            'contribution_status' => $contributionStatus,
+            'plagiarism_risk' => $plagiarismRisk,
+            'plagiarism_score' => $plagiarismScore,
+            'members' => $memberRows,
+            'alerts' => $alerts,
+            'status_label' => $statusLabel,
+        ];
+    }
+
+    /**
+     * Workgroups a user monitors (as lecturer, or all when admin), with stats.
+     *
+     * @return Collection<int, array>
+     */
+    public function forUser(User $user, ?int $subjectId = null): Collection
+    {
+        $workgroups = Workgroup::query()
+            ->with(['subject', 'members', 'tasks', 'reports.plagiarismCheck'])
+            ->when($user->role !== 'admin', fn ($query) => $query->where('lecturer_id', $user->id))
+            ->when($subjectId !== null, fn ($query) => $query->where('subject_id', $subjectId))
+            ->orderBy('name')
+            ->get();
+
+        return $workgroups->map(fn (Workgroup $workgroup): array => $this->statsFor($workgroup));
+    }
+
+    /**
+     * @param  Collection<int, User>  $members
+     * @param  Collection<int, Task>  $tasks
+     * @return Collection<int, array{id: int, name: string, contribution: float, status: string, deadline_status: string, academic_risk: array}>
+     */
+    private function memberRows(Collection $members, Collection $tasks, Collection $cgpaRecords): Collection
+    {
+        return $members->map(function (User $member) use ($tasks, $cgpaRecords): array {
+            $assigned = $tasks->where('assigned_to', $member->id);
+
+            $contribution = round((float) $assigned->sum('contribution_score'), 2);
+            $academicRisk = $this->academicRisk->assess($assigned, $cgpaRecords->get($member->id, collect()));
+
+            $active = $assigned->contains(fn (Task $task): bool => $task->status !== 'pending')
+                || $assigned->contains(fn (Task $task): bool => $task->updated_at->gte(now()->subDays(14)));
+
+            $overdue = $assigned->contains(
+                fn (Task $task): bool => $task->status !== 'completed'
+                    && $task->due_date !== null
+                    && $task->due_date->isPast()
+            );
+
+            return [
+                'id' => $member->id,
+                'name' => $member->name,
+                'contribution' => $contribution,
+                'status' => $assigned->isEmpty() ? 'Inactive' : ($active ? 'Active' : 'Inactive'),
+                'deadline_status' => $overdue ? 'Overdue' : 'On Time',
+                'academic_risk' => $academicRisk,
+            ];
+        });
+    }
+
+    /**
+     * @return array{0: string, 1: float}
+     */
+    private function plagiarismRisk(Workgroup $workgroup): array
+    {
+        $scores = Report::query()
+            ->where('workgroup_id', $workgroup->id)
+            ->with('plagiarismCheck')
+            ->get()
+            ->pluck('plagiarismCheck')
+            ->filter()
+            ->pluck('similarity_score');
+
+        $max = (float) ($scores->max() ?? 0);
+
+        $risk = match (true) {
+            $scores->isEmpty() => 'None',
+            $max >= 60 => 'High',
+            $max >= 30 => 'Medium',
+            default => 'Low',
+        };
+
+        return [$risk, round($max, 2)];
+    }
+
+    /**
+     * @param  Collection<int, array>  $memberRows
+     * @return array<int, array{type: string, message: string}>
+     */
+    private function alerts(Collection $memberRows, string $contributionStatus, string $plagiarismRisk, float $plagiarismScore): array
+    {
+        $alerts = [];
+
+        foreach ($memberRows as $row) {
+            if ($row['academic_risk']['at_risk']) {
+                $alerts[] = [
+                    'type' => 'academic_risk',
+                    'student_id' => $row['id'],
+                    'message' => "{$row['name']} is at risk: ".implode('; ', $row['academic_risk']['reasons']),
+                ];
+            }
+
+            if ($row['deadline_status'] === 'Overdue') {
+                $alerts[] = ['type' => 'deadline', 'message' => "{$row['name']} has overdue tasks"];
+            }
+        }
+
+        if ($contributionStatus === 'Imbalanced') {
+            $alerts[] = ['type' => 'contribution', 'message' => 'Group has an imbalanced contribution status'];
+        }
+
+        if ($plagiarismRisk === 'High' || $plagiarismRisk === 'Medium') {
+            $alerts[] = ['type' => 'plagiarism', 'message' => "Plagiarism risk: {$plagiarismScore}% similarity detected"];
+        }
+
+        return $alerts;
+    }
+}

@@ -1,0 +1,192 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Subject;
+use App\Models\User;
+use App\Models\Workgroup;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class WorkgroupController extends Controller
+{
+    public function index(): View
+    {
+        return view('admin.manage-workgroups', [
+            'workgroups' => Workgroup::query()
+                ->with(['subject', 'teamLeader', 'lecturer', 'members', 'tasks:id,workgroup_id,assigned_to'])
+                ->orderBy('name')
+                ->get(),
+            'subjects' => Subject::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'lecturers' => User::query()->where('role', 'lecturer')->orderBy('name')->get(['id', 'name']),
+            'leaders' => User::query()->where('role', 'team_leader')->orderBy('name')->get(['id', 'name']),
+            'students' => User::query()->whereIn('role', ['team_member', 'team_leader'])->orderBy('name')->get(['id', 'name', 'role']),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $this->validated($request);
+
+        DB::transaction(function () use ($validated): void {
+            $workgroup = Workgroup::create(Arr::only($validated, [
+                'subject_id', 'name', 'lecturer_id', 'team_leader_id',
+            ]));
+            $workgroup->members()->sync($this->memberIds($validated));
+        });
+
+        return back()->with('status', 'Workgroup created.');
+    }
+
+    public function update(Request $request, Workgroup $workgroup): RedirectResponse
+    {
+        $validated = $this->validated($request, $workgroup);
+        $memberIds = $this->memberIds($validated);
+        $assignedMemberIds = $workgroup->tasks()
+            ->whereNotNull('assigned_to')
+            ->distinct()
+            ->pluck('assigned_to')
+            ->map(fn ($id): int => (int) $id);
+
+        if ($assignedMemberIds->diff($memberIds)->isNotEmpty()) {
+            return back()->withInput()->withErrors([
+                'member_ids' => 'Reassign this workgroup\'s tasks before removing assigned students.',
+            ]);
+        }
+
+        DB::transaction(function () use ($workgroup, $validated, $memberIds): void {
+            $workgroup->update(Arr::only($validated, [
+                'subject_id', 'name', 'lecturer_id', 'team_leader_id',
+            ]));
+            $workgroup->members()->sync($memberIds);
+        });
+
+        return back()->with('status', 'Workgroup updated.');
+    }
+
+    public function destroy(Workgroup $workgroup): RedirectResponse
+    {
+        if ($workgroup->tasks()->exists() || $workgroup->reports()->exists()) {
+            return back()->with('error', 'Workgroups with tasks or reports cannot be deleted.');
+        }
+
+        $workgroup->members()->detach();
+        $workgroup->delete();
+
+        return back()->with('status', 'Workgroup deleted.');
+    }
+
+    public function addMember(Request $request, Workgroup $workgroup): RedirectResponse
+    {
+        $validated = $request->validate([
+            'user_id' => ['required', 'exists:users,id'],
+        ]);
+
+        $member = User::findOrFail($validated['user_id']);
+
+        if (! in_array($member->role, ['team_member', 'team_leader'], true)) {
+            return back()->with('error', 'Only students can join a workgroup.');
+        }
+
+        $workgroup->members()->syncWithoutDetaching([$member->id]);
+
+        return back()->with('status', 'Member added.');
+    }
+
+    public function removeMember(Request $request, Workgroup $workgroup): RedirectResponse
+    {
+        $validated = $request->validate([
+            'user_id' => ['required', 'exists:users,id'],
+        ]);
+        $member = User::findOrFail($validated['user_id']);
+
+        if (! in_array($member->role, ['team_member', 'team_leader'], true)
+            || ! $workgroup->members()->whereKey($member->id)->exists()) {
+            return back()->with('error', 'That student is not a member of this workgroup.');
+        }
+
+        if ((int) $workgroup->team_leader_id === (int) $validated['user_id']
+            || $workgroup->tasks()->where('assigned_to', $validated['user_id'])->exists()) {
+            return back()->with('error', 'The workgroup leader or a student with assigned tasks cannot be removed.');
+        }
+
+        $workgroup->members()->detach($validated['user_id']);
+
+        return back()->with('status', 'Member removed.');
+    }
+
+    private function validated(Request $request, ?Workgroup $workgroup = null): array
+    {
+        return $request->validate([
+            'subject_id' => ['required', 'exists:subjects,id'],
+            'name' => [
+                'required', 'string', 'max:255',
+                Rule::unique('workgroups')->where(
+                    fn ($query) => $query->where('subject_id', $request->integer('subject_id'))
+                )->ignore($workgroup?->id),
+            ],
+            'lecturer_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'lecturer')],
+            'team_leader_id' => ['required', 'integer', Rule::exists('users', 'id')->where('role', 'team_leader')],
+            'member_names' => ['nullable', 'string', 'max:10000'],
+            'member_ids' => ['nullable', 'array'],
+            'member_ids.*' => ['integer', Rule::exists('users', 'id')->whereIn('role', ['team_member', 'team_leader'])],
+        ]);
+    }
+
+    private function memberIds(array $validated): array
+    {
+        if (array_key_exists('member_names', $validated)) {
+            $names = collect(preg_split('/\R/', $validated['member_names'] ?? '') ?: [])
+                ->map(fn (string $name): string => trim($name))
+                ->filter()
+                ->unique(fn (string $name): string => mb_strtolower($name))
+                ->values();
+
+            $leaderId = (int) $validated['team_leader_id'];
+
+            if ($names->isEmpty()) {
+                return [$leaderId];
+            }
+
+            $normalizedNames = $names->map(fn (string $name): string => mb_strtolower($name));
+            $placeholders = implode(',', array_fill(0, $normalizedNames->count(), '?'));
+            $matches = User::query()
+                ->whereIn('role', ['team_member', 'team_leader'])
+                ->whereRaw("LOWER(name) IN ({$placeholders})", $normalizedNames->all())
+                ->get(['id', 'name'])
+                ->groupBy(fn (User $user): string => mb_strtolower($user->name));
+
+            $memberIds = [$leaderId];
+
+            foreach ($names as $name) {
+                $nameMatches = $matches->get(mb_strtolower($name), collect());
+
+                if ($nameMatches->count() !== 1) {
+                    throw ValidationException::withMessages([
+                        'member_names' => $nameMatches->isEmpty()
+                            ? "No existing team member named {$name} was found."
+                            : "More than one team member is named {$name}; use member IDs instead.",
+                    ]);
+                }
+
+                $memberIds[] = (int) $nameMatches->first()->id;
+            }
+
+            return array_values(array_unique($memberIds));
+        }
+
+        return collect($validated['member_ids'] ?? [])
+            ->push($validated['team_leader_id'] ?? null)
+            ->filter()
+            ->map(fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+}
