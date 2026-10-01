@@ -8,10 +8,9 @@ class UpdateTaskRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return in_array($this->user()?->role, [
-            'team_leader',
-            'lecturer',
-        ]);
+        // Permission is enforced by TaskPolicy::update in the controller, which
+        // already scopes team members to their own assigned tasks.
+        return $this->user() !== null;
     }
 
     public function rules(): array
@@ -41,6 +40,19 @@ class UpdateTaskRequest extends FormRequest
             'assigned_to' => [
                 'nullable',
                 'exists:users,id',
+            ],
+
+            'actual_hours' => [
+                'nullable',
+                'numeric',
+                'min:0',
+                'max:999999',
+            ],
+
+            'completion_percentage' => [
+                'nullable',
+                'integer',
+                'between:0,100',
             ],
         ];
     }

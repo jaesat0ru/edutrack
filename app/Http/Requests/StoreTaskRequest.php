@@ -8,10 +8,8 @@ class StoreTaskRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return in_array($this->user()?->role, [
-            'team_leader',
-            'lecturer',
-        ]);
+        // Authorization matrix: only the team leader assigns workgroup tasks.
+        return $this->user()?->role === 'team_leader';
     }
 
     public function rules(): array
@@ -41,6 +39,19 @@ class StoreTaskRequest extends FormRequest
             'assigned_to' => [
                 'required',
                 'exists:users,id',
+            ],
+
+            'actual_hours' => [
+                'nullable',
+                'numeric',
+                'min:0',
+                'max:999999',
+            ],
+
+            'completion_percentage' => [
+                'nullable',
+                'integer',
+                'between:0,100',
             ],
         ];
     }

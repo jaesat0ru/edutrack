@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Subject;
 use App\Models\User;
+use App\Models\Workgroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -89,8 +91,8 @@ class AuthorizationTest extends TestCase
         }
 
         $this->actingAs(User::factory()->create(['role' => 'lecturer']))
-            ->post('/plagiarism/check')
-            ->assertOk();
+            ->postJson('/plagiarism/check')
+            ->assertStatus(422);
 
         $this->actingAs(User::factory()->create(['role' => 'admin']))
             ->post('/plagiarism/check')
@@ -112,14 +114,19 @@ class AuthorizationTest extends TestCase
 
     public function test_only_team_leader_can_manage_workgroup_tasks(): void
     {
+        $workgroup = Workgroup::create([
+            'subject_id' => Subject::create(['code' => 'CS101', 'name' => 'Computer Science'])->id,
+            'name' => 'Team Alpha',
+        ]);
+
         foreach (['team_member', 'lecturer', 'admin'] as $role) {
             $this->actingAs(User::factory()->create(['role' => $role]))
-                ->post('/workgroups/1/tasks')
+                ->postJson(route('workgroups.tasks.store', $workgroup))
                 ->assertForbidden();
         }
 
         $this->actingAs(User::factory()->create(['role' => 'team_leader']))
-            ->post('/workgroups/1/tasks')
-            ->assertOk();
+            ->postJson(route('workgroups.tasks.store', $workgroup))
+            ->assertStatus(422);
     }
 }

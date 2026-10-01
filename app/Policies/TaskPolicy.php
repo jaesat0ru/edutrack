@@ -26,10 +26,8 @@ class TaskPolicy
 
     public function create(User $user): bool
     {
-        return in_array($user->role, [
-            'team_leader',
-            'lecturer',
-        ]);
+        // Authorization matrix: only the team leader assigns workgroup tasks.
+        return $user->role === 'team_leader';
     }
 
     public function update(User $user, Task $task): bool

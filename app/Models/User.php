@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use Database\Factories\UserFactory;
+use App\Models\AcademicRecord;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'institution', 'course', 'role', 'profile_photo_path'])]
+#[Fillable(['name', 'email', 'password', 'institution', 'course', 'role', 'profile_photo_path', 'cgpa_goal', 'notify_deadlines', 'notify_plagiarism', 'notify_contribution', 'notify_academic_risk', 'notify_email'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -37,9 +37,19 @@ class User extends Authenticatable
         return $this->hasMany(Task::class, 'assigned_to');
     }
 
+    public function academicRecords(): HasMany
+    {
+        return $this->hasMany(AcademicRecord::class);
+    }
+
     public function generatedReports(): HasMany
     {
         return $this->hasMany(Report::class, 'generated_by');
+    }
+
+    public function historyEvents(): HasMany
+    {
+        return $this->hasMany(HistoryEvent::class);
     }
 
     protected function casts(): array
@@ -47,6 +57,12 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'cgpa_goal' => 'decimal:2',
+            'notify_deadlines' => 'boolean',
+            'notify_plagiarism' => 'boolean',
+            'notify_contribution' => 'boolean',
+            'notify_academic_risk' => 'boolean',
+            'notify_email' => 'boolean',
         ];
     }
 }
