@@ -12,6 +12,23 @@ To reset the local database and recreate the known development dataset:
 php artisan migrate:fresh --seed
 ```
 
+To seed the equivalent development documents into Cloud Firestore, configure the
+Firebase service-account credentials and run:
+
+```powershell
+php artisan firestore:seed
+```
+
+This command is idempotent and writes the `users`, `subjects`, `workgroups`, and
+`tasks` collections using stable document IDs. It does not run SQL migrations and
+does not remove existing Firestore documents.
+
+The Firestore PHP client must be installed before running the command:
+
+```powershell
+composer require google/cloud-firestore
+```
+
 The seeder is idempotent. Re-running it updates the records identified by their stable email addresses, subject code, workgroup name, and task title instead of creating duplicates.
 
 ## Accounts

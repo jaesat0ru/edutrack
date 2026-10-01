@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Report extends Model
 {
-    protected $fillable = ['workgroup_id', 'generated_by', 'title', 'file_path'];
+    protected $fillable = ['workgroup_id', 'generated_by', 'title', 'file_path', 'extracted_text'];
 
     public function workgroup(): BelongsTo
     {
