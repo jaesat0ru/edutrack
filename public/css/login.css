@@ -107,6 +107,27 @@ body {
     text-align: center;
 }
 
+/* ---------- Remember me checkbox ---------- */
+
+.remember-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text);
+    margin-bottom: 20px;
+    cursor: pointer;
+}
+
+.remember-option input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+}
+
+/* ---------- Role selector ---------- */
 
 .role-select {
     border: 0;

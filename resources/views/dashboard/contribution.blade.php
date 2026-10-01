@@ -40,7 +40,6 @@
                     </tr>
                 </thead>
                 <tbody>
-
                     @forelse ($tasks as $task)
                         <tr>
                             <td>{{ $task->title }}</td>

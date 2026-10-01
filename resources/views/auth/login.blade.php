@@ -7,27 +7,36 @@
     <link href="https://fonts.googleapis.com/css2?family=Solway:wght@700&family=Roboto:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
- 
+
     <div class="login-page">
+<<<<<<< HEAD
+
+        {{-- LEFT SIDE: photo + dark overlay + logo + brand name --}}
+=======
  
+>>>>>>> 433fc9e92312d863b56482dce06ddc485ec61dd6
         <div class="login-visual">
             <div class="login-visual__overlay"></div>
- 
+
             <div class="login-visual__brand">
                 <img src="{{ asset('images/logo.png') }}" alt="EduTrack logo" class="login-visual__logo">
             </div>
         </div>
+<<<<<<< HEAD
+
+        {{-- RIGHT SIDE: purple background with the floating card --}}
+=======
  
+>>>>>>> 433fc9e92312d863b56482dce06ddc485ec61dd6
         <div class="login-content">
             <div class="login-card">
- 
+
                 <h1 class="login-card__title">Welcome to EduTrack!</h1>
                 <p class="login-card__subtitle">Log in or Sign up to continue.</p>
- 
- 
+
                 <form method="POST" action="{{ route('login') }}">
                     @csrf
- 
+
                     <div class="form-group">
                         <label for="email">Email</label>
                         <input type="email" id="email" name="email" placeholder="Enter email"
@@ -36,7 +45,7 @@
                             <span class="form-error">{{ $message }}</span>
                         @enderror
                     </div>
- 
+
                     <div class="form-group">
                         <label for="password">Password</label>
                         <div class="password-field">
@@ -52,51 +61,51 @@
                             <span class="form-error">{{ $message }}</span>
                         @enderror
                     </div>
- 
-                    <fieldset class="role-select">
-                        <legend>Who are you?</legend>
-                        <label class="role-option">
-                            <input type="radio" name="account_type" value="student" {{ old('account_type', 'student') === 'student' ? 'checked' : '' }} required>
-                            <span>Student</span>
-                        </label>
-                        <label class="role-option">
-                            <input type="radio" name="account_type" value="lecturer" {{ old('account_type') === 'lecturer' ? 'checked' : '' }}>
-                            <span>Lecturer</span>
-                        </label>
-                        <label class="role-option">
-                            <input type="radio" name="account_type" value="admin" {{ old('account_type') === 'admin' ? 'checked' : '' }}>
-                            <span>Admin</span>
-                        </label>
-                        @error('account_type')
-                            <span class="form-error">{{ $message }}</span>
-                        @enderror
-                    </fieldset>
 
                     <label class="remember-option">
                         <input type="checkbox" name="remember" value="1">
                         Remember me
                     </label>
+<<<<<<< HEAD
+
+                    {{-- Role selector --}}
+                    <div class="role-select">
+                        <span class="role-select__label">Who are you?</span>
+
+                        <label class="role-option">
+                            <input type="radio" name="role" value="team_member" checked>
+                            <span class="role-option__dot"></span>
+                            Student
+                        </label>
+
+                        <label class="role-option">
+                            <input type="radio" name="role" value="lecturer">
+                            <span class="role-option__dot"></span>
+                            Teacher
+                        </label>
+                    </div>
+=======
+>>>>>>> 433fc9e92312d863b56482dce06ddc485ec61dd6
 
                     <button type="submit" class="btn-login">Log In</button>
- 
+
                     <div class="login-card__footer">
                         <a href="{{ route('register') }}" class="link-muted">No account yet? Sign up.</a>
                         <a href="{{ route('password.request') }}" class="link-primary">Forgot password?</a>
                     </div>
                 </form>
- 
+
             </div>
         </div>
- 
+
     </div>
- 
+
     <script>
         document.querySelector('.password-toggle').addEventListener('click', function () {
             const input = document.getElementById('password');
             input.type = input.type === 'password' ? 'text' : 'password';
         });
     </script>
- 
+
 </body>
 </html>
- 

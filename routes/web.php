@@ -26,8 +26,30 @@ Route::get('/forgot-password', function () {
     return 'Forgot password page coming soon!';
 })->name('password.request');
 
-Route::post('/forgot-password', [Auth\PasswordResetController::class, 'sendLink'])->name('password.email');
-Route::post('/reset-password', [Auth\PasswordResetController::class, 'reset'])->name('password.update');
+
+Route::get('/student-dashboard', function () {
+    return view('dashboard.student');
+})
+    ->name('student-dashboard')
+    ->middleware(['auth', 'role:team_member,team_leader']);
+
+Route::get('/history', function () {
+    return view('dashboard.history');
+})->name('history');
+
+Route::get('/history', function () {
+    return view('dashboard.history');
+})->name('history');
+
+Route::get('/cgpa-planner', function () {
+    return view('dashboard.cgpa-planner');
+})->name('cgpa-planner');
+
+/*
+|--------------------------------------------------------------------------
+| Team Member / Team Leader Routes
+|--------------------------------------------------------------------------
+*/
 
 Route::middleware(['auth', 'role:team_member,team_leader'])->group(function () {
     Route::get('/student-dashboard', [StudentDashboardController::class, 'index'])->name('student-dashboard');
