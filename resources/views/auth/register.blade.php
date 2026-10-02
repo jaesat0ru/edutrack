@@ -10,12 +10,8 @@
 <body>
 
     <div class="login-page">
-<<<<<<< HEAD
 
         {{-- LEFT SIDE: same photo + logo as the login page --}}
-=======
- 
->>>>>>> 433fc9e92312d863b56482dce06ddc485ec61dd6
         <div class="login-visual">
             <div class="login-visual__overlay"></div>
 
@@ -23,12 +19,8 @@
                 <img src="{{ asset('images/logo.png') }}" alt="EduTrack logo" class="login-visual__logo">
             </div>
         </div>
-<<<<<<< HEAD
 
         {{-- RIGHT SIDE: purple background with the sign up card --}}
-=======
- 
->>>>>>> 433fc9e92312d863b56482dce06ddc485ec61dd6
         <div class="login-content">
             <div class="login-card register-card">
 
@@ -46,8 +38,6 @@
                         @enderror
                     </div>
 
-<<<<<<< HEAD
-=======
                     <fieldset class="role-select account-type-select">
                         <legend>Who are you?</legend>
                         <label class="role-option">
@@ -63,19 +53,10 @@
                         @enderror
                     </fieldset>
 
-                    <fieldset class="role-select student-role-select" id="studentRoleSelect" {{ old('account_type', 'student') === 'lecturer' ? 'hidden' : '' }}>
-                        <legend>Student role</legend>
-                        <label class="role-option">
-                            <input type="radio" name="student_role" value="team_member" {{ old('student_role', 'team_member') === 'team_member' ? 'checked' : '' }}>
-                            <span>Team Member</span>
-                        </label>
-                        <label class="role-option">
-                            <input type="radio" name="student_role" value="team_leader" {{ old('student_role') === 'team_leader' ? 'checked' : '' }}>
-                            <span>Team Leader</span>
-                        </label>
-                    </fieldset>
- 
->>>>>>> 433fc9e92312d863b56482dce06ddc485ec61dd6
+                    {{-- Every student starts as a team_member; team_leader is assigned
+                         later by the lecturer when tasks are given, not chosen at signup. --}}
+                    <input type="hidden" name="student_role" value="team_member">
+
                     <div class="form-group">
                         <label for="password">Password</label>
                         <div class="password-field">
@@ -127,22 +108,6 @@
                         @enderror
                     </div>
 
-                    <div class="role-select">
-                        <span class="role-select__label">Who are you?</span>
-
-                        <label class="role-option">
-                            <input type="radio" name="role" value="student" checked>
-                            <span class="role-option__dot"></span>
-                            Student
-                        </label>
-
-                        <label class="role-option">
-                            <input type="radio" name="role" value="teacher">
-                            <span class="role-option__dot"></span>
-                            Teacher
-                        </label>
-                    </div>
-
                     <button type="submit" class="btn-login">Sign Up</button>
 
                     <div class="login-card__footer register-card__footer">
@@ -162,15 +127,6 @@
             input.type = input.type === 'password' ? 'text' : 'password';
         });
 
-        const studentRoleSelect = document.getElementById('studentRoleSelect');
-        document.querySelectorAll('input[name="account_type"]').forEach(function (input) {
-            input.addEventListener('change', function () {
-                studentRoleSelect.hidden = this.value !== 'student';
-                studentRoleSelect.querySelectorAll('input').forEach(function (roleInput) {
-                    roleInput.disabled = this.value !== 'student';
-                }, this);
-            });
-        });
     </script>
 
 </body>
