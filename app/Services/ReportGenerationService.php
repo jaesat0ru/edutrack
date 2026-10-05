@@ -12,6 +12,7 @@ class ReportGenerationService
     public function __construct(
         private readonly GroupMonitoringService $monitoring,
         private readonly HistoryService $history,
+        private readonly PlagiarismService $plagiarism,
     ) {}
 
     /**
@@ -20,6 +21,22 @@ class ReportGenerationService
      */
     public function generate(Workgroup $workgroup, User $lecturer): Report
     {
+        $plagiarismChecks = $workgroup->reports()
+            ->whereRaw('LOWER(file_path) LIKE ?', ['%.pdf'])
+            ->orderBy('id')
+            ->get()
+            ->map(function (Report $submission): array {
+                $check = $this->plagiarism->check($submission);
+
+                return [
+                    'report_id' => $submission->id,
+                    'similarity_score' => (float) $check->similarity_score,
+                    'status' => $check->status,
+                    'details' => $check->details,
+                ];
+            })
+            ->values();
+
         $stats = $this->monitoring->statsFor($workgroup);
 
         $trend = $workgroup->progressTrends()
@@ -46,6 +63,7 @@ class ReportGenerationService
             'members' => $stats['members'],
             'alerts' => $stats['alerts'],
             'progress_trend' => $trend,
+            'plagiarism_checks' => $plagiarismChecks,
         ];
 
         $path = 'reports/generated/'.now()->format('Ymd-His')."-workgroup-{$workgroup->id}.json";

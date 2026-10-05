@@ -9,12 +9,8 @@
 <body>
 
     <div class="login-page">
-<<<<<<< HEAD
 
         {{-- LEFT SIDE: photo + dark overlay + logo + brand name --}}
-=======
- 
->>>>>>> 433fc9e92312d863b56482dce06ddc485ec61dd6
         <div class="login-visual">
             <div class="login-visual__overlay"></div>
 
@@ -22,12 +18,8 @@
                 <img src="{{ asset('images/logo.png') }}" alt="EduTrack logo" class="login-visual__logo">
             </div>
         </div>
-<<<<<<< HEAD
 
         {{-- RIGHT SIDE: purple background with the floating card --}}
-=======
- 
->>>>>>> 433fc9e92312d863b56482dce06ddc485ec61dd6
         <div class="login-content">
             <div class="login-card">
 
@@ -66,26 +58,21 @@
                         <input type="checkbox" name="remember" value="1">
                         Remember me
                     </label>
-<<<<<<< HEAD
 
                     {{-- Role selector --}}
                     <div class="role-select">
                         <span class="role-select__label">Who are you?</span>
 
                         <label class="role-option">
-                            <input type="radio" name="role" value="team_member" checked>
-                            <span class="role-option__dot"></span>
+                            <input type="radio" name="account_type" value="student" checked>
                             Student
                         </label>
 
                         <label class="role-option">
-                            <input type="radio" name="role" value="lecturer">
-                            <span class="role-option__dot"></span>
-                            Teacher
+                            <input type="radio" name="account_type" value="lecturer">
+                            Lecturer
                         </label>
                     </div>
-=======
->>>>>>> 433fc9e92312d863b56482dce06ddc485ec61dd6
 
                     <button type="submit" class="btn-login">Log In</button>
 

@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\AcademicRecord;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -45,6 +44,11 @@ class User extends Authenticatable
     public function generatedReports(): HasMany
     {
         return $this->hasMany(Report::class, 'generated_by');
+    }
+
+    public function subjects(): HasMany
+    {
+        return $this->hasMany(Subject::class, 'lecturer_id');
     }
 
     public function historyEvents(): HasMany

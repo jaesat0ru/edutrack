@@ -10,6 +10,7 @@ use App\Models\Subject;
 use App\Models\User;
 use App\Models\Workgroup;
 use App\Services\PlagiarismService;
+use App\Services\TextExtractionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -88,6 +89,112 @@ class PlagiarismAndSubjectTrendTest extends TestCase
             'file' => UploadedFile::fake()->create('submission.pdf', 5121, 'application/pdf'),
         ])->assertUnprocessable()
             ->assertJsonPath('errors.file.0', 'The PDF must not be larger than 5 MB.');
+    }
+
+    public function test_similarity_check_compares_pdf_text_with_other_workgroups(): void
+    {
+        $lecturer = User::factory()->create(['role' => 'lecturer']);
+        $workgroup = $this->createWorkgroup($lecturer);
+        $peerWorkgroup = Workgroup::create([
+            'subject_id' => $workgroup->subject_id,
+            'lecturer_id' => $lecturer->id,
+            'name' => 'Group Two',
+        ]);
+
+        $submission = Report::create([
+            'workgroup_id' => $workgroup->id,
+            'generated_by' => $lecturer->id,
+            'title' => 'Submission One',
+            'file_path' => 'reports/submission-one.pdf',
+        ]);
+        Report::create([
+            'workgroup_id' => $peerWorkgroup->id,
+            'generated_by' => $lecturer->id,
+            'title' => 'Submission Two',
+            'file_path' => 'reports/submission-two.pdf',
+        ]);
+        Report::create([
+            'workgroup_id' => $peerWorkgroup->id,
+            'generated_by' => $lecturer->id,
+            'title' => 'Generated report',
+            'file_path' => 'reports/generated-report.json',
+        ]);
+
+        $this->mock(TextExtractionService::class, function ($mock): void {
+            $mock->shouldReceive('fromStoredFile')->twice()->andReturn(
+                'alpha beta gamma delta epsilon zeta eta theta iota kappa lambda',
+                'alpha beta gamma delta epsilon zeta eta theta iota kappa lambda',
+            );
+        });
+
+        $check = app(PlagiarismService::class)->check($submission);
+
+        $this->assertSame('completed', $check->status);
+        $this->assertSame(100.0, (float) $check->similarity_score);
+        $this->assertCount(1, $check->details['matches']);
+        $this->assertSame('Group Two', $check->details['matches'][0]['workgroup']);
+    }
+
+    public function test_check_without_comparable_submissions_marks_submission_as_original(): void
+    {
+        /** @var User $lecturer */
+        $lecturer = User::factory()->create(['role' => 'lecturer']);
+        $workgroup = $this->createWorkgroup($lecturer);
+        $submission = Report::create([
+            'workgroup_id' => $workgroup->id,
+            'generated_by' => $lecturer->id,
+            'title' => 'Original submission',
+            'file_path' => 'reports/original.pdf',
+            'extracted_text' => 'This is a sufficiently long extracted submission text for the similarity analysis.',
+        ]);
+
+        $check = app(PlagiarismService::class)->check($submission);
+
+        $this->assertSame('completed', $check->status);
+        $this->assertSame(0.0, (float) $check->similarity_score);
+        $this->assertSame('original', $check->details['outcome']);
+        $this->assertSame([], $check->details['matches']);
+
+        $this->actingAs($lecturer)
+            ->get(route('lecturer.plagiarism.checker'))
+            ->assertOk()
+            ->assertSee('Original')
+            ->assertSee('No comparable submissions were available. The submission was marked as original.');
+    }
+
+    public function test_progress_report_generation_runs_similarity_checks_for_group_pdfs_only(): void
+    {
+        Storage::fake('local');
+        /** @var User $lecturer */
+        $lecturer = User::factory()->create(['role' => 'lecturer']);
+        $workgroup = $this->createWorkgroup($lecturer);
+        $pdf = Report::create([
+            'workgroup_id' => $workgroup->id,
+            'generated_by' => $lecturer->id,
+            'title' => 'Submission PDF',
+            'file_path' => 'reports/submission.pdf',
+        ]);
+        Report::create([
+            'workgroup_id' => $workgroup->id,
+            'generated_by' => $lecturer->id,
+            'title' => 'Prior generated report',
+            'file_path' => 'reports/generated/prior-report.json',
+        ]);
+
+        $this->mock(PlagiarismService::class, function ($mock) use ($pdf): void {
+            $mock->shouldReceive('check')->once()->with(Mockery::on(
+                fn (Report $report): bool => $report->is($pdf)
+            ))->andReturn(new PlagiarismCheck([
+                'report_id' => $pdf->id,
+                'similarity_score' => 42.5,
+                'status' => 'completed',
+            ]));
+        });
+
+        $this->actingAs($lecturer)
+            ->postJson(route('reports.store'), ['workgroup_id' => $workgroup->id])
+            ->assertCreated()
+            ->assertJsonPath('report.workgroup_id', $workgroup->id);
     }
 
     public function test_subject_trend_returns_chart_series_and_explicit_no_data_state(): void

@@ -96,6 +96,21 @@ class GroupMonitoringService
     }
 
     /**
+     * Workgroups led by a user, with the same performance metrics as lecturer monitoring.
+     *
+     * @return Collection<int, array>
+     */
+    public function forTeamLeader(User $user): Collection
+    {
+        return Workgroup::query()
+            ->with('subject')
+            ->where('team_leader_id', $user->id)
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Workgroup $workgroup): array => $this->statsFor($workgroup));
+    }
+
+    /**
      * @param  Collection<int, User>  $members
      * @param  Collection<int, Task>  $tasks
      * @return Collection<int, array{id: int, name: string, contribution: float, status: string, deadline_status: string, academic_risk: array}>
@@ -138,7 +153,9 @@ class GroupMonitoringService
             ->with('plagiarismCheck')
             ->get()
             ->pluck('plagiarismCheck')
-            ->filter()
+            ->filter(fn ($check): bool => $check !== null
+                && $check->status === 'completed'
+                && data_get($check->details, 'outcome') !== 'original')
             ->pluck('similarity_score');
 
         $max = (float) ($scores->max() ?? 0);

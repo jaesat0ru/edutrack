@@ -135,9 +135,12 @@
                     @forelse ($checks as $check)
                         @php
                             $match = data_get($check->details, 'matches.0.workgroup');
-                            $description = $check->status === 'completed'
-                                ? number_format((float) $check->similarity_score, 0).'% similarity detected'.($match ? ' with '.$match : '')
-                                : (data_get($check->details, 'error') ?? 'Check '.$check->status.'.');
+                            $isOriginal = data_get($check->details, 'outcome') === 'original';
+                            $description = $isOriginal
+                                ? (data_get($check->details, 'message') ?? 'No comparable submissions were available. The submission was marked as original.')
+                                : ($check->status === 'completed'
+                                    ? number_format((float) $check->similarity_score, 0).'% similarity detected'.($match ? ' with '.$match : '')
+                                    : (data_get($check->details, 'error') ?? 'Check '.$check->status.'.'));
                         @endphp
                         <article class="result-row">
                             <time class="result-date" datetime="{{ $check->created_at?->toIso8601String() }}">
@@ -148,7 +151,7 @@
                                 <strong>{{ $description }}</strong>
                                 <span>{{ $check->report?->title }} · {{ $check->report?->workgroup?->name }}</span>
                             </div>
-                            <span class="result-score {{ $check->status === 'completed' ? '' : 'result-score--failed' }}">{{ $check->status === 'completed' ? number_format((float) $check->similarity_score, 0).'%' : ucfirst($check->status) }}</span>
+                            <span class="result-score {{ $check->status === 'completed' ? '' : 'result-score--failed' }}">{{ $isOriginal ? 'Original' : ($check->status === 'completed' ? number_format((float) $check->similarity_score, 0).'%' : ucfirst($check->status)) }}</span>
                         </article>
                     @empty
                         <p class="empty-results" id="empty-results">No plagiarism checks yet. Select a workgroup and upload a PDF to begin.</p>

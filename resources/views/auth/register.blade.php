@@ -10,12 +10,8 @@
 <body>
 
     <div class="login-page">
-<<<<<<< HEAD
 
         {{-- LEFT SIDE: same photo + logo as the login page --}}
-=======
- 
->>>>>>> 433fc9e92312d863b56482dce06ddc485ec61dd6
         <div class="login-visual">
             <div class="login-visual__overlay"></div>
 
@@ -23,12 +19,8 @@
                 <img src="{{ asset('images/logo.png') }}" alt="EduTrack logo" class="login-visual__logo">
             </div>
         </div>
-<<<<<<< HEAD
 
         {{-- RIGHT SIDE: purple background with the sign up card --}}
-=======
- 
->>>>>>> 433fc9e92312d863b56482dce06ddc485ec61dd6
         <div class="login-content">
             <div class="login-card register-card">
 
@@ -46,8 +38,6 @@
                         @enderror
                     </div>
 
-<<<<<<< HEAD
-=======
                     <fieldset class="role-select account-type-select">
                         <legend>Who are you?</legend>
                         <label class="role-option">
@@ -75,7 +65,6 @@
                         </label>
                     </fieldset>
  
->>>>>>> 433fc9e92312d863b56482dce06ddc485ec61dd6
                     <div class="form-group">
                         <label for="password">Password</label>
                         <div class="password-field">
@@ -127,21 +116,6 @@
                         @enderror
                     </div>
 
-                    <div class="role-select">
-                        <span class="role-select__label">Who are you?</span>
-
-                        <label class="role-option">
-                            <input type="radio" name="role" value="student" checked>
-                            <span class="role-option__dot"></span>
-                            Student
-                        </label>
-
-                        <label class="role-option">
-                            <input type="radio" name="role" value="teacher">
-                            <span class="role-option__dot"></span>
-                            Teacher
-                        </label>
-                    </div>
 
                     <button type="submit" class="btn-login">Sign Up</button>
 

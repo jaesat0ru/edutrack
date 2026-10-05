@@ -3,9 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Models\Subject;
-use App\Models\Task;
-use App\Models\Workgroup;
 use Illuminate\Console\Command;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -81,17 +78,11 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_development_seeder_can_be_run_twice_without_duplicates(): void
+    public function test_database_seeder_does_not_insert_demo_data_into_sql(): void
     {
         $this->artisan('db:seed')->assertExitCode(Command::SUCCESS);
         $this->artisan('db:seed')->assertExitCode(Command::SUCCESS);
 
-        $this->assertSame(4, User::count());
-        $this->assertSame(1, Subject::count());
-        $this->assertSame(1, Workgroup::count());
-        $this->assertSame(1, Task::count());
-        $this->assertDatabaseHas('workgroup_user', [
-            'user_id' => User::where('email', 'member@edutrack.test')->value('id'),
-        ]);
+        $this->assertSame(0, User::count());
     }
 }
