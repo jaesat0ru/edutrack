@@ -37,10 +37,17 @@ class PlagiarismController extends Controller
             ->limit(5)
             ->get();
 
+        $latestScore = PlagiarismCheck::query()
+            ->whereHas('report.workgroup', fn ($query) => $query->where('lecturer_id', $lecturerId))
+            ->where('status', 'completed')
+            ->where('details->outcome', 'similarity')
+            ->latest()
+            ->value('similarity_score');
+
         return view('lecturer.plagiarism-checker', [
             'workgroups' => $workgroups,
             'checks' => $checks,
-            'latestScore' => (float) ($checks->first()?->similarity_score ?? 0),
+            'latestScore' => $latestScore === null ? null : (float) $latestScore,
         ]);
     }
 

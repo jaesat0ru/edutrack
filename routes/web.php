@@ -58,16 +58,18 @@ Route::middleware(['auth', 'role:team_member,team_leader'])->group(function () {
 
     Route::get('/history', [HistoryController::class, 'index'])->name('history');
 
-    Route::view('/settings', 'dashboard.settings')->name('settings');
-    Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile.update');
-    Route::put('/settings/alerts', [SettingsController::class, 'updateAlerts'])->name('settings.alerts.update');
-    Route::post('/settings/profile-photo', [ProfilePhotoController::class, 'update'])->name('settings.profile-photo.update');
-
     Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
     Route::get('/tasks/{task}', [TaskController::class, 'show'])->name('tasks.show');
     Route::put('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
 
     Route::get('/contribution', [ContributionController::class, 'index'])->name('contribution.index');
+});
+
+Route::middleware(['auth', 'role:team_member,team_leader,lecturer'])->group(function () {
+    Route::view('/settings', 'dashboard.settings')->name('settings');
+    Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile.update');
+    Route::put('/settings/alerts', [SettingsController::class, 'updateAlerts'])->name('settings.alerts.update');
+    Route::post('/settings/profile-photo', [ProfilePhotoController::class, 'update'])->name('settings.profile-photo.update');
 });
 
 Route::middleware(['auth', 'role:team_leader'])->group(function () {

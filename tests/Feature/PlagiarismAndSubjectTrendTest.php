@@ -34,7 +34,49 @@ class PlagiarismAndSubjectTrendTest extends TestCase
             ->assertOk()
             ->assertSee('Plagiarism Checker')
             ->assertSee('Group One')
+            ->assertSee('N/A')
             ->assertViewHas('workgroups', fn ($workgroups) => $workgroups->contains('id', $workgroup->id));
+    }
+
+    public function test_checker_gauge_uses_the_latest_real_score_not_an_original_result(): void
+    {
+        /** @var User $lecturer */
+        $lecturer = User::factory()->create(['role' => 'lecturer']);
+        $workgroup = $this->createWorkgroup($lecturer);
+        $scoredReport = Report::create([
+            'workgroup_id' => $workgroup->id,
+            'generated_by' => $lecturer->id,
+            'title' => 'Compared submission',
+            'file_path' => 'reports/compared.pdf',
+        ]);
+        $originalReport = Report::create([
+            'workgroup_id' => $workgroup->id,
+            'generated_by' => $lecturer->id,
+            'title' => 'Uncompared submission',
+            'file_path' => 'reports/uncompared.pdf',
+        ]);
+        PlagiarismCheck::create([
+            'report_id' => $scoredReport->id,
+            'similarity_score' => 61.25,
+            'status' => 'completed',
+            'details' => ['outcome' => 'similarity'],
+            'created_at' => '2026-01-01 00:00:00',
+            'updated_at' => '2026-01-01 00:00:00',
+        ]);
+        PlagiarismCheck::create([
+            'report_id' => $originalReport->id,
+            'similarity_score' => 0,
+            'status' => 'completed',
+            'details' => ['outcome' => 'original'],
+            'created_at' => '2026-02-01 00:00:00',
+            'updated_at' => '2026-02-01 00:00:00',
+        ]);
+
+        $this->actingAs($lecturer)
+            ->get(route('lecturer.plagiarism.checker'))
+            ->assertOk()
+            ->assertSee('data-score="61.25"', false)
+            ->assertSee('61%', false);
     }
 
     public function test_lecturer_uploads_pdf_privately_linked_to_workgroup_and_subject(): void
@@ -133,6 +175,57 @@ class PlagiarismAndSubjectTrendTest extends TestCase
         $this->assertSame(100.0, (float) $check->similarity_score);
         $this->assertCount(1, $check->details['matches']);
         $this->assertSame('Group Two', $check->details['matches'][0]['workgroup']);
+    }
+
+    public function test_similarity_score_uses_the_latest_peer_pdf_and_calculator_result(): void
+    {
+        /** @var User $lecturer */
+        $lecturer = User::factory()->create(['role' => 'lecturer']);
+        $workgroup = $this->createWorkgroup($lecturer);
+        $peerWorkgroup = Workgroup::create([
+            'subject_id' => $workgroup->subject_id,
+            'lecturer_id' => $lecturer->id,
+            'name' => 'Group Two',
+        ]);
+        $leftText = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen';
+        $latestPeerText = 'one two three four five six seven eight sixteen seventeen eighteen nineteen twenty twentyone twentytwo';
+
+        $submission = Report::create([
+            'workgroup_id' => $workgroup->id,
+            'generated_by' => $lecturer->id,
+            'title' => 'Submission One',
+            'file_path' => 'reports/submission-one.pdf',
+            'extracted_text' => $leftText,
+        ]);
+        $olderPeer = Report::create([
+            'workgroup_id' => $peerWorkgroup->id,
+            'generated_by' => $lecturer->id,
+            'title' => 'Older Submission',
+            'file_path' => 'reports/older-submission.pdf',
+            'extracted_text' => $leftText,
+        ]);
+        $olderPeer->forceFill([
+            'created_at' => '2026-01-01 00:00:00',
+            'updated_at' => '2026-01-01 00:00:00',
+        ])->save();
+        $latestPeer = Report::create([
+            'workgroup_id' => $peerWorkgroup->id,
+            'generated_by' => $lecturer->id,
+            'title' => 'Latest Submission',
+            'file_path' => 'reports/latest-submission.pdf',
+            'extracted_text' => $latestPeerText,
+        ]);
+        $latestPeer->forceFill([
+            'created_at' => '2026-02-01 00:00:00',
+            'updated_at' => '2026-02-01 00:00:00',
+        ])->save();
+
+        $check = app(PlagiarismService::class)->check($submission);
+
+        $this->assertSame('completed', $check->status);
+        $this->assertSame(30.0, (float) $check->similarity_score);
+        $this->assertCount(1, $check->details['matches']);
+        $this->assertSame($latestPeer->id, $check->details['matches'][0]['report_id']);
     }
 
     public function test_check_without_comparable_submissions_marks_submission_as_original(): void

@@ -81,7 +81,7 @@
             <section class="work-area" aria-label="Similarity check">
                 <article class="panel score-panel">
                     <h2>Similarity score</h2>
-                    <div class="gauge" id="gauge" data-score="{{ min(100, max(0, $latestScore)) }}" role="img" aria-label="Latest similarity score {{ number_format($latestScore, 0) }} percent">
+                    <div class="gauge" id="gauge" data-score="{{ $latestScore === null ? '' : min(100, max(0, $latestScore)) }}" role="img" aria-label="{{ $latestScore === null ? 'No similarity score available' : 'Latest similarity score '.number_format($latestScore, 0).' percent' }}">
                         <svg class="gauge__svg" viewBox="0 0 240 145" aria-hidden="true">
                             <path class="gauge__track" d="M 20 122 A 100 100 0 0 1 220 122"></path>
                             <path class="gauge__low" d="M 20 122 A 100 100 0 0 1 120 22"></path>
@@ -91,7 +91,7 @@
                                 <path d="M120 19 L114 33 L126 33 Z"></path>
                             </g>
                             <circle cx="120" cy="122" r="5" class="gauge__hub"></circle>
-                            <text class="gauge__value" id="gauge-value" x="38" y="115" text-anchor="middle">{{ number_format($latestScore, 0) }}%</text>
+                            <text class="gauge__value" id="gauge-value" x="38" y="115" text-anchor="middle">{{ $latestScore === null ? 'N/A' : number_format($latestScore, 0).'%' }}</text>
                             <text x="20" y="141" class="gauge__endpoint">0%</text>
                             <text x="204" y="141" class="gauge__endpoint">100%</text>
                         </svg>

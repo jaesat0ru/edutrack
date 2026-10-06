@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Task;
+use App\Models\TaskActivityLog;
 use App\Models\Subject;
 use App\Models\User;
 use App\Models\Workgroup;
+use App\Services\ContributionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -58,6 +60,11 @@ class TaskControllerTest extends TestCase
             'title' => 'Updated task',
             'status' => 'completed',
         ]);
+        $this->assertDatabaseHas('task_activity_logs', [
+            'task_id' => $task->id,
+            'user_id' => $user->id,
+            'action' => 'progress_updated',
+        ]);
     }
 
     public function test_team_leader_can_manage_a_task_in_their_workgroup(): void
@@ -109,7 +116,66 @@ class TaskControllerTest extends TestCase
             ->assertOk()
             ->assertSee('Tracked task')
             ->assertSee('25%')
-            ->assertSee('100%');
+            ->assertSee('100.00%');
+    }
+
+    public function test_contribution_heatmap_and_participation_use_completion_and_activity_shares(): void
+    {
+        $leader = User::factory()->create(['role' => 'team_leader']);
+        $firstMember = User::factory()->create(['role' => 'team_member', 'name' => 'First Member']);
+        $secondMember = User::factory()->create(['role' => 'team_member', 'name' => 'Second Member']);
+        $workgroup = Workgroup::create([
+            'subject_id' => Subject::create(['code' => 'CS107', 'name' => 'Contribution Analysis'])->id,
+            'team_leader_id' => $leader->id,
+            'name' => 'Contribution Group',
+        ]);
+        $workgroup->members()->sync([$firstMember->id, $secondMember->id]);
+        $firstTask = Task::create([
+            'workgroup_id' => $workgroup->id,
+            'assigned_to' => $firstMember->id,
+            'title' => 'First member task',
+            'status' => 'completed',
+            'completion_percentage' => 100,
+        ]);
+        $secondTask = Task::create([
+            'workgroup_id' => $workgroup->id,
+            'assigned_to' => $secondMember->id,
+            'title' => 'Second member task',
+            'status' => 'completed',
+            'completion_percentage' => 100,
+        ]);
+
+        foreach (range(1, 3) as $index) {
+            TaskActivityLog::create([
+                'task_id' => $firstTask->id,
+                'user_id' => $firstMember->id,
+                'action' => 'progress_updated',
+            ]);
+        }
+        TaskActivityLog::create([
+            'task_id' => $secondTask->id,
+            'user_id' => $secondMember->id,
+            'action' => 'progress_updated',
+        ]);
+
+        $memberRows = app(ContributionService::class)
+            ->memberRowsFor($workgroup, $workgroup->members()->orderBy('name')->get())
+            ->keyBy('id');
+
+        $this->assertSame(62.5, $memberRows[$firstMember->id]['contribution']);
+        $this->assertSame(37.5, $memberRows[$secondMember->id]['contribution']);
+
+        $response = $this->actingAs($firstMember)
+            ->get(route('contribution.index'))
+            ->assertOk()
+            ->assertSee('Task Completion Heatmap')
+            ->assertSee('Group Members Participation');
+
+        $response->assertViewHas('heatmap', fn ($heatmap): bool => $heatmap->first()['workgroup_id'] === $workgroup->id
+            && $heatmap->first()['members'][0]['contribution'] === 62.5
+            && $heatmap->first()['members'][1]['contribution'] === 37.5);
+        $response->assertViewHas('participation', fn ($participation): bool => $participation[$firstMember->id] === 62.5
+            && $participation[$secondMember->id] === 37.5);
     }
 
     public function test_invalid_task_update_is_rejected_without_changes(): void

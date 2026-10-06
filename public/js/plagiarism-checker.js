@@ -41,9 +41,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateGauge(rawScore) {
+        if (rawScore === null || rawScore === undefined || rawScore === '') {
+            gauge.dataset.score = '';
+            gauge.setAttribute('aria-label', 'No similarity score available');
+            gaugeNeedle.hidden = true;
+            gaugeValue.setAttribute('x', '120');
+            gaugeValue.setAttribute('y', '82');
+            gaugeValue.textContent = 'N/A';
+            return;
+        }
+
         const score = Math.max(0, Math.min(100, Number(rawScore) || 0));
         gauge.dataset.score = String(score);
         gauge.setAttribute('aria-label', `Latest similarity score ${Math.round(score)} percent`);
+        gaugeNeedle.hidden = false;
         gaugeNeedle.setAttribute('transform', `rotate(${score * 1.8 - 90} 120 122)`);
         const scoreAngle = (180 - score * 1.8) * Math.PI / 180;
         gaugeValue.setAttribute('x', String(120 + Math.cos(scoreAngle) * 82));
@@ -190,7 +201,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const check = payload.check;
-            updateGauge(check.similarity_score);
+            updateGauge(check.details?.outcome === 'original' ? null : check.similarity_score);
             const selectedGroup = groupItems.find((item) => item.dataset.workgroupId === workgroupInput.value);
             addResult(check, selectedGroup?.querySelector('strong').textContent || 'Selected workgroup', fileInput.files[0].name);
             showMessage(check.details?.outcome === 'original'

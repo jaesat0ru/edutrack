@@ -94,8 +94,7 @@ class PlagiarismService
             ->whereRaw('LOWER(file_path) LIKE ?', ['%.pdf'])
             ->latest()
             ->get()
-            ->groupBy('workgroup_id')
-            ->flatten();
+            ->unique('workgroup_id');
 
         $matches = [];
 

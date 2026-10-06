@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreTaskRequest;
 use App\Http\Requests\UpdateTaskRequest;
 use App\Models\Task;
+use App\Models\TaskActivityLog;
 use App\Models\Workgroup;
 use App\Services\ContributionService;
 use Illuminate\Http\RedirectResponse;
@@ -100,6 +101,16 @@ class TaskController extends Controller
         $task->update(
             $request->validated()
         );
+
+        if ($request->user()->role === 'team_member'
+            && $task->assigned_to === $request->user()->id
+            && $task->wasChanged(['status', 'actual_hours', 'completion_percentage'])) {
+            TaskActivityLog::create([
+                'task_id' => $task->id,
+                'user_id' => $request->user()->id,
+                'action' => 'progress_updated',
+            ]);
+        }
 
         $contributionService
             ->recalculateForTask($task);
