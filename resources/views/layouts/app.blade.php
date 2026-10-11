@@ -15,18 +15,41 @@
             <img src="{{ asset('images/logo(3).png') }}" alt="EduTrack logo" class="topbar__logo-img">
             <img src="{{ asset('images/EduTrack.png') }}" alt="EduTrack" class="topbar__brand-img">
         </div>
+
         <div class="topbar__user">
             <div class="topbar__user-text">
                 <span class="topbar__username">{{ auth()->user()->name ?? 'User' }}</span>
                 <span class="topbar__program">{{ auth()->user()->course ?? '' }}</span>
             </div>
-            <a href="{{ url('/settings') }}" class="topbar__avatar-link" aria-label="Go to Settings">
-                <svg viewBox="0 0 100 100" class="topbar__avatar">
-                    <circle cx="50" cy="50" r="50" fill="#dcdcdc"></circle>
-                    <circle cx="50" cy="38" r="18" fill="#9e9e9e"></circle>
-                    <path d="M50 60c-22 0-38 14-38 30v10h76v-10c0-16-16-30-38-30z" fill="#9e9e9e"></path>
-                </svg>
-            </a>
+            <div class="avatar-menu">
+                <a href="{{ url('/settings') }}" class="topbar__avatar-link" aria-label="Go to Settings">
+                    <svg viewBox="0 0 100 100" class="topbar__avatar">
+                        <circle cx="50" cy="50" r="50" fill="#dcdcdc"></circle>
+                        <circle cx="50" cy="38" r="18" fill="#9e9e9e"></circle>
+                        <path d="M50 60c-22 0-38 14-38 30v10h76v-10c0-16-16-30-38-30z" fill="#9e9e9e"></path>
+                    </svg>
+                </a>
+                <div class="avatar-dropdown">
+                    <a href="{{ url('/settings') }}" class="avatar-dropdown__item">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="12" cy="8" r="4" stroke="#fff" stroke-width="1.6"/>
+                            <path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+                        </svg>
+                        Profile
+                    </a>
+                    <div class="avatar-dropdown__divider"></div>
+                    <form method="POST" action="{{ route('logout') }}" class="avatar-dropdown__form">
+                        @csrf
+                        <button type="submit" class="avatar-dropdown__item">
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M14 15l4-3-4-3M18 12H9" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Log Out
+                        </button>
+                    </form>
+                </div>
+            </div>
         </div>
     </header>
 

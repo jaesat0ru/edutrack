@@ -4,6 +4,7 @@
 
 @section('page-css')
     <link rel="stylesheet" href="{{ asset('css/settings.css') }}">
+    @include('layouts.partials.settings-layout')
 @endsection
 
 @section('content')

@@ -83,6 +83,10 @@ Route::middleware(['auth', 'role:lecturer'])->prefix('lecturer')->name('lecturer
     Route::get('/', function () {
         return view('dashboard.lecturer');
     })->name('dashboard');
+
+    // NEW: lecturer settings page (URL: /lecturer/settings)
+    Route::view('/settings', 'dashboard.lecturer-settings')->name('settings');
+
     Route::get('/monitoring-data', [Lecturer\MonitoringController::class, 'index'])->name('monitoring.data');
     Route::get('/plagiarism/checker', [Lecturer\PlagiarismController::class, 'checker'])->name('plagiarism.checker');
     Route::get('/workgroups/{workgroup}', [Lecturer\MonitoringController::class, 'show'])->name('workgroups.show');

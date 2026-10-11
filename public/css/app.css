@@ -392,3 +392,50 @@ body {
 .btn-add-task:hover {
     background: #4a2ec2;
 }
+
+/* ---------- Avatar hover dropdown (Profile / Log Out) ---------- */
+
+.avatar-menu {
+    position: relative;
+    padding-bottom: 10px;   /* invisible bridge so the menu doesn't vanish while you move the mouse to it */
+    margin-bottom: -10px;
+}
+
+.avatar-dropdown {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    min-width: 180px;
+    background: #5938d9;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    z-index: 50;
+}
+
+.avatar-menu:hover .avatar-dropdown,
+.avatar-menu:focus-within .avatar-dropdown {
+    display: block;
+}
+
+.avatar-dropdown__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    color: #fff;
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 600;
+    background: none;
+    border: none;
+    width: 100%;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.avatar-dropdown__item svg { width: 20px; height: 20px; }
+.avatar-dropdown__item:hover { background: rgba(255, 255, 255, 0.12); }
+.avatar-dropdown__divider { height: 1px; background: rgba(255, 255, 255, 0.25); }
+.avatar-dropdown__form { margin: 0; }
