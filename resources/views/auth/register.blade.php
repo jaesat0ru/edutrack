@@ -53,18 +53,10 @@
                         @enderror
                     </fieldset>
 
-                    <fieldset class="role-select student-role-select" id="studentRoleSelect" {{ old('account_type', 'student') === 'lecturer' ? 'hidden' : '' }}>
-                        <legend>Student role</legend>
-                        <label class="role-option">
-                            <input type="radio" name="student_role" value="team_member" {{ old('student_role', 'team_member') === 'team_member' ? 'checked' : '' }}>
-                            <span>Team Member</span>
-                        </label>
-                        <label class="role-option">
-                            <input type="radio" name="student_role" value="team_leader" {{ old('student_role') === 'team_leader' ? 'checked' : '' }}>
-                            <span>Team Leader</span>
-                        </label>
-                    </fieldset>
- 
+                    {{-- Every student starts as a team_member; team_leader is assigned
+                         later by the lecturer when tasks are given, not chosen at signup. --}}
+                    <input type="hidden" name="student_role" value="team_member">
+
                     <div class="form-group">
                         <label for="password">Password</label>
                         <div class="password-field">
@@ -116,7 +108,6 @@
                         @enderror
                     </div>
 
-
                     <button type="submit" class="btn-login">Sign Up</button>
 
                     <div class="login-card__footer register-card__footer">
@@ -136,15 +127,6 @@
             input.type = input.type === 'password' ? 'text' : 'password';
         });
 
-        const studentRoleSelect = document.getElementById('studentRoleSelect');
-        document.querySelectorAll('input[name="account_type"]').forEach(function (input) {
-            input.addEventListener('change', function () {
-                studentRoleSelect.hidden = this.value !== 'student';
-                studentRoleSelect.querySelectorAll('input').forEach(function (roleInput) {
-                    roleInput.disabled = this.value !== 'student';
-                }, this);
-            });
-        });
     </script>
 
 </body>
