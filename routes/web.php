@@ -80,10 +80,7 @@ Route::middleware(['auth', 'role:team_leader'])->group(function () {
 });
 
 Route::middleware(['auth', 'role:lecturer'])->prefix('lecturer')->name('lecturer.')->group(function () {
-    Route::get('/', function () {
-        return view('dashboard.lecturer');
-    })->name('dashboard');
-    Route::get('/monitoring-data', [Lecturer\MonitoringController::class, 'index'])->name('monitoring.data');
+    Route::get('/', [Lecturer\MonitoringController::class, 'index'])->name('dashboard');
     Route::get('/plagiarism/checker', [Lecturer\PlagiarismController::class, 'checker'])->name('plagiarism.checker');
     Route::get('/workgroups/{workgroup}', [Lecturer\MonitoringController::class, 'show'])->name('workgroups.show');
     Route::get('/subjects/{subject}/trend', [Lecturer\SubjectTrendController::class, 'show'])->name('subjects.trend');
