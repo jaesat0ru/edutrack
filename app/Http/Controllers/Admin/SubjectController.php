@@ -7,8 +7,9 @@ use App\Models\Subject;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class SubjectController extends Controller
 {
@@ -36,13 +37,17 @@ class SubjectController extends Controller
 
     public function destroy(Subject $subject): RedirectResponse
     {
-        if ($subject->workgroups()->exists()) {
-            return back()->with('error', 'Move or delete the subject\'s workgroups before deleting the subject.');
-        }
+        return DB::transaction(function () use ($subject): RedirectResponse {
+            $lockedSubject = Subject::query()->lockForUpdate()->findOrFail($subject->id);
 
-        $subject->delete();
+            if ($lockedSubject->workgroups()->exists()) {
+                return back()->with('error', 'Move or delete the subject\'s workgroups before deleting the subject.');
+            }
 
-        return back()->with('status', 'Subject deleted.');
+            $lockedSubject->delete();
+
+            return back()->with('status', 'Subject deleted.');
+        });
     }
 
     private function validated(Request $request, ?Subject $subject = null): array

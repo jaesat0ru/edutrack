@@ -1,16 +1,15 @@
 <?php
 
 use App\Http\Controllers\Admin;
-use App\Http\Controllers\Auth;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CgpaController;
 use App\Http\Controllers\ContributionController;
 use App\Http\Controllers\HistoryController;
+use App\Http\Controllers\Lecturer;
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StudentDashboardController;
 use App\Http\Controllers\TaskController;
-use App\Http\Controllers\Lecturer;
 use App\Http\Controllers\WorkgroupController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,7 +24,6 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/forgot-password', function () {
     return 'Forgot password page coming soon!';
 })->name('password.request');
-
 
 Route::get('/student-dashboard', function () {
     return view('dashboard.student');
@@ -60,16 +58,18 @@ Route::middleware(['auth', 'role:team_member,team_leader'])->group(function () {
 
     Route::get('/history', [HistoryController::class, 'index'])->name('history');
 
-    Route::view('/settings', 'dashboard.settings')->name('settings');
-    Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile.update');
-    Route::put('/settings/alerts', [SettingsController::class, 'updateAlerts'])->name('settings.alerts.update');
-    Route::post('/settings/profile-photo', [ProfilePhotoController::class, 'update'])->name('settings.profile-photo.update');
-
     Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
     Route::get('/tasks/{task}', [TaskController::class, 'show'])->name('tasks.show');
     Route::put('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
 
     Route::get('/contribution', [ContributionController::class, 'index'])->name('contribution.index');
+});
+
+Route::middleware(['auth', 'role:team_member,team_leader,lecturer'])->group(function () {
+    Route::view('/settings', 'dashboard.settings')->name('settings');
+    Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile.update');
+    Route::put('/settings/alerts', [SettingsController::class, 'updateAlerts'])->name('settings.alerts.update');
+    Route::post('/settings/profile-photo', [ProfilePhotoController::class, 'update'])->name('settings.profile-photo.update');
 });
 
 Route::middleware(['auth', 'role:team_leader'])->group(function () {
@@ -104,6 +104,13 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/admin/subjects', [Admin\SubjectController::class, 'index'])->name('admin.subjects');
     Route::get('/admin/workgroups', [Admin\WorkgroupController::class, 'index'])->name('admin.workgroups');
     Route::view('/admin/system-data', 'admin.manage-system-data')->name('admin.system-data');
+
+    Route::get('/admin/api/users', [Admin\UserController::class, 'index'])->name('admin.users.index');
+    Route::post('/admin/api/users', [Admin\UserController::class, 'store'])->name('admin.users.store');
+    Route::get('/admin/api/users/{user}', [Admin\UserController::class, 'show'])->name('admin.users.show');
+    Route::put('/admin/api/users/{user}', [Admin\UserController::class, 'update'])->name('admin.users.update');
+    Route::patch('/admin/api/users/{user}', [Admin\UserController::class, 'update'])->name('admin.users.patch');
+    Route::delete('/admin/api/users/{user}', [Admin\UserController::class, 'destroy'])->name('admin.users.destroy');
 
     Route::post('/admin/subjects', [Admin\SubjectController::class, 'store'])->name('admin.subjects.store');
     Route::put('/admin/subjects/{subject}', [Admin\SubjectController::class, 'update'])->name('admin.subjects.update');

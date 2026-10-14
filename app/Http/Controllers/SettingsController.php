@@ -15,13 +15,15 @@ class SettingsController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'institution' => ['required', 'string', 'max:255'],
-            'course' => ['required', 'string', 'max:255'],
+            'institution' => ['nullable', 'string', 'max:255'],
+            'course' => ['nullable', 'string', 'max:255'],
             'password' => ['nullable', 'confirmed', 'min:8'],
         ]);
 
         if (empty($validated['password'])) {
             unset($validated['password']);
+        } else {
+            $validated['password'] = \Illuminate\Support\Facades\Hash::make($validated['password']);
         }
 
         $user->update($validated);

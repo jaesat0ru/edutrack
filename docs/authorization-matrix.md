@@ -16,6 +16,11 @@ The `role` middleware is the server-side access boundary. Blade views may hide c
 | Generate progress report | No | No | Yes | No |
 | View subject trend | No | No | Yes | No |
 | Manage system data | No | No | No | Yes |
+| Manage users (JSON endpoints) | No | No | No | Yes |
+
+## Admin user-management endpoints
+
+The admin-only JSON endpoints support listing (paginated), viewing, creating, updating, and deleting users under `/admin/api/users`. Passwords are write-only, hashed by the user model, and never included in responses. User deletion is rejected when academic or workgroup records still depend on that user; self-deletion and removal/demotion of the last administrator are also rejected.
 
 ## Middleware usage
 

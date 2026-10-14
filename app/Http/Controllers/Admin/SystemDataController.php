@@ -8,7 +8,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SystemDataController extends Controller
 {
@@ -21,9 +23,10 @@ class SystemDataController extends Controller
         'plagiarism_checks',
         'progress_trends',
         'history_events',
+        'academic_records',
     ];
 
-    public function backup(): BinaryFileResponse|JsonResponse
+    public function backup(): StreamedResponse|JsonResponse
     {
         $data = [
             'generated_at' => now()->toIso8601String(),
@@ -36,22 +39,27 @@ class SystemDataController extends Controller
             $data[$table] = DB::table($table)->get();
         }
 
-        $path = 'backups/edutrack-backup-'.now()->format('Ymd-His').'.json';
-        Storage::disk('local')->put($path, json_encode($data, JSON_PRETTY_PRINT));
+        $path = 'backups/edutrack-backup-'.now()->format('Ymd-His').'-'.Str::uuid().'.json';
+        $contents = json_encode($data, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+
+        abort_unless(Storage::disk('local')->put($path, $contents), 500, 'Unable to write the system backup.');
 
         return Storage::disk('local')->download($path, basename($path));
     }
 
     public function archiveReports(): BinaryFileResponse|JsonResponse
     {
-        $files = collect(Storage::disk('local')->files('reports'));
+        $files = collect(Storage::disk('local')->allFiles('reports'));
 
         if ($files->isEmpty()) {
             return response()->json(['message' => 'No reports to archive.'], 404);
         }
 
-        $zipPath = storage_path('app/'.uniqid('edutrack-reports-').'.zip');
+        if (! class_exists(\ZipArchive::class)) {
+            return response()->json(['message' => 'The ZIP extension is not available on this server.'], 503);
+        }
 
+        $zipPath = storage_path('app/edutrack-reports-'.Str::uuid().'.zip');
         $zip = new \ZipArchive;
 
         if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
@@ -59,10 +67,19 @@ class SystemDataController extends Controller
         }
 
         foreach ($files as $file) {
-            $zip->addFile(Storage::disk('local')->path($file), $file);
+            if (! $zip->addFile(Storage::disk('local')->path($file), $file)) {
+                $zip->close();
+                @unlink($zipPath);
+
+                return response()->json(['message' => 'Unable to add a report to the archive.'], 500);
+            }
         }
 
-        $zip->close();
+        if (! $zip->close()) {
+            @unlink($zipPath);
+
+            return response()->json(['message' => 'Unable to finish the report archive.'], 500);
+        }
 
         return response()->download($zipPath, basename($zipPath))->deleteFileAfterSend();
     }
@@ -71,13 +88,17 @@ class SystemDataController extends Controller
     {
         if (config('session.driver') !== 'database' || ! DB::getSchemaBuilder()->hasTable('sessions')) {
             return response()->json([
+                'status' => 'unavailable',
                 'driver' => config('session.driver'),
-                'count' => 0,
+                'message' => 'Active sessions are only available when the database session driver is enabled.',
+                'count' => null,
                 'sessions' => [],
             ]);
         }
 
+        $activeSince = now()->subMinutes((int) config('session.lifetime'))->timestamp;
         $rows = DB::table('sessions')
+            ->where('last_activity', '>=', $activeSince)
             ->orderByDesc('last_activity')
             ->limit(50)
             ->get(['id', 'user_id', 'ip_address', 'last_activity']);
@@ -85,8 +106,9 @@ class SystemDataController extends Controller
         $names = DB::table('users')->pluck('name', 'id');
 
         return response()->json([
+            'status' => 'available',
             'driver' => 'database',
-            'count' => DB::table('sessions')->count(),
+            'count' => DB::table('sessions')->where('last_activity', '>=', $activeSince)->count(),
             'sessions' => $rows->map(fn ($row): array => [
                 'id' => substr($row->id, 0, 8),
                 'user' => $row->user_id !== null ? ($names[$row->user_id] ?? null) : 'Guest',
@@ -98,26 +120,45 @@ class SystemDataController extends Controller
 
     public function logs(): Response
     {
-        $file = storage_path('logs/laravel.log');
+        $file = storage_path('logs/security-'.now()->format('Y-m-d').'.log');
 
         if (! is_file($file)) {
-            return response('(no log file)', 200, ['Content-Type' => 'text/plain']);
+            return response('(no security events)', 200, ['Content-Type' => 'text/plain']);
         }
 
-        $lines = file($file, FILE_IGNORE_NEW_LINES);
-        $tail = array_slice($lines === false ? [] : $lines, -200);
+        $handle = fopen($file, 'rb');
 
-        return response(implode("\n", $tail), 200, ['Content-Type' => 'text/plain']);
+        abort_if($handle === false, 500, 'Unable to read the security log.');
+
+        $tail = [];
+        $lineCount = 0;
+
+        try {
+            while (($line = fgets($handle)) !== false) {
+                $tail[$lineCount % 200] = rtrim($line, "\r\n");
+                $lineCount++;
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        $lines = [];
+        $firstLine = max(0, $lineCount - 200);
+
+        for ($lineNumber = $firstLine; $lineNumber < $lineCount; $lineNumber++) {
+            $lines[] = $tail[$lineNumber % 200];
+        }
+
+        return response(implode("\n", $lines), 200, ['Content-Type' => 'text/plain']);
     }
 
     public function clearLogs(): RedirectResponse
     {
         $deleted = 0;
 
-        foreach (glob(storage_path('logs/*.log')) ?: [] as $file) {
-            if (file_put_contents($file, '') !== false) {
-                $deleted++;
-            }
+        foreach (glob(storage_path('logs/security-*.log')) ?: [] as $file) {
+            abort_if(file_put_contents($file, '') === false, 500, 'Unable to clear the security log.');
+            $deleted++;
         }
 
         return back()->with('status', "Cleared {$deleted} log file(s).");

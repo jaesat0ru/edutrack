@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
@@ -76,20 +77,36 @@ class AuthController extends Controller
             $user = $request->user();
 
             if ($accountType === 'lecturer' && $user->role !== 'lecturer') {
+                Log::channel('security')->notice('login_rejected_role', [
+                    'user_id' => $user->id,
+                    'requested_account_type' => $accountType,
+                ]);
                 Auth::logout();
+
                 return back()->withErrors(['account_type' => 'This account is registered as a student.'])->onlyInput('email');
             }
 
             if ($accountType === 'student' && ! in_array($user->role, ['team_member', 'team_leader'], true)) {
+                Log::channel('security')->notice('login_rejected_role', [
+                    'user_id' => $user->id,
+                    'requested_account_type' => $accountType,
+                ]);
                 Auth::logout();
+
                 return back()->withErrors(['account_type' => 'This account is registered as a lecturer.'])->onlyInput('email');
             }
 
             if ($accountType === 'admin' && $user->role !== 'admin') {
+                Log::channel('security')->notice('login_rejected_role', [
+                    'user_id' => $user->id,
+                    'requested_account_type' => $accountType,
+                ]);
                 Auth::logout();
+
                 return back()->withErrors(['account_type' => 'This account is not registered as an administrator.'])->onlyInput('email');
             }
 
+            Log::channel('security')->info('login_succeeded', ['user_id' => $user->id]);
             $request->session()->regenerate();
 
             $destination = match ($user->role) {
@@ -101,6 +118,10 @@ class AuthController extends Controller
             return redirect()->intended($destination);
         }
 
+        Log::channel('security')->notice('login_failed', [
+            'email_fingerprint' => hash_hmac('sha256', mb_strtolower($credentials['email']), (string) config('app.key')),
+        ]);
+
         return back()->withErrors([
             'email' => 'The provided credentials do not match our records.',
         ])->onlyInput('email');
@@ -108,6 +129,7 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        Log::channel('security')->info('logout', ['user_id' => $request->user()?->id]);
         Auth::logout();
 
         $request->session()->invalidate();

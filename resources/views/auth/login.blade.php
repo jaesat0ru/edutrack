@@ -64,15 +64,13 @@
                         <span class="role-select__label">Who are you?</span>
 
                         <label class="role-option">
-                            <input type="radio" name="role" value="team_member" checked>
-                            <span class="role-option__dot"></span>
+                            <input type="radio" name="account_type" value="student" checked>
                             Student
                         </label>
 
                         <label class="role-option">
-                            <input type="radio" name="role" value="lecturer">
-                            <span class="role-option__dot"></span>
-                            Teacher
+                            <input type="radio" name="account_type" value="lecturer">
+                            Lecturer
                         </label>
                     </div>
 

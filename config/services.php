@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'firestore' => [
+        'seed_password' => env('FIRESTORE_SEED_PASSWORD'),
+    ],
+
 ];

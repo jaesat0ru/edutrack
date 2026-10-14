@@ -41,9 +41,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateGauge(rawScore) {
+        if (rawScore === null || rawScore === undefined || rawScore === '') {
+            gauge.dataset.score = '';
+            gauge.setAttribute('aria-label', 'No similarity score available');
+            gaugeNeedle.hidden = true;
+            gaugeValue.setAttribute('x', '120');
+            gaugeValue.setAttribute('y', '82');
+            gaugeValue.textContent = 'N/A';
+            return;
+        }
+
         const score = Math.max(0, Math.min(100, Number(rawScore) || 0));
         gauge.dataset.score = String(score);
         gauge.setAttribute('aria-label', `Latest similarity score ${Math.round(score)} percent`);
+        gaugeNeedle.hidden = false;
         gaugeNeedle.setAttribute('transform', `rotate(${score * 1.8 - 90} 120 122)`);
         const scoreAngle = (180 - score * 1.8) * Math.PI / 180;
         gaugeValue.setAttribute('x', String(120 + Math.cos(scoreAngle) * 82));
@@ -71,16 +82,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const title = document.createElement('strong');
         const score = Number(check.similarity_score) || 0;
         const match = check.details?.matches?.[0]?.workgroup;
-        title.textContent = check.status === 'completed'
-            ? `${Math.round(score)}% similarity detected${match ? ` with ${match}` : ''}`
-            : check.details?.error || `Check ${check.status}.`;
+        const isOriginal = check.details?.outcome === 'original';
+        title.textContent = isOriginal
+            ? check.details.message || 'No comparable submissions were available. The submission was marked as original.'
+            : check.status === 'completed'
+                ? `${Math.round(score)}% similarity detected${match ? ` with ${match}` : ''}`
+                : check.details?.error || `Check ${check.status}.`;
         const subtitle = document.createElement('span');
         subtitle.textContent = `${reportTitle} · ${groupName}`;
         copy.append(title, subtitle);
 
         const badge = document.createElement('span');
         badge.className = `result-score${check.status === 'completed' ? '' : ' result-score--failed'}`;
-        badge.textContent = check.status === 'completed' ? `${Math.round(score)}%` : check.status;
+        badge.textContent = isOriginal ? 'Original' : (check.status === 'completed' ? `${Math.round(score)}%` : check.status);
         row.append(date, copy, badge);
         resultsList.prepend(row);
         while (resultsList.querySelectorAll('.result-row').length > 5) {
@@ -187,10 +201,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const check = payload.check;
-            updateGauge(check.similarity_score);
+            updateGauge(check.details?.outcome === 'original' ? null : check.similarity_score);
             const selectedGroup = groupItems.find((item) => item.dataset.workgroupId === workgroupInput.value);
             addResult(check, selectedGroup?.querySelector('strong').textContent || 'Selected workgroup', fileInput.files[0].name);
-            showMessage('Report generated successfully.', true);
+            showMessage(check.details?.outcome === 'original'
+                ? 'No comparison data was available. The submission was marked as original.'
+                : 'Similarity report generated successfully.', true);
             fileInput.value = '';
             fileName.textContent = 'PDF only · Up to 5 MB';
         } catch (error) {

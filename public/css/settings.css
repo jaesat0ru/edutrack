@@ -2,6 +2,26 @@
     width: 100%;
 }
 
+.settings-status {
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: #e8f6ed;
+    color: #157347;
+}
+
+.settings-errors {
+    margin-bottom: 20px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: #fff0ef;
+    color: #b42318;
+}
+
+.settings-errors ul {
+    margin: 0;
+    padding-left: 20px;
+}
+
 .card + .card {
     margin-top: 24px;
 }
@@ -22,6 +42,12 @@
     min-width: 0; /* lets flex children shrink/grow correctly instead of overflowing */
 }
 
+.profile-fields form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
 .field-label {
     font-weight: 600;
     font-size: 14px;
@@ -35,6 +61,23 @@
     padding: 10px 14px;
     font-size: 15px;
     font-family: inherit;
+}
+
+.btn-save-profile {
+    align-self: flex-start;
+    margin-top: 12px;
+    padding: 10px 20px;
+    border: 0;
+    border-radius: 8px;
+    color: #fff;
+    background: #5938d9;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-save-profile:hover {
+    background: #4a2ec2;
 }
 
 .profile-picture-block {

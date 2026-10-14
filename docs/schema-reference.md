@@ -2,6 +2,8 @@
 
 ## Tables
 
+> The application currently reads and writes its operational data through Laravel's SQL/Eloquent layer. Firestore demo fixtures are seeded separately and are not yet used by login or application workflows. Do not treat Firestore as the production source of truth until the repository and authentication migration is complete.
+
 ### users
 
 Stores authenticated users and their application role. The agreed role values are `admin`, `lecturer`, `team_leader`, and `team_member`.

@@ -13,6 +13,7 @@ class GroupMonitoringService
 {
     public function __construct(
         private readonly AcademicRiskService $academicRisk,
+        private readonly ContributionService $contributions,
     ) {}
 
     /**
@@ -45,7 +46,7 @@ class GroupMonitoringService
 
         $overallProgress = (int) round((float) ($tasks->avg('completion_percentage') ?? 0));
 
-        $memberRows = $this->memberRows($members, $tasks, $cgpaRecords);
+        $memberRows = $this->memberRows($workgroup, $members, $tasks, $cgpaRecords);
 
         $scores = $memberRows->pluck('contribution');
         $contributionStatus = 'Unknown';
@@ -96,20 +97,37 @@ class GroupMonitoringService
     }
 
     /**
+     * Workgroups led by a user, with the same performance metrics as lecturer monitoring.
+     *
+     * @return Collection<int, array>
+     */
+    public function forTeamLeader(User $user): Collection
+    {
+        return Workgroup::query()
+            ->with('subject')
+            ->where('team_leader_id', $user->id)
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Workgroup $workgroup): array => $this->statsFor($workgroup));
+    }
+
+    /**
      * @param  Collection<int, User>  $members
      * @param  Collection<int, Task>  $tasks
-     * @return Collection<int, array{id: int, name: string, contribution: float, status: string, deadline_status: string, academic_risk: array}>
+     * @return Collection<int, array{id: int, name: string, contribution: float, task_completion: float, activity_count: int, status: string, deadline_status: string, academic_risk: array}>
      */
-    private function memberRows(Collection $members, Collection $tasks, Collection $cgpaRecords): Collection
+    private function memberRows(Workgroup $workgroup, Collection $members, Collection $tasks, Collection $cgpaRecords): Collection
     {
-        return $members->map(function (User $member) use ($tasks, $cgpaRecords): array {
+        $contributions = $this->contributions->memberRowsFor($workgroup, $members)->keyBy('id');
+
+        return $members->map(function (User $member) use ($tasks, $cgpaRecords, $contributions): array {
             $assigned = $tasks->where('assigned_to', $member->id);
-
-            $contribution = round((float) $assigned->sum('contribution_score'), 2);
-            $academicRisk = $this->academicRisk->assess($assigned, $cgpaRecords->get($member->id, collect()));
-
-            $active = $assigned->contains(fn (Task $task): bool => $task->status !== 'pending')
-                || $assigned->contains(fn (Task $task): bool => $task->updated_at->gte(now()->subDays(14)));
+            $contribution = $contributions->get($member->id);
+            $academicRisk = $this->academicRisk->assess(
+                $assigned,
+                $cgpaRecords->get($member->id, collect()),
+                $contribution['contribution'] ?? 0,
+            );
 
             $overdue = $assigned->contains(
                 fn (Task $task): bool => $task->status !== 'completed'
@@ -120,8 +138,10 @@ class GroupMonitoringService
             return [
                 'id' => $member->id,
                 'name' => $member->name,
-                'contribution' => $contribution,
-                'status' => $assigned->isEmpty() ? 'Inactive' : ($active ? 'Active' : 'Inactive'),
+                'contribution' => $contribution['contribution'] ?? 0,
+                'task_completion' => $contribution['task_completion'] ?? 0,
+                'activity_count' => $contribution['activity_count'] ?? 0,
+                'status' => $contribution['status'] ?? 'Inactive',
                 'deadline_status' => $overdue ? 'Overdue' : 'On Time',
                 'academic_risk' => $academicRisk,
             ];
@@ -138,7 +158,9 @@ class GroupMonitoringService
             ->with('plagiarismCheck')
             ->get()
             ->pluck('plagiarismCheck')
-            ->filter()
+            ->filter(fn ($check): bool => $check !== null
+                && $check->status === 'completed'
+                && data_get($check->details, 'outcome') !== 'original')
             ->pluck('similarity_score');
 
         $max = (float) ($scores->max() ?? 0);

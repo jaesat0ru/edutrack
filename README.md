@@ -21,6 +21,14 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## Firestore development seed
+
+`php artisan firestore:seed` writes the local development fixtures to Firestore. `php artisan db:seed` invokes that seeder only when `APP_ENV=local`; in other environments it does not insert demo records. The Firestore seeder requires `FIRESTORE_SEED_PASSWORD` to be set to a password of at least 16 characters. Set that value only in your ignored local `.env`.
+
+The application still uses its SQL/Eloquent models for login and normal application operations. Firestore is not the production datastore yet; complete and test the repository/authentication migration before deploying or relying on these Firestore fixtures in app flows.
+
+Keep `.env` and `storage/app/firebase/service-account.json` out of version control. Use environment-specific service-account credentials in deployment secret storage, and never use the local seed password or demo accounts in production.
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.

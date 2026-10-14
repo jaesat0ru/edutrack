@@ -63,8 +63,8 @@ h1 { margin-bottom: 0; font-size: 29px; line-height: 1.15; font-weight: 800; }
 .gauge__svg { display: block; width: 100%; height: auto; overflow: visible; }
 .gauge__track, .gauge__low, .gauge__high { fill: none; stroke-width: 18; stroke-linecap: butt; }
 .gauge__track { stroke: #e8e7eb; }
-.gauge__low { stroke: var(--red); }
-.gauge__high { stroke: var(--green); }
+.gauge__low { stroke: var(--green); }
+.gauge__high { stroke: var(--red); }
 .gauge__needle { pointer-events: none; }
 .gauge__needle line { stroke: #17171b; stroke-width: 3; stroke-linecap: round; }
 .gauge__needle path { fill: #17171b; }

@@ -10,22 +10,50 @@
 
     <h1 class="page-title">Settings</h1>
 
+    @if (session('status'))
+        <p class="settings-status" role="status">{{ session('status') }}</p>
+    @endif
+
+    @if ($errors->any())
+        <div class="settings-errors" role="alert">
+            <ul>
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <section class="card">
         <h2 class="card__title">Profile</h2>
 
         <div class="profile-row">
             <div class="profile-fields">
-                <label class="field-label" for="settingsEmail">Email</label>
-                <input type="email" id="settingsEmail" class="field-input" value="{{ old('email', auth()->user()->email) }}" placeholder="Enter Email">
+                <form method="POST" action="{{ route('settings.profile.update') }}" id="profileDetailsForm">
+                    @csrf
+                    @method('PUT')
 
-                <label class="field-label" for="settingsName">Name</label>
-                <input type="text" id="settingsName" class="field-input" value="{{ old('name', auth()->user()->name) }}" placeholder="John Doe">
+                    <label class="field-label" for="settingsEmail">Email</label>
+                    <input type="email" id="settingsEmail" name="email" class="field-input" value="{{ old('email', auth()->user()->email) }}" placeholder="Enter Email" autocomplete="email" required>
 
-                <label class="field-label" for="settingsStudy">Study</label>
-                <input type="text" id="settingsStudy" class="field-input" value="{{ old('institution', auth()->user()->institution) }}" placeholder="Enter Study">
+                    <label class="field-label" for="settingsName">Name</label>
+                    <input type="text" id="settingsName" name="name" class="field-input" value="{{ old('name', auth()->user()->name) }}" placeholder="Name" autocomplete="name" required>
 
-                <label class="field-label" for="settingsCourse">Course</label>
-                <input type="text" id="settingsCourse" class="field-input" value="{{ old('course', auth()->user()->course) }}" placeholder="Enter Course">
+                    <label class="field-label" for="settingsStudy">Institution</label>
+                    <input type="text" id="settingsStudy" name="institution" class="field-input" value="{{ old('institution', auth()->user()->institution) }}" placeholder="Enter institution" autocomplete="organization">
+
+                    <label class="field-label" for="settingsCourse">Course</label>
+                    <input type="text" id="settingsCourse" name="course" class="field-input" value="{{ old('course', auth()->user()->course) }}" placeholder="Enter course">
+
+                    <label class="field-label" for="settingsPassword">New password</label>
+                    <input type="password" id="settingsPassword" name="password" class="field-input" autocomplete="new-password" minlength="8" aria-describedby="passwordHint">
+                    <small id="passwordHint">Leave blank to keep your current password. Use at least 8 characters to change it.</small>
+
+                    <label class="field-label" for="settingsPasswordConfirmation">Confirm new password</label>
+                    <input type="password" id="settingsPasswordConfirmation" name="password_confirmation" class="field-input" autocomplete="new-password">
+
+                    <button type="submit" class="btn-save-profile">Save profile</button>
+                </form>
             </div>
 
             <div class="profile-picture-block">
@@ -124,7 +152,7 @@
         <hr class="toggle-divider">
 
         <div class="privacy-row">
-            <span class="privacy-label">Change Password</span>
+                <a class="privacy-label" href="#settingsPassword">Change Password</a>
         </div>
     </section>
 

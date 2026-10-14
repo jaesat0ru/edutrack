@@ -20,13 +20,14 @@ class PlagiarismService
      */
     public function check(Report $report): PlagiarismCheck
     {
-        $check = PlagiarismCheck::create([
-            'report_id' => $report->id,
-            'similarity_score' => 0,
-            'status' => 'queued',
-        ]);
-
-        $check->update(['status' => 'processing']);
+        $check = PlagiarismCheck::updateOrCreate(
+            ['report_id' => $report->id],
+            [
+                'similarity_score' => 0,
+                'status' => 'processing',
+                'details' => null,
+            ],
+        );
 
         try {
             $text = $report->extracted_text ?? $this->extractAndStore($report);
@@ -45,14 +46,23 @@ class PlagiarismService
             usort($matches, fn (array $a, array $b): int => $b['similarity'] <=> $a['similarity']);
 
             $score = $matches[0]['similarity'] ?? 0;
+            $hasComparableData = $matches !== [];
+            $outcome = $hasComparableData ? 'similarity' : 'original';
+            $message = $hasComparableData
+                ? "{$score}% similarity detected."
+                : 'No comparable submissions were available. The submission was marked as original.';
 
             $check->update([
                 'similarity_score' => $score,
                 'status' => 'completed',
-                'details' => ['matches' => $matches],
+                'details' => [
+                    'outcome' => $outcome,
+                    'message' => $message,
+                    'matches' => $matches,
+                ],
             ]);
 
-            $this->notify($report->workgroup, $score, $matches);
+            $this->notify($report->workgroup, $score, $matches, $hasComparableData);
         } catch (\Throwable $e) {
             $check->update([
                 'status' => 'failed',
@@ -81,10 +91,10 @@ class PlagiarismService
 
         $peerReports = Report::query()
             ->whereIn('workgroup_id', $peerWorkgroupIds)
+            ->whereRaw('LOWER(file_path) LIKE ?', ['%.pdf'])
             ->latest()
             ->get()
-            ->groupBy('workgroup_id')
-            ->flatten();
+            ->unique('workgroup_id');
 
         $matches = [];
 
@@ -121,8 +131,19 @@ class PlagiarismService
         return $text;
     }
 
-    private function notify(Workgroup $workgroup, float $score, array $matches): void
+    private function notify(Workgroup $workgroup, float $score, array $matches, bool $hasComparableData): void
     {
+        if (! $hasComparableData) {
+            $this->history->recordForWorkgroup(
+                $workgroup,
+                'plagiarism',
+                'Submission marked as original',
+                'No comparable submissions were available for this check.',
+            );
+
+            return;
+        }
+
         $risk = match (true) {
             $score >= 60 => 'High',
             $score >= 30 => 'Medium',

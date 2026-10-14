@@ -10,9 +10,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class WorkgroupController extends Controller
 {
@@ -72,14 +72,18 @@ class WorkgroupController extends Controller
 
     public function destroy(Workgroup $workgroup): RedirectResponse
     {
-        if ($workgroup->tasks()->exists() || $workgroup->reports()->exists()) {
-            return back()->with('error', 'Workgroups with tasks or reports cannot be deleted.');
-        }
+        return DB::transaction(function () use ($workgroup): RedirectResponse {
+            $lockedWorkgroup = Workgroup::query()->lockForUpdate()->findOrFail($workgroup->id);
 
-        $workgroup->members()->detach();
-        $workgroup->delete();
+            if ($lockedWorkgroup->tasks()->exists() || $lockedWorkgroup->reports()->exists()) {
+                return back()->with('error', 'Workgroups with tasks or reports cannot be deleted.');
+            }
 
-        return back()->with('status', 'Workgroup deleted.');
+            $lockedWorkgroup->members()->detach();
+            $lockedWorkgroup->delete();
+
+            return back()->with('status', 'Workgroup deleted.');
+        });
     }
 
     public function addMember(Request $request, Workgroup $workgroup): RedirectResponse
