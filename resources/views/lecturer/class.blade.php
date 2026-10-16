@@ -76,17 +76,24 @@
                 <label class="add-task-modal__label" for="workgroup-name">Workgroup name</label>
                 <input type="text" class="add-task-modal__input" id="workgroup-name" name="name" maxlength="255" value="{{ old('name') }}" required>
 
-                <h3 class="add-task-modal__title">Students</h3>
-                <div class="lc-modal-choices">
+                <h3 class="add-task-modal__title">Students and team leader</h3>
+                <p class="lc-modal-context">Tick the students, then choose one of them as team leader.</p>
+                <div class="lc-modal-choices" id="create-workgroup-students">
                     @forelse ($students as $student)
-                        <label class="lc-modal-choice">
-                            <input type="checkbox" name="workgroup_member_ids[]" value="{{ $student->id }}"
-                                   @checked(in_array((string) $student->id, array_map('strval', old('workgroup_member_ids', [])), true))>
-                            <span>{{ $student->name }}</span>
-                            @isset ($takenBy[$student->id])
-                                <small class="lc-modal-choice__note">already in {{ $takenBy[$student->id] }}</small>
-                            @endisset
-                        </label>
+                        <div class="lc-modal-choice">
+                            <label class="lc-modal-choice__name">
+                                <input type="checkbox" name="workgroup_member_ids[]" value="{{ $student->id }}" data-member
+                                       @checked(in_array((string) $student->id, array_map('strval', old('workgroup_member_ids', [])), true))>
+                                <span>{{ $student->name }}</span>
+                                @isset ($takenBy[$student->id])
+                                    <small class="lc-modal-choice__note">already in {{ $takenBy[$student->id] }}</small>
+                                @endisset
+                            </label>
+                            <label class="task-leader-choice">
+                                <input type="radio" name="team_leader_id" value="{{ $student->id }}" @checked((string) old('team_leader_id') === (string) $student->id) required>
+                                Team leader
+                            </label>
+                        </div>
                     @empty
                         <p class="lc-modal-context">No student accounts yet.</p>
                     @endforelse

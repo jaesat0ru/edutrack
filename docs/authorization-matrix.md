@@ -27,6 +27,8 @@ The `role` middleware is the server-side access boundary. Blade views may hide c
 | View subject trend | No | No | Yes | No |
 | Manage classes (create / edit / delete a subject's classes) | No | No | No | Yes |
 | Browse own subjects, classes and groups (incl. empty classes assigned to them) | No | No | Own only | No |
+| Change a group's team leader (must be a member; account role unchanged) | No | No | Own workgroups | Yes (Manage Workgroups) |
+| Assign a task to a group (blocked after the final file is submitted) | No | No | Own workgroups | No |
 | Manage system data | No | No | No | Yes |
 | Manage users (JSON endpoints) | No | No | No | Yes |
 

@@ -103,6 +103,7 @@ a.group-item:focus-visible { border-color: #5938d9; outline: none; }
 /* "+ Create Workgroup" / "+ Add Task" use the old purple popup (.add-task-modal in
    lecturer-dashboard.css). Only the extra bits the popup did not have are here. */
 .lc-open-button { padding: 10px 18px; }
+.lc-actions .lc-alert { display: block; margin: 0; flex-basis: 100%; }
 .lc-modal-context { margin: 0 0 8px; color: rgba(255, 255, 255, 0.85); font-size: 13px; }
 .lc-modal-choices { max-height: 260px; overflow-y: auto; margin-bottom: 20px; }
 .lc-modal-choice {

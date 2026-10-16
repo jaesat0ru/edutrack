@@ -94,6 +94,7 @@ Route::middleware(['auth', 'role:lecturer'])->prefix('lecturer')->name('lecturer
     Route::get('/subjects/{subject}', [Lecturer\ClassBrowserController::class, 'subject'])->name('subjects.show');
     Route::get('/subjects/{subject}/classes/{className}', [Lecturer\ClassBrowserController::class, 'classGroups'])->name('classes.show');
     Route::get('/workgroups/{workgroup}/monitor', [Lecturer\ClassBrowserController::class, 'monitor'])->name('workgroups.monitor');
+    Route::put('/workgroups/{workgroup}/leader', [Lecturer\TaskAssignmentController::class, 'changeLeader'])->name('workgroups.leader');
     Route::get('/subjects/{subject}/trend', [Lecturer\SubjectTrendController::class, 'show'])->name('subjects.trend');
     Route::post('/students/{student}/cgpa-records', [Lecturer\AcademicRecordController::class, 'store'])->name('students.cgpa-records.store');
 });
