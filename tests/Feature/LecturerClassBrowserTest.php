@@ -203,7 +203,7 @@ class LecturerClassBrowserTest extends TestCase
         $this->actingAs($this->lecturer)->get(route('lecturer.classes.show', [$this->subject, 'SWE 5']))
             ->assertOk()
             ->assertSee('+ Create Workgroup')
-            ->assertSee('New group in')
+            ->assertSee('id="create-workgroup-overlay"', false)
             ->assertSee('name="course_class_id" value="'.$this->classId('SWE 5').'"', false)
             ->assertSee('Aina Student')
             ->assertSee('already in Alpha Team');
@@ -249,7 +249,7 @@ class LecturerClassBrowserTest extends TestCase
         $this->actingAs($this->lecturer)->get(route('lecturer.workgroups.monitor', $this->alpha))
             ->assertOk()
             ->assertSee('+ Add Task')
-            ->assertSee('New task for')
+            ->assertSee('Assign a task')
             ->assertSee('Bala Student')
             ->assertSee('Team leader');
 

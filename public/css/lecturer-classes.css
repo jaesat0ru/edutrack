@@ -100,50 +100,29 @@ a.group-item:focus-visible { border-color: #5938d9; outline: none; }
 .lc-alert--info { background: #f3f1fd; color: #4a2fb8; border: 1px solid #d9d2f7; }
 .lc-alert--error { background: #fdeaea; color: #b3261e; border: 1px solid #f3c2c0; }
 
-/* "+ Create Workgroup" / "+ Add Task" panels on the class and group pages. */
-.lc-panel { margin-top: 24px; }
-.lc-panel > summary { list-style: none; cursor: pointer; }
-.lc-panel > summary::-webkit-details-marker { display: none; }
-.lc-panel[open] > summary { margin-bottom: 12px; }
-.lc-form {
-    max-width: 640px;
-    padding: 20px 24px;
-    background: #fff;
-    border: 2px solid #d2d2d2;
-    border-radius: 14px;
-}
-.lc-form__context { margin: 0 0 14px; color: #4b4a52; font-size: 14px; }
-.lc-form__label { display: block; margin: 12px 0 6px; font-weight: 600; font-size: 14px; }
-.lc-form__input {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 10px 12px;
-    border: 2px solid #d2d2d2;
-    border-radius: 10px;
-    font: inherit;
-}
-.lc-form__input:focus { border-color: #5938d9; outline: none; }
-.lc-form__choices {
-    margin: 12px 0 16px;
-    padding: 0;
-    border: 0;
-    max-height: 320px;
-    overflow-y: auto;
-}
-.lc-choice {
+/* "+ Create Workgroup" / "+ Add Task" use the old purple popup (.add-task-modal in
+   lecturer-dashboard.css). Only the extra bits the popup did not have are here. */
+.lc-open-button { padding: 10px 18px; }
+.lc-modal-context { margin: 0 0 8px; color: rgba(255, 255, 255, 0.85); font-size: 13px; }
+.lc-modal-choices { max-height: 260px; overflow-y: auto; margin-bottom: 20px; }
+.lc-modal-choice {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
     gap: 8px;
-    padding: 8px 4px;
-    border-bottom: 1px solid #eee;
+    padding: 6px 0;
+    color: #fff;
     font-size: 14px;
 }
-.lc-choice small { color: #74737c; }
-.lc-choice--row { justify-content: space-between; }
-.lc-choice--row label { display: flex; align-items: center; gap: 8px; }
-.lc-choice__note { margin-left: auto; padding: 2px 8px; border-radius: 10px; background: #fbe4c8; color: #9a5a00 !important; font-size: 11px; }
-.lc-choice__leader { color: #5938d9; font-weight: 600; }
+.lc-modal-choice input[type="checkbox"] { accent-color: #fff; }
+.lc-modal-choice__name { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.lc-modal-choice__note {
+    margin-left: auto;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.2);
+    font-size: 11px;
+    white-space: nowrap;
+}
 
 /* The group tasks page is shared with students; these two come from app.css,
    which cannot be loaded here because its .topbar/.sidebar clash with the lecturer layout. */

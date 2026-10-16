@@ -42,39 +42,60 @@
 
     @if ($canCreate)
         {{-- Step 3: create a group inside this class. Subject and class are already known. --}}
-        <details class="lc-panel" id="create-workgroup" @if ($errors->any()) open @endif>
-            <summary class="lc-button">+ Create Workgroup</summary>
+        <p class="lc-actions">
+            <button type="button" class="create-workgroup-button lc-open-button" data-open-modal="create-workgroup-overlay">+ Create Workgroup</button>
+        </p>
 
-            <form method="POST" action="{{ route('lecturer.workgroups.store') }}" class="lc-form">
+        <div class="modal-overlay" id="create-workgroup-overlay" @unless ($errors->any()) hidden @endunless>
+            <form method="POST" action="{{ route('lecturer.workgroups.store') }}" class="add-task-modal" role="dialog" aria-modal="true" aria-labelledby="create-workgroup-title">
+                <button type="button" class="modal-close" data-close-modal aria-label="Close">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </button>
+
                 @csrf
                 <input type="hidden" name="subject_id" value="{{ $subject->id }}">
                 <input type="hidden" name="subject_name" value="{{ $subject->name }}">
                 <input type="hidden" name="course_class_id" value="{{ $courseClass?->id }}">
                 <input type="hidden" name="back_to_class" value="{{ $className }}">
 
-                <p class="lc-form__context">New group in <strong>{{ $subject->code }} - {{ $className }}</strong></p>
+                <h2 id="create-workgroup-title" class="add-task-modal__title">Create Workgroup</h2>
+                <p class="lc-modal-context">{{ $subject->code }} - {{ $className }}</p>
 
-                <label class="lc-form__label" for="workgroup-name">Group name</label>
-                <input class="lc-form__input" id="workgroup-name" name="name" maxlength="255" value="{{ old('name') }}" placeholder="e.g. Group 5" required>
+                @if ($errors->any())
+                    <div class="task-assignment-errors" role="alert">
+                        <ul>
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
 
-                <fieldset class="lc-form__choices">
-                    <legend class="lc-form__label">Students (tick at least one)</legend>
+                <label class="add-task-modal__label" for="workgroup-name">Workgroup name</label>
+                <input type="text" class="add-task-modal__input" id="workgroup-name" name="name" maxlength="255" value="{{ old('name') }}" required>
+
+                <h3 class="add-task-modal__title">Students</h3>
+                <div class="lc-modal-choices">
                     @forelse ($students as $student)
-                        <label class="lc-choice">
+                        <label class="lc-modal-choice">
                             <input type="checkbox" name="workgroup_member_ids[]" value="{{ $student->id }}"
                                    @checked(in_array((string) $student->id, array_map('strval', old('workgroup_member_ids', [])), true))>
-                            <span>{{ $student->name }} <small>{{ $student->email }}</small></span>
+                            <span>{{ $student->name }}</span>
                             @isset ($takenBy[$student->id])
-                                <small class="lc-choice__note">already in {{ $takenBy[$student->id] }}</small>
+                                <small class="lc-modal-choice__note">already in {{ $takenBy[$student->id] }}</small>
                             @endisset
                         </label>
                     @empty
-                        <p class="lc-empty">No student accounts yet.</p>
+                        <p class="lc-modal-context">No student accounts yet.</p>
                     @endforelse
-                </fieldset>
+                </div>
 
-                <button type="submit" class="lc-button">Create Workgroup</button>
+                <button type="submit" class="add-task-modal__done">Create Workgroup</button>
             </form>
-        </details>
+        </div>
+
+        @include('lecturer._modal-script')
     @endif
 @endsection
