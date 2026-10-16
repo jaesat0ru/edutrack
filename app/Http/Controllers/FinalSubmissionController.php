@@ -110,6 +110,33 @@ class FinalSubmissionController extends Controller
             ->with('success', 'Final file submitted. Your lecturer can now see it.');
     }
 
+    /**
+     * The lecturer reopens a wrong final file. The old PDF is kept as a normal
+     * report (nothing is deleted); the group is unlocked so the team leader can
+     * upload the correct one.
+     */
+    public function reopen(Workgroup $workgroup, HistoryService $history): RedirectResponse
+    {
+        Gate::authorize('reopen', $workgroup);
+
+        $workgroup->update([
+            'final_report_id' => null,
+            'finalized_at' => null,
+        ]);
+
+        $workgroup->load(['lecturer', 'teamLeader', 'members']);
+        $history->recordForWorkgroup(
+            $workgroup,
+            'report',
+            'Final file reopened',
+            'Your lecturer reopened the final file for '.$workgroup->name.'. The team leader can upload the correct PDF now.'
+        );
+
+        return redirect()
+            ->to(route('lecturer.plagiarism.checker').'#final-submissions')
+            ->with('status', $workgroup->name.' was reopened. The team leader can upload the correct PDF now.');
+    }
+
     public function download(Request $request, Workgroup $workgroup): StreamedResponse
     {
         Gate::authorize('view', $workgroup);

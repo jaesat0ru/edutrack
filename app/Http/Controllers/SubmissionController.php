@@ -97,6 +97,26 @@ class SubmissionController extends Controller
     }
 
     /**
+     * The uploader removes a wrong file before the team leader reviews it.
+     */
+    public function destroy(TaskSubmission $submission): RedirectResponse
+    {
+        $task = $submission->task()->with('workgroup')->firstOrFail();
+
+        Gate::authorize('deleteSubmission', [$task, $submission]);
+
+        if ($submission->file_path !== null) {
+            Storage::disk('local')->delete($submission->file_path);
+        }
+
+        $submission->delete();
+
+        return redirect()
+            ->route('tasks.show', $task)
+            ->with('status', 'Your upload was deleted. You can upload the correct file now.');
+    }
+
+    /**
      * Leader approves a submission or asks for it to be redone.
      */
     public function review(

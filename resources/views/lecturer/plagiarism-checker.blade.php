@@ -167,6 +167,8 @@
                     <p class="eyebrow">FROM TEAM LEADERS</p>
                     <h2 id="final-heading">Final submissions</h2>
 
+                    @include('partials.eu-alerts')
+
                     @if ($finalReports->isEmpty())
                         <p class="empty-results">No group has submitted a final file yet.</p>
                     @else
@@ -192,6 +194,15 @@
                                         <button type="button" class="eu-btn eu-btn--small" data-final-check="{{ $finalReport->id }}">
                                             {{ $finalCheck ? 'Check again' : 'Check similarity' }}
                                         </button>
+                                        @if ($finalReport->workgroup)
+                                            @can('reopen', $finalReport->workgroup)
+                                                <form method="POST" action="{{ route('lecturer.workgroups.reopen', $finalReport->workgroup) }}"
+                                                      onsubmit="return confirm('Reopen this workgroup? The team leader will be able to upload a new final PDF.');">
+                                                    @csrf
+                                                    <button type="submit" class="eu-btn eu-btn--danger eu-btn--small">Reopen</button>
+                                                </form>
+                                            @endcan
+                                        @endif
                                     </div>
                                 </li>
                             @endforeach

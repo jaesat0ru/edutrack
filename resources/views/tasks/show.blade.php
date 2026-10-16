@@ -134,6 +134,16 @@
                                     <span class="eu-item__when">{{ $comment->created_at->format('d M, h:i A') }}</span>
                                 </div>
                                 <p class="eu-item__note">{{ $comment->body }}</p>
+                                @can('deleteComment', [$task, $comment])
+                                    <form method="POST" action="{{ route('tasks.comments.destroy', $comment) }}" class="eu-inline-form"
+                                          onsubmit="return confirm('Delete this comment?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <div class="eu-inline-form__row">
+                                            <button type="submit" class="eu-btn eu-btn--ghost eu-btn--small">Delete comment</button>
+                                        </div>
+                                    </form>
+                                @endcan
                             </li>
                         @endforeach
                     </ul>
@@ -208,6 +218,17 @@
                                 @if ($submission->review_note)
                                     <div class="eu-item__review">Leader: {{ $submission->review_note }}</div>
                                 @endif
+
+                                @can('deleteSubmission', [$task, $submission])
+                                    <form method="POST" action="{{ route('submissions.destroy', $submission) }}" class="eu-inline-form"
+                                          onsubmit="return confirm('Delete this upload? Use this if you uploaded the wrong file.');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <div class="eu-inline-form__row">
+                                            <button type="submit" class="eu-btn eu-btn--danger eu-btn--small">Delete upload</button>
+                                        </div>
+                                    </form>
+                                @endcan
 
                                 @if ($canReview && $submission->status === 'submitted')
                                     <form method="POST" action="{{ route('submissions.review', $submission) }}" class="eu-inline-form">

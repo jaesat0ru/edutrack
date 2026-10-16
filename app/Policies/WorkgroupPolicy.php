@@ -44,6 +44,14 @@ class WorkgroupPolicy
         return $this->isStudent($user) && $workgroup->isLedBy($user);
     }
 
+    /** Only the workgroup's own lecturer can reopen a submitted final file. */
+    public function reopen(User $user, Workgroup $workgroup): bool
+    {
+        return $user->role === 'lecturer'
+            && (int) $workgroup->lecturer_id === (int) $user->id
+            && $workgroup->isFinalized();
+    }
+
     private function isStudent(User $user): bool
     {
         return in_array($user->role, self::STUDENT_ROLES, true);

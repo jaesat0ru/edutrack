@@ -52,7 +52,7 @@ class PlagiarismController extends Controller
                 ->where('lecturer_id', $lecturerId)
                 ->whereNotNull('final_report_id')
                 ->select('final_report_id'))
-            ->with(['workgroup:id,name,subject_id,finalized_at', 'workgroup.subject:id,code,name', 'plagiarismCheck'])
+            ->with(['workgroup:id,name,subject_id,lecturer_id,finalized_at','workgroup.subject:id,code,name', 'plagiarismCheck'])
             ->latest()
             ->get();
 

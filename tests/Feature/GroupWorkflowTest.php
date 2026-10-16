@@ -6,6 +6,7 @@ use App\Models\PlagiarismCheck;
 use App\Models\Report;
 use App\Models\Subject;
 use App\Models\Task;
+use App\Models\TaskComment;
 use App\Models\TaskSubmission;
 use App\Models\User;
 use App\Models\Workgroup;
@@ -552,5 +553,114 @@ class GroupWorkflowTest extends TestCase
             ->get(route('history'))
             ->assertOk()
             ->assertSee('New task: Notify me');
+    }
+
+    // ----- deleting a wrong upload, deleting comments, reopening a final file -----
+
+    public function test_uploader_can_delete_own_proof_while_it_waits_for_review(): void
+    {
+        $submission = $this->submitProof($this->member, $this->memberTask);
+        Storage::disk('local')->assertExists($submission->file_path);
+
+        // Only the uploader sees the button.
+        $this->actingAs($this->member)->get(route('tasks.show', $this->memberTask))->assertSee('Delete upload');
+        $this->actingAs($this->leader)->get(route('tasks.show', $this->memberTask))->assertDontSee('Delete upload');
+
+        // Nobody else can delete it: not the leader, not another student, not the lecturer.
+        $this->actingAs($this->leader)->delete(route('submissions.destroy', $submission))->assertForbidden();
+        $this->actingAs($this->outsider)->delete(route('submissions.destroy', $submission))->assertForbidden();
+        $this->actingAs($this->lecturer)->delete(route('submissions.destroy', $submission))->assertForbidden();
+        $this->assertDatabaseHas('task_submissions', ['id' => $submission->id]);
+
+        $this->actingAs($this->member)
+            ->delete(route('submissions.destroy', $submission))
+            ->assertRedirect(route('tasks.show', $this->memberTask))
+            ->assertSessionHas('status', 'Your upload was deleted. You can upload the correct file now.');
+
+        $this->assertDatabaseMissing('task_submissions', ['id' => $submission->id]);
+        Storage::disk('local')->assertMissing($submission->file_path);
+
+        // The member can upload the correct file afterwards.
+        $this->submitProof($this->member, $this->memberTask);
+    }
+
+    public function test_reviewed_or_locked_proof_cannot_be_deleted(): void
+    {
+        $rejected = $this->submitProof($this->member, $this->memberTask);
+        $this->actingAs($this->leader)
+            ->post(route('submissions.review', $rejected), ['decision' => 'reject'])
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($this->member)->delete(route('submissions.destroy', $rejected))->assertForbidden();
+
+        $approved = $this->submitProof($this->member, $this->memberTask);
+        $this->approve($this->leader, $approved);
+        $this->actingAs($this->member)->delete(route('submissions.destroy', $approved))->assertForbidden();
+
+        $waiting = $this->submitProof($this->leader, $this->leaderTask);
+        $this->workgroup->update(['finalized_at' => now()]);
+        $this->actingAs($this->leader)->delete(route('submissions.destroy', $waiting))->assertForbidden();
+
+        $this->assertDatabaseCount('task_submissions', 3);
+    }
+
+    public function test_people_can_delete_only_their_own_comments(): void
+    {
+        $this->actingAs($this->member)->post(route('tasks.comments.store', $this->memberTask), ['body' => 'Member note']);
+        $this->actingAs($this->lecturer)->post(route('tasks.comments.store', $this->memberTask), ['body' => 'Lecturer note']);
+
+        $memberComment = TaskComment::query()->where('body', 'Member note')->firstOrFail();
+        $lecturerComment = TaskComment::query()->where('body', 'Lecturer note')->firstOrFail();
+
+        $this->actingAs($this->leader)->delete(route('tasks.comments.destroy', $memberComment))->assertForbidden();
+        $this->actingAs($this->outsider)->delete(route('tasks.comments.destroy', $memberComment))->assertForbidden();
+        $this->actingAs($this->lecturer)->delete(route('tasks.comments.destroy', $memberComment))->assertForbidden();
+        $this->actingAs($this->member)->delete(route('tasks.comments.destroy', $lecturerComment))->assertForbidden();
+
+        $this->actingAs($this->member)
+            ->delete(route('tasks.comments.destroy', $memberComment))
+            ->assertRedirect(route('tasks.show', $this->memberTask).'#comments')
+            ->assertSessionHas('status', 'Your comment was deleted.');
+
+        $this->actingAs($this->lecturer)->delete(route('tasks.comments.destroy', $lecturerComment))->assertRedirect();
+
+        $this->assertDatabaseCount('task_comments', 0);
+    }
+
+    public function test_only_the_owning_lecturer_can_reopen_a_final_file(): void
+    {
+        $this->mock(\App\Services\FirestoreWorkgroupCatalog::class, function ($mock): void {
+            $mock->shouldReceive('existingInFirestore')->andReturnUsing(fn ($workgroups) => $workgroups);
+        });
+
+        $report = Report::create([
+            'workgroup_id' => $this->workgroup->id,
+            'generated_by' => $this->leader->id,
+            'title' => 'Wrong final report',
+            'file_path' => 'reports/wrong.pdf',
+        ]);
+        $this->workgroup->update(['final_report_id' => $report->id, 'finalized_at' => now()]);
+
+        $this->actingAs($this->lecturer)->get(route('lecturer.plagiarism.checker'))->assertSee('Reopen');
+
+        $otherLecturer = User::factory()->create(['role' => 'lecturer']);
+        $this->actingAs($otherLecturer)->post(route('lecturer.workgroups.reopen', $this->workgroup))->assertForbidden();
+        $this->actingAs($this->leader)->post(route('lecturer.workgroups.reopen', $this->workgroup))->assertForbidden();
+        $this->assertTrue($this->workgroup->fresh()->isFinalized());
+
+        $this->actingAs($this->lecturer)
+            ->post(route('lecturer.workgroups.reopen', $this->workgroup))
+            ->assertRedirect(route('lecturer.plagiarism.checker').'#final-submissions')
+            ->assertSessionHas('status', 'Alpha Team was reopened. The team leader can upload the correct PDF now.');
+
+        $workgroup = $this->workgroup->fresh();
+        $this->assertFalse($workgroup->isFinalized());
+        $this->assertNull($workgroup->final_report_id);
+        // The old PDF is kept, nothing is deleted.
+        $this->assertDatabaseHas('reports', ['id' => $report->id]);
+
+        // The team leader sees the upload form again; reopening twice is not allowed.
+        $this->actingAs($this->leader)->get(route('workgroups.tasks.index', $this->workgroup))->assertSee('Submit final file');
+        $this->actingAs($this->lecturer)->post(route('lecturer.workgroups.reopen', $this->workgroup))->assertForbidden();
     }
 }

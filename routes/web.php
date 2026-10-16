@@ -57,6 +57,8 @@ Route::middleware(['auth', 'role:team_member,team_leader'])->group(function () {
     // Proof of work: the member uploads, the team leader reviews.
     Route::post('/tasks/{task}/submissions', [SubmissionController::class, 'store'])->name('submissions.store');
     Route::post('/submissions/{submission}/review', [SubmissionController::class, 'review'])->name('submissions.review');
+    // The uploader can remove a wrong file while it is still waiting for review.
+    Route::delete('/submissions/{submission}', [SubmissionController::class, 'destroy'])->name('submissions.destroy');
 
     // The team leader of a workgroup uploads the final merged file.
     Route::post('/workgroups/{workgroup}/final', [FinalSubmissionController::class, 'store'])->name('final.store');
@@ -82,6 +84,8 @@ Route::middleware(['auth', 'role:team_member,team_leader'])->group(function () {
 Route::middleware(['auth', 'role:lecturer'])->prefix('lecturer')->name('lecturer.')->group(function () {
     Route::get('/', [Lecturer\TaskAssignmentController::class, 'dashboard'])->name('dashboard');
     Route::post('/workgroups', [Lecturer\TaskAssignmentController::class, 'createWorkgroup'])->name('workgroups.store');
+    // Unlock a workgroup so its team leader can upload the correct final PDF.
+    Route::post('/workgroups/{workgroup}/reopen', [FinalSubmissionController::class, 'reopen'])->name('workgroups.reopen');
     Route::post('/tasks', [Lecturer\TaskAssignmentController::class, 'store'])->name('tasks.store');
     Route::get('/monitoring-data', [Lecturer\MonitoringController::class, 'index'])->name('monitoring.data');
     Route::get('/plagiarism/checker', [Lecturer\PlagiarismController::class, 'checker'])->name('plagiarism.checker');
@@ -138,5 +142,6 @@ Route::middleware(['auth', 'role:team_member,team_leader,lecturer'])->group(func
     });
 
     Route::post('/tasks/{task}/comments', [TaskCommentController::class, 'store'])->name('tasks.comments.store');
+    Route::delete('/comments/{comment}', [TaskCommentController::class, 'destroy'])->name('tasks.comments.destroy');
     Route::get('/submissions/{submission}/download', [SubmissionController::class, 'download'])->name('submissions.download');
 });

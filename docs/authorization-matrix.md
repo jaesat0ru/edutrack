@@ -12,10 +12,13 @@ The `role` middleware is the server-side access boundary. Blade views may hide c
 | Manage workgroup progress | No | Yes (own workgroup only) | No | No |
 | Upload proof of work for own task | Yes | Yes | No | No |
 | Review proof (approve / request redo) | No | Yes (own workgroup only) | No | No |
+| Delete own proof upload (only while waiting for review, group not locked) | Yes | Yes | No | No |
 | Submit the final group PDF | No | Yes (own workgroup only, all parts approved) | No | No |
+| Reopen a submitted final PDF (unlocks the group; old PDF is kept) | No | No | Own workgroups | No |
 | Download a proof file | Own file only | Own workgroup | Own workgroups | No |
 | Download the final group PDF | Own workgroup | Own workgroup | Own workgroups | No |
 | Comment on a task | Own task | Own workgroup | Own workgroups | No |
+| Delete a comment | Own comments only | Own comments only | Own comments only | No |
 | Create workgroups, assign tasks and choose the team leader | No | No | Yes | No (manages accounts only) |
 | Manage academic monitoring | No | No | Yes | No |
 | Generate analytics and reports | No | No | Yes | No |
