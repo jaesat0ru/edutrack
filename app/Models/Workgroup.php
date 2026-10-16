@@ -11,6 +11,7 @@ class Workgroup extends Model
 {
     protected $fillable = [
         'subject_id',
+        'class_name',
         'lecturer_id',
         'team_leader_id',
         'name',
@@ -23,6 +24,28 @@ class Workgroup extends Model
         return [
             'finalized_at' => 'datetime',
         ];
+    }
+
+    /** Groups without a class are shown under this label. */
+    public const NO_CLASS = 'No class';
+
+    public function classLabel(): string
+    {
+        return $this->class_name ?: self::NO_CLASS;
+    }
+
+    /**
+     * Unique class labels of these workgroups, "SWE 2" before "SWE 10", "No class" last.
+     *
+     * @param  \Illuminate\Support\Collection<int, Workgroup>  $workgroups
+     * @return \Illuminate\Support\Collection<int, string>
+     */
+    public static function classLabelsOf($workgroups)
+    {
+        return $workgroups->map(fn (Workgroup $workgroup): string => $workgroup->classLabel())
+            ->unique()
+            ->sort(fn (string $a, string $b): int => [$a === self::NO_CLASS, strnatcasecmp($a, $b)] <=> [$b === self::NO_CLASS, 0])
+            ->values();
     }
 
     public function subject(): BelongsTo

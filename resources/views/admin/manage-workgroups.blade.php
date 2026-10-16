@@ -18,6 +18,7 @@
             <form method="POST" action="{{ route('admin.workgroups.store') }}" class="admin-form-grid">
                 @csrf
                 <label>Group name<input name="name" value="{{ old('name') }}" maxlength="255" required></label>
+                <label>Class<input name="class_name" value="{{ old('class_name') }}" maxlength="50" placeholder="e.g. SWE 5"></label>
                 <label>Subject<select name="subject_id" required><option value="">Choose a subject</option>@foreach ($subjects as $subject)<option value="{{ $subject->id }}" @selected(old('subject_id') == $subject->id)>{{ $subject->code }} · {{ $subject->name }}</option>@endforeach</select></label>
                 <label>Lecturer<select name="lecturer_id"><option value="">Unassigned</option>@foreach ($lecturers as $lecturer)<option value="{{ $lecturer->id }}" @selected(old('lecturer_id') == $lecturer->id)>{{ $lecturer->name }}</option>@endforeach</select></label>
                 <label>Leader<select name="team_leader_id" required><option value="">Choose a leader</option>@foreach ($leaders as $leader)<option value="{{ $leader->id }}" @selected(old('team_leader_id') == $leader->id)>{{ $leader->name }}</option>@endforeach</select></label>
@@ -27,11 +28,12 @@
         </details>
         <div class="admin-table-wrap">
             <table class="admin-table">
-                <thead><tr><th>Group</th><th>Subject</th><th>Leader</th><th>Members</th><th>Created</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Group</th><th>Class</th><th>Subject</th><th>Leader</th><th>Members</th><th>Created</th><th>Actions</th></tr></thead>
                 <tbody>
                     @forelse ($workgroups as $workgroup)
                         <tr>
                             <td><strong>{{ $workgroup->name }}</strong><small class="admin-cell-subtitle">{{ $workgroup->lecturer?->name ?? 'No lecturer assigned' }}</small></td>
+                            <td>{{ $workgroup->class_name ?? '—' }}</td>
                             <td>{{ $workgroup->subject?->code }} · {{ $workgroup->subject?->name }}</td>
                             <td>{{ $workgroup->teamLeader?->name ?? 'Unassigned' }}</td>
                             <td><div class="admin-member-roster">
@@ -60,6 +62,7 @@
                                     <form method="POST" action="{{ route('admin.workgroups.update', $workgroup) }}" class="admin-form-grid admin-form-grid--edit">
                                         @csrf @method('PUT')
                                         <label>Group name<input name="name" value="{{ $workgroup->name }}" maxlength="255" required></label>
+                                        <label>Class<input name="class_name" value="{{ $workgroup->class_name }}" maxlength="50" placeholder="e.g. SWE 5"></label>
                                         <label>Subject<select name="subject_id" required>@foreach ($subjects as $subject)<option value="{{ $subject->id }}" @selected($workgroup->subject_id == $subject->id)>{{ $subject->code }} · {{ $subject->name }}</option>@endforeach</select></label>
                                         <label>Lecturer<select name="lecturer_id"><option value="">Unassigned</option>@foreach ($lecturers as $lecturer)<option value="{{ $lecturer->id }}" @selected($workgroup->lecturer_id == $lecturer->id)>{{ $lecturer->name }}</option>@endforeach</select></label>
                                         <label>Leader<select name="team_leader_id" required><option value="">Choose a leader</option>@foreach ($leaders as $leader)<option value="{{ $leader->id }}" @selected($workgroup->team_leader_id == $leader->id)>{{ $leader->name }}</option>@endforeach</select></label>
@@ -74,7 +77,7 @@
                             </div></td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="admin-empty">No workgroups found.</td></tr>
+                        <tr><td colspan="7" class="admin-empty">No workgroups found.</td></tr>
                     @endforelse
                 </tbody>
             </table>

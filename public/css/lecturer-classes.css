@@ -1,0 +1,94 @@
+/* Lecturer Subject -> Class -> Group pages. Reuses lecturer-dashboard.css; only new pieces here. */
+
+a.group-item { color: inherit; text-decoration: none; }
+a.group-item:hover,
+a.group-item:focus-visible { border-color: #5938d9; outline: none; }
+
+.subject-card__link { color: inherit; text-decoration: none; }
+.subject-card__link:hover { color: #5938d9; text-decoration: underline; }
+.subject-card__name { margin: -6px 0 12px; font-size: 13px; color: #74737c; }
+
+.lc-breadcrumb { margin: 0 0 8px; font-size: 13px; color: #74737c; }
+.lc-breadcrumb a { color: #5938d9; text-decoration: none; }
+.lc-breadcrumb a:hover { text-decoration: underline; }
+
+.lc-subtitle { margin: -8px 0 20px; color: #74737c; font-size: 14px; }
+.lc-empty { margin: 8px 0; color: #74737c; font-size: 14px; }
+
+/* Class tiles (Figma: big white boxes with the class name). */
+.lc-class-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 24px;
+}
+.lc-class-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 96px;
+    padding: 16px;
+    background: #fff;
+    border: 2px solid #d2d2d2;
+    border-radius: 14px;
+    color: #17171b;
+    font-size: 22px;
+    font-weight: 700;
+    text-decoration: none;
+    text-align: center;
+}
+.lc-class-tile:hover,
+.lc-class-tile:focus-visible { border-color: #5938d9; color: #5938d9; outline: none; }
+
+/* Group rows (Figma: one long white list). */
+.lc-group-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    border: 2px solid #d2d2d2;
+    border-radius: 14px;
+    overflow: hidden;
+}
+.lc-group-rows li + li { border-top: 1px solid #d2d2d2; }
+.lc-group-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 18px 20px;
+    color: #17171b;
+    text-decoration: none;
+}
+.lc-group-row strong { font-size: 18px; text-transform: uppercase; }
+.lc-group-row small { color: #74737c; font-size: 13px; }
+.lc-group-row:hover,
+.lc-group-row:focus-visible { background: #f3f1fd; outline: none; }
+
+/* Monitoring page. */
+.lc-stat-copy { flex: 1; min-width: 0; }
+.lc-table-wrap { overflow-x: auto; }
+.lc-leader-tag {
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #e4dffa;
+    color: #5938d9;
+    font-size: 11px;
+    font-weight: 700;
+}
+.lc-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.lc-button {
+    display: inline-block;
+    padding: 10px 18px;
+    border: 2px solid #5938d9;
+    border-radius: 10px;
+    background: #5938d9;
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+}
+.lc-button--ghost { background: #fff; color: #5938d9; }
+
+@media (max-width: 900px) {
+    .dashboard-top-row { grid-template-columns: 1fr; }
+    .stat-cards { grid-template-columns: 1fr; }
+}

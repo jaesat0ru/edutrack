@@ -90,6 +90,10 @@ Route::middleware(['auth', 'role:lecturer'])->prefix('lecturer')->name('lecturer
     Route::get('/monitoring-data', [Lecturer\MonitoringController::class, 'index'])->name('monitoring.data');
     Route::get('/plagiarism/checker', [Lecturer\PlagiarismController::class, 'checker'])->name('plagiarism.checker');
     Route::get('/workgroups/{workgroup}', [Lecturer\MonitoringController::class, 'show'])->name('workgroups.show');
+    // Subject -> Class -> Group browsing and the group monitoring page.
+    Route::get('/subjects/{subject}', [Lecturer\ClassBrowserController::class, 'subject'])->name('subjects.show');
+    Route::get('/subjects/{subject}/classes/{className}', [Lecturer\ClassBrowserController::class, 'classGroups'])->name('classes.show');
+    Route::get('/workgroups/{workgroup}/monitor', [Lecturer\ClassBrowserController::class, 'monitor'])->name('workgroups.monitor');
     Route::get('/subjects/{subject}/trend', [Lecturer\SubjectTrendController::class, 'show'])->name('subjects.trend');
     Route::post('/students/{student}/cgpa-records', [Lecturer\AcademicRecordController::class, 'store'])->name('students.cgpa-records.store');
 });

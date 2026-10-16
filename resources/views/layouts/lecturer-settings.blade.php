@@ -36,7 +36,8 @@
     <div class="workspace">
         <aside class="sidebar sidebar--settings">
             <nav class="side-nav" aria-label="Lecturer navigation">
-                <a class="side-nav__link" href="{{ route('lecturer.dashboard') }}">
+                @php $onDashboard = request()->routeIs('lecturer.dashboard', 'lecturer.subjects.show', 'lecturer.classes.show', 'lecturer.workgroups.monitor'); @endphp
+                <a class="side-nav__link {{ $onDashboard ? 'side-nav__link--active' : '' }}" href="{{ route('lecturer.dashboard') }}" @if ($onDashboard) aria-current="page" @endif>
                     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                         <rect x="4" y="3" width="16" height="18" rx="2" stroke="#fff" stroke-width="1.6"/>
                         <path d="M8 8h8M8 12h8M8 16h5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
@@ -51,7 +52,7 @@
                     </svg>
                     Plagiarism Check
                 </a>
-                <a class="side-nav__link side-nav__link--active" href="{{ route('settings') }}" aria-current="page">
+                <a class="side-nav__link {{ request()->routeIs('settings') ? 'side-nav__link--active' : '' }}" href="{{ route('settings') }}" @if (request()->routeIs('settings')) aria-current="page" @endif>
                     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                         <circle cx="12" cy="12" r="3" stroke="#fff" stroke-width="1.6"/>
                         <path d="M12 2.5v2.2M12 19.3v2.2M4.2 12H2M22 12h-2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6-1.6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>

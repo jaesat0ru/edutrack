@@ -6,6 +6,7 @@
     <title>Dashboard | EduTrack</title>
     <link rel="stylesheet" href="{{ asset('css/lecturer-dashboard.css') }}">
     <link rel="stylesheet" href="{{ asset('css/lecturer-sidebar.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/lecturer-classes.css') }}">
 </head>
 <body>
     <header class="topbar">
@@ -87,15 +88,16 @@
 
             <div class="group-list" aria-label="Your workgroups">
                 @forelse ($workgroups as $workgroup)
-                    <div class="group-item"
-                         data-subject-id="{{ $workgroup->subject_id }}"
-                         data-search="{{ mb_strtolower($workgroup->name.' '.$workgroup->subject?->code.' '.$workgroup->subject?->name) }}">
+                    <a class="group-item"
+                       href="{{ route('lecturer.workgroups.monitor', $workgroup) }}"
+                       data-subject-id="{{ $workgroup->subject_id }}"
+                       data-search="{{ mb_strtolower($workgroup->name.' '.$workgroup->class_name.' '.$workgroup->subject?->code.' '.$workgroup->subject?->name) }}">
                         <span class="group-item__dot" aria-hidden="true"></span>
                         <span class="group-item__copy">
-                            <strong>{{ $workgroup->subject?->name ?? 'Subject unavailable' }}</strong>
-                            <small>{{ $workgroup->name }}</small>
+                            <strong>{{ $workgroup->subject?->code ?? 'Subject unavailable' }} · {{ $workgroup->name }}</strong>
+                            <small>{{ $workgroup->classLabel() }}</small>
                         </span>
-                    </div>
+                    </a>
                 @empty
                     <p class="sidebar-empty">No groups are assigned to you yet.</p>
                 @endforelse
@@ -119,79 +121,33 @@
                 <p class="task-assignment-status" role="status">{{ session('status') }}</p>
             @endif
 
-            {{--
-                Default state: nothing selected yet. Once a subject/group is
-                clicked in the sidebar, this whole block should be replaced
-                (via JS, same fetch pattern as Plagiarism Checker) with the
-                real monitoring view for that group — see the commented
-                template below for what that view should look like.
-            --}}
-            <div class="empty-state">
-                <p class="empty-state__text">Choose subject!</p>
+            <div class="page-heading">
+                <h1>Subjects and Classes</h1>
             </div>
 
-            {{--
-                TEMPLATE for once a subject/group IS selected — keep this
-                structure, just drive it from real $workgroup / $alerts /
-                $members data instead of this commented-out example.
-                Blade syntax below is safe to leave as-is since comments
-                are stripped before compilation (nothing here executes):
-
-                <div class="page-heading">
-                    <h1>@{{ $workgroup->subject->code }} - @{{ $workgroup->subject->name }}: @{{ $workgroup->name }}</h1>
+            @if ($subjectCards->isEmpty())
+                <div class="empty-state">
+                    <p class="empty-state__text">No subjects yet. Create a workgroup, or ask the admin to assign workgroups to you.</p>
                 </div>
-
-                <div class="dashboard-top-row">
-                    <div class="dashboard-top-row__main">
-                        <h2 class="section-title">Group Monitoring</h2>
-                        <div class="stat-cards">
-                            Overall Progress / Contribution Status / Plagiarism Risk cards,
-                            populated from $workgroup stats
-                        </div>
-                    </div>
-
-                    <div class="dashboard-card alerts-card">
-                        <h2 class="dashboard-card__title">Alerts</h2>
-                        <ul class="alert-list">
-                            @foreach ($alerts as $alert)
-                                <li class="alert-item">...</li>
-                            @endforeach
-                        </ul>
-                    </div>
+            @else
+                <div class="subject-grid">
+                    @foreach ($subjectCards as $card)
+                        <section class="subject-card">
+                            <h2 class="subject-card__title">
+                                <a class="subject-card__link" href="{{ route('lecturer.subjects.show', $card['subject']) }}">{{ $card['subject']->code }}</a>
+                            </h2>
+                            <p class="subject-card__name">{{ $card['subject']->name }}</p>
+                            <ul class="class-list">
+                                @foreach ($card['classes'] as $className)
+                                    <li>
+                                        <a class="class-link" href="{{ route('lecturer.classes.show', [$card['subject'], $className]) }}">{{ $className }}</a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </section>
+                    @endforeach
                 </div>
-
-                <div class="dashboard-card">
-                    <h2 class="dashboard-card__title">Member Contribution</h2>
-                    <table class="member-table">
-                        <thead>
-                            <tr>
-                                <th>Member</th>
-                                <th>Group</th>
-                                <th>Contribution</th>
-                                <th>Status</th>
-                                <th>Task Deadline Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($members as $member)
-                                <tr class="member-row"
-                                    data-name="@{{ $member->name }}"
-                                    data-status="@{{ $member->status }}"
-                                    data-assigned="@{{ $member->tasks_assigned }}"
-                                    data-completed="@{{ $member->tasks_completed }}"
-                                    data-deadline="@{{ $member->current_deadline }}"
-                                    data-level="@{{ $member->contribution_level }}">
-                                    <td>@{{ $member->name }}</td>
-                                    <td><span class="group-pill">@{{ $member->group_name }}</span></td>
-                                    <td>...contribution bar...</td>
-                                    <td>...status pill...</td>
-                                    <td>...deadline pill...</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            --}}
+            @endif
 
         </main>
     </div>
@@ -208,7 +164,7 @@
             @csrf
             <h2 id="create-workgroup-title" class="add-task-modal__title">Create Workgroup</h2>
 
-            @if ($errors->hasAny(['name', 'subject_id', 'subject_name', 'workgroup_member_ids', 'workgroup_member_ids.*']))
+            @if ($errors->hasAny(['name', 'subject_id', 'subject_name', 'class_name', 'workgroup_member_ids', 'workgroup_member_ids.*']))
                 <div class="task-assignment-errors" role="alert">
                     <ul>
                         @foreach ($errors->all() as $error)
@@ -224,6 +180,9 @@
             <label class="add-task-modal__label" for="workgroup-subject">Subject</label>
             <input type="text" class="add-task-modal__input" id="workgroup-subject" name="subject_name" list="available-subjects" placeholder="Choose or type a subject" value="{{ old('subject_name') }}" required>
             <input type="hidden" id="workgroup-subject-id" name="subject_id" value="{{ old('subject_id') }}">
+
+            <label class="add-task-modal__label" for="workgroup-class">Class (optional)</label>
+            <input type="text" class="add-task-modal__input" id="workgroup-class" name="class_name" maxlength="50" placeholder="e.g. SWE 5" value="{{ old('class_name') }}">
             <datalist id="available-subjects">
                 @foreach ($availableSubjects as $subject)
                     <option value="{{ $subject->name }} ({{ $subject->code }})" data-subject-id="{{ $subject->id }}"></option>

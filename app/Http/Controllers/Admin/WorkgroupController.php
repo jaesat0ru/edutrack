@@ -25,7 +25,7 @@ class WorkgroupController extends Controller
                 ->get(),
             'subjects' => Subject::query()->orderBy('code')->get(['id', 'code', 'name']),
             'lecturers' => User::query()->where('role', 'lecturer')->orderBy('name')->get(['id', 'name']),
-            'leaders' => User::query()->where('role', 'team_leader')->orderBy('name')->get(['id', 'name']),
+            'leaders' => User::query()->whereIn('role', ['team_member', 'team_leader'])->orderBy('name')->get(['id', 'name']),
             'students' => User::query()->whereIn('role', ['team_member', 'team_leader'])->orderBy('name')->get(['id', 'name', 'role']),
         ]);
     }
@@ -36,7 +36,7 @@ class WorkgroupController extends Controller
 
         DB::transaction(function () use ($validated): void {
             $workgroup = Workgroup::create(Arr::only($validated, [
-                'subject_id', 'name', 'lecturer_id', 'team_leader_id',
+                'subject_id', 'class_name', 'name', 'lecturer_id', 'team_leader_id',
             ]));
             $workgroup->members()->sync($this->memberIds($validated));
         });
@@ -62,7 +62,7 @@ class WorkgroupController extends Controller
 
         DB::transaction(function () use ($workgroup, $validated, $memberIds): void {
             $workgroup->update(Arr::only($validated, [
-                'subject_id', 'name', 'lecturer_id', 'team_leader_id',
+                'subject_id', 'class_name', 'name', 'lecturer_id', 'team_leader_id',
             ]));
             $workgroup->members()->sync($memberIds);
         });
@@ -136,7 +136,9 @@ class WorkgroupController extends Controller
                 )->ignore($workgroup?->id),
             ],
             'lecturer_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'lecturer')],
-            'team_leader_id' => ['required', 'integer', Rule::exists('users', 'id')->where('role', 'team_leader')],
+            'class_name' => ['nullable', 'string', 'max:50'],
+            // The leader is chosen per workgroup, so any student account can lead.
+            'team_leader_id' => ['required', 'integer', Rule::exists('users', 'id')->whereIn('role', ['team_member', 'team_leader'])],
             'member_names' => ['nullable', 'string', 'max:10000'],
             'member_ids' => ['nullable', 'array'],
             'member_ids.*' => ['integer', Rule::exists('users', 'id')->whereIn('role', ['team_member', 'team_leader'])],

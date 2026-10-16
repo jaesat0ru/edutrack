@@ -39,6 +39,15 @@ class TaskAssignmentController extends Controller
                 ->unique('id')
                 ->sortBy('code')
                 ->values(),
+            // "Subjects and Classes": one card per subject with its classes.
+            'subjectCards' => $workgroups->filter(fn (Workgroup $workgroup): bool => $workgroup->subject !== null)
+                ->groupBy('subject_id')
+                ->map(fn ($groups): array => [
+                    'subject' => $groups->first()->subject,
+                    'classes' => Workgroup::classLabelsOf($groups),
+                ])
+                ->sortBy(fn (array $card): string => $card['subject']->code)
+                ->values(),
             'availableSubjects' => Subject::query()->orderBy('code')->get(['id', 'code', 'name']),
             'students' => User::query()
                 ->whereIn('role', ['team_member', 'team_leader'])
@@ -60,6 +69,7 @@ class TaskAssignmentController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'subject_id' => ['nullable', 'integer', 'exists:subjects,id'],
             'subject_name' => ['required', 'string', 'max:255'],
+            'class_name' => ['nullable', 'string', 'max:50'],
             'workgroup_member_ids' => ['required', 'array', 'min:1'],
             'workgroup_member_ids.*' => [
                 'required',
@@ -96,6 +106,7 @@ class TaskAssignmentController extends Controller
             $workgroup = Workgroup::create([
                 'name' => trim($validated['name']),
                 'subject_id' => $subject->id,
+                'class_name' => trim((string) ($validated['class_name'] ?? '')) ?: null,
                 'lecturer_id' => $lecturer->id,
             ]);
             $workgroup->members()->sync($students->pluck('id'));
