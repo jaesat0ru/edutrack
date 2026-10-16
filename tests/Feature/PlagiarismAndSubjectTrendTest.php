@@ -392,7 +392,15 @@ class PlagiarismAndSubjectTrendTest extends TestCase
             ->assertOk()
             ->assertSee('id="scan-overlay"', false)
             ->assertSee('Scanning document, please wait')
-            ->assertSee('css/plagiarism-scan.css', false);
+            ->assertSee('css/plagiarism-scan.css', false)
+            ->assertSee('id="scan-overlay" role="status" aria-live="polite" hidden', false)
+            ->assertSee('id="dropzone"', false);
+
+        // The scanning screen must stay hidden until a scan starts, or it covers the upload box.
+        $this->assertStringContainsString(
+            '.scan-overlay[hidden] { display: none; }',
+            file_get_contents(public_path('css/plagiarism-scan.css')),
+        );
     }
 
     public function test_plagiarism_upload_shows_clear_message_when_php_rejects_the_file(): void

@@ -16,6 +16,9 @@
     text-align: center;
 }
 
+/* display:flex above would otherwise beat the hidden attribute and cover the upload box. */
+.scan-overlay[hidden] { display: none; }
+
 .scan-doc {
     position: relative;
     width: 58px;
