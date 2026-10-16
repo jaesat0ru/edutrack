@@ -98,13 +98,17 @@ class PlagiarismController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        $tooBig = in_array($request->file('file')?->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true);
+
         $validated = $request->validate([
             'report_id' => ['required_without:file', 'nullable', 'exists:reports,id'],
             'workgroup_id' => ['required_with:file', 'nullable', 'exists:workgroups,id'],
             'title' => ['nullable', 'string', 'max:255'],
             'file' => ['required_without:report_id', 'nullable', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:5120'],
         ], [
-            'file.uploaded' => 'The PDF could not be uploaded. It may be larger than 5 MB, or the server could not save it. Try a smaller PDF.',
+            'file.uploaded' => $tooBig
+                ? 'The PDF must not be larger than 5 MB.'
+                : 'The server could not receive the PDF. This is not a problem with your file. Please try again.',
             'file.mimes' => 'The submission must be a PDF file.',
             'file.mimetypes' => 'The submission must be a valid PDF file.',
             'file.max' => 'The PDF must not be larger than 5 MB.',

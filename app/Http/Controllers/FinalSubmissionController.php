@@ -49,11 +49,16 @@ class FinalSubmissionController extends Controller
             ]);
         }
 
+        $tooBig = in_array($request->file('file')?->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true);
+
         $validated = $request->validate([
             'title' => ['nullable', 'string', 'max:255'],
             'file' => ['required', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:10240'],
         ], [
             'file.required' => 'Choose the merged PDF file.',
+            'file.uploaded' => $tooBig
+                ? 'The PDF must not be larger than 10 MB.'
+                : 'The server could not receive the PDF. This is not a problem with your file. Please try again.',
             'file.mimes' => 'The final file must be a PDF.',
             'file.mimetypes' => 'The final file must be a valid PDF.',
             'file.max' => 'The PDF must not be larger than 10 MB.',

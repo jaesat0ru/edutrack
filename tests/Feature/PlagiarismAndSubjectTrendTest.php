@@ -408,7 +408,7 @@ class PlagiarismAndSubjectTrendTest extends TestCase
             'workgroup_id' => $workgroup->id,
             'file' => $broken,
         ])->assertUnprocessable()
-            ->assertJsonPath('errors.file.0', 'The PDF could not be uploaded. It may be larger than 5 MB, or the server could not save it. Try a smaller PDF.');
+            ->assertJsonPath('errors.file.0', 'The server could not receive the PDF. This is not a problem with your file. Please try again.');
 
         @unlink($path);
     }

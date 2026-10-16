@@ -273,11 +273,26 @@ class GroupWorkflowTest extends TestCase
         $this->actingAs($this->member)
             ->post(route('submissions.store', $this->memberTask), ['file' => $broken])
             ->assertSessionHasErrors([
-                'file' => 'The file could not be uploaded. It may be larger than 10 MB, or the server could not save it. Try a smaller file or paste a link instead.',
+                'file' => 'The server could not receive the file. This is not a problem with your file. Please try again, or paste a link instead.',
             ]);
+
+        // Only a file that PHP really rejected for its size gets the size message.
+        $tooBig = new UploadedFile($path, 'work.pdf', 'application/pdf', UPLOAD_ERR_INI_SIZE, true);
+
+        $this->actingAs($this->member)
+            ->post(route('submissions.store', $this->memberTask), ['file' => $tooBig])
+            ->assertSessionHasErrors(['file' => 'The file must not be larger than 10 MB.']);
 
         $this->assertDatabaseCount('task_submissions', 0);
         @unlink($path);
+    }
+
+    public function test_artisan_serve_passes_the_temp_folder_to_php(): void
+    {
+        $passed = array_map('strtoupper', \Illuminate\Foundation\Console\ServeCommand::$passthroughVariables);
+
+        $this->assertContains('TEMP', $passed);
+        $this->assertContains('TMP', $passed);
     }
 
     public function test_leader_can_upload_proof_for_their_own_task(): void

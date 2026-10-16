@@ -23,12 +23,16 @@ class SubmissionController extends Controller
     {
         Gate::authorize('submit', $task);
 
+        $tooBig = in_array($request->file('file')?->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true);
+
         $validated = $request->validate([
             'file' => ['nullable', 'file', 'mimes:pdf,docx,png,jpg,jpeg', 'max:10240'],
             'link' => ['nullable', 'url:http,https', 'max:500'],
             'note' => ['nullable', 'string', 'max:1000'],
         ], [
-            'file.uploaded' => 'The file could not be uploaded. It may be larger than 10 MB, or the server could not save it. Try a smaller file or paste a link instead.',
+            'file.uploaded' => $tooBig
+                ? 'The file must not be larger than 10 MB.'
+                : 'The server could not receive the file. This is not a problem with your file. Please try again, or paste a link instead.',
             'file.mimes' => 'Upload a PDF, DOCX, PNG or JPG file.',
             'file.max' => 'The file must not be larger than 10 MB.',
             'link.url' => 'Enter a full link that starts with https://',
