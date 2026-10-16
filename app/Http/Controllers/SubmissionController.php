@@ -1,0 +1,168 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Task;
+use App\Models\TaskActivityLog;
+use App\Models\TaskSubmission;
+use App\Services\ContributionService;
+use App\Services\HistoryService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class SubmissionController extends Controller
+{
+    /**
+     * A student uploads proof of work (file and/or link) for their own task.
+     */
+    public function store(Request $request, Task $task, HistoryService $history): RedirectResponse
+    {
+        Gate::authorize('submit', $task);
+
+        $validated = $request->validate([
+            'file' => ['nullable', 'file', 'mimes:pdf,docx,png,jpg,jpeg', 'max:10240'],
+            'link' => ['nullable', 'url:http,https', 'max:500'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'file.uploaded' => 'The file could not be uploaded. It may be larger than 10 MB, or the server could not save it. Try a smaller file or paste a link instead.',
+            'file.mimes' => 'Upload a PDF, DOCX, PNG or JPG file.',
+            'file.max' => 'The file must not be larger than 10 MB.',
+            'link.url' => 'Enter a full link that starts with https://',
+        ]);
+
+        if (! $request->hasFile('file') && empty($validated['link'])) {
+            throw ValidationException::withMessages([
+                'file' => 'Upload a file or paste a link to show your work.',
+            ]);
+        }
+
+        $path = null;
+        $originalName = null;
+
+        if ($request->hasFile('file')) {
+            $file = $request->file('file');
+            $originalName = $file->getClientOriginalName();
+            $path = $file->store('submissions/'.$task->id, 'local');
+
+            if ($path === false) {
+                throw ValidationException::withMessages([
+                    'file' => 'The file could not be saved. Please try again.',
+                ]);
+            }
+        }
+
+        $task->submissions()->create([
+            'user_id' => $request->user()->id,
+            'file_path' => $path,
+            'original_name' => $originalName,
+            'link' => $validated['link'] ?? null,
+            'note' => $validated['note'] ?? null,
+            'status' => TaskSubmission::STATUS_SUBMITTED,
+        ]);
+
+        if ($task->status === 'pending') {
+            $task->update(['status' => 'in_progress']);
+        }
+
+        TaskActivityLog::create([
+            'task_id' => $task->id,
+            'user_id' => $request->user()->id,
+            'action' => 'proof_submitted',
+        ]);
+
+        $task->loadMissing('workgroup.teamLeader');
+        $leader = $task->workgroup?->teamLeader;
+
+        if ($leader !== null && $leader->id !== $request->user()->id) {
+            $history->record(
+                $leader,
+                'task',
+                $request->user()->name.' submitted proof',
+                'Task "'.$task->title.'" is waiting for your review.',
+                $task->workgroup,
+            );
+        }
+
+        return redirect()
+            ->route('tasks.show', $task)
+            ->with('status', 'Your work was submitted. The team leader will review it.');
+    }
+
+    /**
+     * Leader approves a submission or asks for it to be redone.
+     */
+    public function review(
+        Request $request,
+        TaskSubmission $submission,
+        ContributionService $contributions,
+        HistoryService $history
+    ): RedirectResponse {
+        $task = $submission->task()->with('workgroup')->firstOrFail();
+
+        Gate::authorize('review', $task);
+
+        $validated = $request->validate([
+            'decision' => ['required', 'in:approve,reject'],
+            'review_note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        if ($submission->status !== TaskSubmission::STATUS_SUBMITTED) {
+            return back()->withErrors(['decision' => 'This submission has already been reviewed.']);
+        }
+
+        $approve = $validated['decision'] === 'approve';
+
+        $submission->update([
+            'status' => $approve ? TaskSubmission::STATUS_APPROVED : TaskSubmission::STATUS_REJECTED,
+            'review_note' => $validated['review_note'] ?? null,
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+        ]);
+
+        if ($approve) {
+            $task->update(['status' => 'completed', 'completion_percentage' => 100]);
+        } else {
+            $task->update(['status' => 'in_progress']);
+        }
+
+        $contributions->recalculateForTask($task);
+
+        $student = $submission->user;
+
+        if ($student !== null) {
+            $history->record(
+                $student,
+                'task',
+                $approve ? 'Your work was approved' : 'Please redo your work',
+                'Task "'.$task->title.'"'.($validated['review_note'] ?? null ? ': '.$validated['review_note'] : '.'),
+                $task->workgroup,
+            );
+        }
+
+        return back()->with('status', $approve ? 'Submission approved.' : 'Sent back for changes.');
+    }
+
+    /**
+     * Only the uploader, the group leader and the lecturer can open a file.
+     */
+    public function download(Request $request, TaskSubmission $submission): StreamedResponse
+    {
+        $task = $submission->task()->with('workgroup')->firstOrFail();
+
+        Gate::authorize('viewSubmissions', $task);
+
+        abort_unless(
+            $submission->file_path !== null && Storage::disk('local')->exists($submission->file_path),
+            404
+        );
+
+        return Storage::disk('local')->download(
+            $submission->file_path,
+            $submission->original_name ?? basename($submission->file_path)
+        );
+    }
+}

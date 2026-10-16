@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Report;
+use App\Models\Workgroup;
+use App\Services\HistoryService;
+use App\Services\PlagiarismService;
+use App\Services\TextExtractionService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class FinalSubmissionController extends Controller
+{
+    /**
+     * The team leader uploads the one merged PDF for the workgroup. It is stored
+     * as a Report, so the lecturer's plagiarism checker can compare it with
+     * other groups of the same subject.
+     */
+    public function store(
+        Request $request,
+        Workgroup $workgroup,
+        TextExtractionService $extractor,
+        PlagiarismService $plagiarism,
+        HistoryService $history
+    ): RedirectResponse {
+        Gate::authorize('lead', $workgroup);
+
+        if ($workgroup->isFinalized()) {
+            throw ValidationException::withMessages([
+                'file' => 'The final file for this workgroup was already submitted.',
+            ]);
+        }
+
+        $total = $workgroup->tasks()->count();
+        $unapproved = $workgroup->tasks()
+            ->whereDoesntHave('submissions', fn ($query) => $query->where('status', 'approved'))
+            ->count();
+
+        if ($total === 0 || $unapproved > 0) {
+            throw ValidationException::withMessages([
+                'file' => 'Every member\'s part must be approved before you can submit the final file ('
+                    .($total - $unapproved).' of '.$total.' approved).',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'title' => ['nullable', 'string', 'max:255'],
+            'file' => ['required', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:10240'],
+        ], [
+            'file.required' => 'Choose the merged PDF file.',
+            'file.mimes' => 'The final file must be a PDF.',
+            'file.mimetypes' => 'The final file must be a valid PDF.',
+            'file.max' => 'The PDF must not be larger than 10 MB.',
+        ]);
+
+        $file = $request->file('file');
+        $path = $file->store('reports', 'local');
+
+        if ($path === false) {
+            throw ValidationException::withMessages([
+                'file' => 'The PDF could not be saved. Please try again.',
+            ]);
+        }
+
+        $report = Report::create([
+            'workgroup_id' => $workgroup->id,
+            'generated_by' => $request->user()->id,
+            'title' => $validated['title'] ?? pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
+            'file_path' => $path,
+            'extracted_text' => $extractor->fromUploadedFile($file),
+        ]);
+
+        $workgroup->update([
+            'final_report_id' => $report->id,
+            'finalized_at' => now(),
+        ]);
+
+        // Compare with the other groups straight away. A failed check must never
+        // block the submission itself.
+        try {
+            $plagiarism->check($report);
+        } catch (\Throwable $exception) {
+            Log::warning('Automatic plagiarism check failed', [
+                'report_id' => $report->id,
+                'message' => $exception->getMessage(),
+            ]);
+        }
+
+        $workgroup->load(['lecturer', 'teamLeader', 'members']);
+        $history->recordForWorkgroup(
+            $workgroup,
+            'report',
+            'Final file submitted',
+            $workgroup->name.' submitted its final file. Tasks are now locked.'
+        );
+
+        return redirect()
+            ->route('workgroups.tasks.index', $workgroup)
+            ->with('success', 'Final file submitted. Your lecturer can now see it.');
+    }
+
+    public function download(Request $request, Workgroup $workgroup): StreamedResponse
+    {
+        Gate::authorize('view', $workgroup);
+
+        $report = $workgroup->finalReport;
+
+        abort_unless(
+            $report !== null && Storage::disk('local')->exists($report->file_path),
+            404
+        );
+
+        return Storage::disk('local')->download($report->file_path, basename($report->file_path));
+    }
+}

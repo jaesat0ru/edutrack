@@ -1,0 +1,541 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\PlagiarismCheck;
+use App\Models\Report;
+use App\Models\Subject;
+use App\Models\Task;
+use App\Models\TaskSubmission;
+use App\Models\User;
+use App\Models\Workgroup;
+use App\Services\ContributionService;
+use App\Services\FirestoreTaskStore;
+use App\Services\PlagiarismService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Mockery;
+use RuntimeException;
+use Tests\TestCase;
+
+/**
+ * The lecturer -> team leader -> member -> final submission flow.
+ */
+class GroupWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $lecturer;
+
+    private User $leader;
+
+    private User $member;
+
+    private User $outsider;
+
+    private Workgroup $workgroup;
+
+    private Task $memberTask;
+
+    private Task $leaderTask;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('local');
+
+        $this->lecturer = User::factory()->create(['role' => 'lecturer', 'name' => 'Lecturer One']);
+        // Students keep the team_member account role; the leader is decided per workgroup.
+        $this->leader = User::factory()->create(['role' => 'team_member', 'name' => 'Leader Lee']);
+        $this->member = User::factory()->create(['role' => 'team_member', 'name' => 'Member Mina']);
+        $this->outsider = User::factory()->create(['role' => 'team_member', 'name' => 'Outsider Omar']);
+
+        $this->workgroup = Workgroup::create([
+            'subject_id' => Subject::create(['code' => 'WAD201', 'name' => 'Web Development'])->id,
+            'lecturer_id' => $this->lecturer->id,
+            'team_leader_id' => $this->leader->id,
+            'name' => 'Alpha Team',
+        ]);
+        $this->workgroup->members()->sync([$this->leader->id, $this->member->id]);
+
+        $this->leaderTask = $this->makeTask($this->leader, 'Leader part');
+        $this->memberTask = $this->makeTask($this->member, 'Member part');
+    }
+
+    private function makeTask(User $user, string $title, array $extra = []): Task
+    {
+        return Task::create($extra + [
+            'workgroup_id' => $this->workgroup->id,
+            'assigned_to' => $user->id,
+            'title' => $title,
+            'status' => 'pending',
+            'requires_proof' => true,
+        ]);
+    }
+
+    private function submitProof(User $user, Task $task): TaskSubmission
+    {
+        $this->actingAs($user)
+            ->post(route('submissions.store', $task), [
+                'file' => UploadedFile::fake()->create('work.pdf', 100, 'application/pdf'),
+                'note' => 'My part',
+            ])
+            ->assertRedirect(route('tasks.show', $task));
+
+        return TaskSubmission::query()->where('task_id', $task->id)->latest('id')->firstOrFail();
+    }
+
+    private function approve(User $leader, TaskSubmission $submission): void
+    {
+        $this->actingAs($leader)
+            ->post(route('submissions.review', $submission), ['decision' => 'approve'])
+            ->assertSessionHasNoErrors();
+    }
+
+    // ----- login, password reset -----
+
+    public function test_admin_can_choose_admin_on_the_login_page_and_log_in(): void
+    {
+        $this->get(route('login'))->assertOk()->assertSee('Admin');
+
+        $admin = User::factory()->create(['role' => 'admin', 'password' => 'password123']);
+
+        $this->post('/login', [
+            'email' => $admin->email,
+            'password' => 'password123',
+            'account_type' => 'admin',
+        ])->assertRedirect(route('admin.dashboard'));
+    }
+
+    public function test_wrong_account_type_gets_a_message_that_names_the_real_role(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'password' => 'password123']);
+
+        $this->from(route('login'))->post('/login', [
+            'email' => $admin->email,
+            'password' => 'password123',
+            'account_type' => 'student',
+        ])->assertSessionHasErrors(['account_type' => 'This account is registered as an administrator. Choose Admin to log in.']);
+
+        $this->assertGuest();
+    }
+
+    public function test_forgot_password_page_exists(): void
+    {
+        $this->get(route('password.request'))->assertOk()->assertSee('Send link');
+        $this->get(route('password.reset', ['token' => 'abc', 'email' => 'a@b.test']))->assertOk()->assertSee('New password');
+    }
+
+    // ----- lecturer assignment -> SQL tasks and leader -----
+
+    public function test_lecturer_assignment_creates_sql_tasks_sets_the_leader_and_students_see_them(): void
+    {
+        $newLeader = User::factory()->create(['role' => 'team_member']);
+        $this->workgroup->members()->attach($newLeader->id);
+
+        $store = Mockery::mock(FirestoreTaskStore::class);
+        $store->shouldReceive('create')->once()->andReturn('firestore-id');
+        $this->app->instance(FirestoreTaskStore::class, $store);
+
+        $this->actingAs($this->lecturer)
+            ->post(route('lecturer.tasks.store'), [
+                'workgroup_id' => $this->workgroup->id,
+                'task_name' => 'Design database',
+                'deadline' => '2026-11-10T14:30',
+                'member_ids' => [$this->member->id, $newLeader->id],
+                'team_leader_id' => $newLeader->id,
+            ])
+            ->assertRedirect(route('lecturer.dashboard'))
+            ->assertSessionHas('status', 'Task assigned successfully.');
+
+        $this->assertSame($newLeader->id, $this->workgroup->fresh()->team_leader_id);
+        $this->assertSame('team_member', $newLeader->fresh()->role);
+        $this->assertDatabaseHas('tasks', [
+            'workgroup_id' => $this->workgroup->id,
+            'assigned_to' => $this->member->id,
+            'title' => 'Design database',
+            'requires_proof' => 1,
+        ]);
+        $this->assertDatabaseHas('tasks', ['assigned_to' => $newLeader->id, 'title' => 'Design database']);
+
+        $this->actingAs($this->member)->get(route('tasks.index'))->assertOk()->assertSee('Design database');
+        $this->actingAs($newLeader)->get(route('workgroups.tasks.index', $this->workgroup))->assertOk();
+    }
+
+    public function test_task_is_still_saved_in_sql_when_firestore_fails(): void
+    {
+        $store = Mockery::mock(FirestoreTaskStore::class);
+        $store->shouldReceive('create')->once()->andThrow(new RuntimeException('offline'));
+        $this->app->instance(FirestoreTaskStore::class, $store);
+
+        $this->actingAs($this->lecturer)
+            ->post(route('lecturer.tasks.store'), [
+                'workgroup_id' => $this->workgroup->id,
+                'task_name' => 'Offline task',
+                'member_ids' => [$this->member->id, $this->leader->id],
+                'team_leader_id' => $this->leader->id,
+            ])
+            ->assertRedirect(route('lecturer.dashboard'))
+            ->assertSessionHas('warning');
+
+        $this->assertDatabaseHas('tasks', ['assigned_to' => $this->member->id, 'title' => 'Offline task']);
+    }
+
+    // ----- group page access -----
+
+    public function test_only_group_people_and_the_owning_lecturer_open_the_group_page(): void
+    {
+        $url = route('workgroups.tasks.index', $this->workgroup);
+
+        $this->actingAs($this->leader)->get($url)->assertOk()->assertSee('Final submission');
+        $this->actingAs($this->member)->get($url)->assertOk();
+        $this->actingAs($this->lecturer)->get($url)->assertOk();
+        $this->actingAs($this->outsider)->get($url)->assertForbidden();
+    }
+
+    public function test_only_the_workgroup_leader_can_create_tasks(): void
+    {
+        $this->actingAs($this->leader)->get(route('workgroups.tasks.create', $this->workgroup))->assertOk();
+        $this->actingAs($this->member)->get(route('workgroups.tasks.create', $this->workgroup))->assertForbidden();
+        $this->actingAs($this->lecturer)->get(route('workgroups.tasks.create', $this->workgroup))->assertForbidden();
+
+        $this->actingAs($this->leader)
+            ->post(route('workgroups.tasks.store', $this->workgroup), [
+                'title' => 'Write chapter 4',
+                'status' => 'pending',
+                'assigned_to' => $this->member->id,
+            ])
+            ->assertRedirect(route('workgroups.tasks.index', $this->workgroup));
+
+        $this->assertDatabaseHas('tasks', ['title' => 'Write chapter 4', 'requires_proof' => 1]);
+
+        // A person outside the workgroup cannot be assigned.
+        $this->actingAs($this->leader)
+            ->post(route('workgroups.tasks.store', $this->workgroup), [
+                'title' => 'Bad assignee',
+                'status' => 'pending',
+                'assigned_to' => $this->outsider->id,
+            ])
+            ->assertSessionHasErrors('assigned_to');
+    }
+
+    // ----- proof upload -----
+
+    public function test_member_uploads_proof_for_their_own_task_only(): void
+    {
+        $submission = $this->submitProof($this->member, $this->memberTask);
+
+        $this->assertSame('submitted', $submission->status);
+        Storage::disk('local')->assertExists($submission->file_path);
+        $this->assertSame('in_progress', $this->memberTask->fresh()->status);
+
+        $this->actingAs($this->outsider)
+            ->post(route('submissions.store', $this->memberTask), ['link' => 'https://example.com/work'])
+            ->assertForbidden();
+
+        $this->actingAs($this->leader)
+            ->post(route('submissions.store', $this->memberTask), ['link' => 'https://example.com/work'])
+            ->assertForbidden();
+    }
+
+    public function test_proof_must_be_a_supported_file_or_a_safe_link(): void
+    {
+        $this->actingAs($this->member)
+            ->post(route('submissions.store', $this->memberTask), [
+                'file' => UploadedFile::fake()->create('virus.exe', 10, 'application/octet-stream'),
+            ])
+            ->assertSessionHasErrors('file');
+
+        $this->actingAs($this->member)
+            ->post(route('submissions.store', $this->memberTask), ['note' => 'nothing attached'])
+            ->assertSessionHasErrors('file');
+
+        $this->actingAs($this->member)
+            ->post(route('submissions.store', $this->memberTask), ['link' => 'javascript:alert(1)'])
+            ->assertSessionHasErrors('link');
+
+        $this->actingAs($this->member)
+            ->post(route('submissions.store', $this->memberTask), [
+                'file' => UploadedFile::fake()->create('big.pdf', 10241, 'application/pdf'),
+            ])
+            ->assertSessionHasErrors('file');
+
+        $this->assertDatabaseCount('task_submissions', 0);
+    }
+
+    public function test_proof_upload_shows_clear_message_when_php_rejects_the_file(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'proof');
+        $broken = new UploadedFile($path, 'work.pdf', 'application/pdf', UPLOAD_ERR_NO_TMP_DIR, true);
+
+        $this->actingAs($this->member)
+            ->post(route('submissions.store', $this->memberTask), ['file' => $broken])
+            ->assertSessionHasErrors([
+                'file' => 'The file could not be uploaded. It may be larger than 10 MB, or the server could not save it. Try a smaller file or paste a link instead.',
+            ]);
+
+        $this->assertDatabaseCount('task_submissions', 0);
+        @unlink($path);
+    }
+
+    public function test_leader_can_upload_proof_for_their_own_task(): void
+    {
+        $this->submitProof($this->leader, $this->leaderTask);
+
+        $this->assertDatabaseHas('task_submissions', ['task_id' => $this->leaderTask->id, 'user_id' => $this->leader->id]);
+    }
+
+    public function test_proof_files_are_private_to_the_uploader_leader_and_lecturer(): void
+    {
+        $submission = $this->submitProof($this->member, $this->memberTask);
+        $url = route('submissions.download', $submission);
+
+        $this->actingAs($this->member)->get($url)->assertOk();
+        $this->actingAs($this->leader)->get($url)->assertOk();
+        $this->actingAs($this->lecturer)->get($url)->assertOk();
+        $this->actingAs($this->outsider)->get($url)->assertForbidden();
+    }
+
+    // ----- leader review -----
+
+    public function test_only_the_workgroup_leader_reviews_proof(): void
+    {
+        $submission = $this->submitProof($this->member, $this->memberTask);
+
+        $this->actingAs($this->member)
+            ->post(route('submissions.review', $submission), ['decision' => 'approve'])
+            ->assertForbidden();
+
+        $otherLeader = User::factory()->create(['role' => 'team_leader']);
+        $this->actingAs($otherLeader)
+            ->post(route('submissions.review', $submission), ['decision' => 'approve'])
+            ->assertForbidden();
+
+        $this->actingAs($this->lecturer)
+            ->post(route('submissions.review', $submission), ['decision' => 'approve'])
+            ->assertForbidden();
+
+        $this->assertSame('submitted', $submission->fresh()->status);
+    }
+
+    public function test_leader_approves_or_requests_a_redo(): void
+    {
+        $submission = $this->submitProof($this->member, $this->memberTask);
+
+        $this->actingAs($this->leader)
+            ->post(route('submissions.review', $submission), ['decision' => 'reject', 'review_note' => 'Add references'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('rejected', $submission->fresh()->status);
+        $this->assertSame('Add references', $submission->fresh()->review_note);
+        $this->assertSame('in_progress', $this->memberTask->fresh()->status);
+
+        $second = $this->submitProof($this->member, $this->memberTask);
+        $this->approve($this->leader, $second);
+
+        $this->assertSame('approved', $second->fresh()->status);
+        $this->assertSame('completed', $this->memberTask->fresh()->status);
+        $this->assertSame(100, $this->memberTask->fresh()->completion_percentage);
+
+        // Reviewed once: a second review is refused.
+        $this->actingAs($this->leader)
+            ->post(route('submissions.review', $second), ['decision' => 'reject'])
+            ->assertSessionHasErrors('decision');
+
+        // After approval the member cannot upload more proof.
+        $this->actingAs($this->member)
+            ->post(route('submissions.store', $this->memberTask), ['link' => 'https://example.com/again'])
+            ->assertForbidden();
+    }
+
+    // ----- contribution -----
+
+    public function test_contribution_counts_only_approved_work_for_tasks_that_need_proof(): void
+    {
+        $this->memberTask->update(['completion_percentage' => 100, 'status' => 'completed']);
+        $this->leaderTask->update(['completion_percentage' => 100, 'status' => 'completed']);
+
+        $submission = $this->submitProof($this->member, $this->memberTask);
+        $this->memberTask->update(['completion_percentage' => 100]);
+
+        $rows = app(ContributionService::class)
+            ->memberRowsFor($this->workgroup, $this->workgroup->members()->get())
+            ->keyBy('id');
+
+        // Nobody is approved yet, so nobody has completion points (only activity counts).
+        $this->assertSame(0.0, (float) $rows[$this->leader->id]['task_completion']);
+        $this->assertSame(0.0, (float) $rows[$this->member->id]['task_completion']);
+
+        $this->approve($this->leader, $submission);
+
+        $rows = app(ContributionService::class)
+            ->memberRowsFor($this->workgroup, $this->workgroup->members()->get())
+            ->keyBy('id');
+
+        $this->assertSame(100.0, (float) $rows[$this->member->id]['task_completion']);
+        $this->assertSame(0.0, (float) $rows[$this->leader->id]['task_completion']);
+        $this->assertGreaterThan($rows[$this->leader->id]['contribution'], $rows[$this->member->id]['contribution']);
+    }
+
+    public function test_contribution_page_shows_real_member_names(): void
+    {
+        $this->actingAs($this->member)
+            ->get(route('contribution.index'))
+            ->assertOk()
+            ->assertSee('Leader Lee')
+            ->assertSee('Member Mina')
+            ->assertSee('Group Members Participation');
+    }
+
+    // ----- board -----
+
+    public function test_member_moves_own_task_but_cannot_mark_it_done_without_approval(): void
+    {
+        $this->actingAs($this->member)
+            ->patchJson(route('tasks.status', $this->memberTask), ['status' => 'in_progress'])
+            ->assertOk();
+
+        $this->actingAs($this->member)
+            ->patchJson(route('tasks.status', $this->memberTask), ['status' => 'completed'])
+            ->assertStatus(422);
+
+        $this->actingAs($this->outsider)
+            ->patchJson(route('tasks.status', $this->memberTask), ['status' => 'in_progress'])
+            ->assertForbidden();
+
+        $this->assertSame('in_progress', $this->memberTask->fresh()->status);
+    }
+
+    // ----- final submission -----
+
+    public function test_final_file_is_blocked_until_every_part_is_approved(): void
+    {
+        $this->actingAs($this->leader)
+            ->post(route('final.store', $this->workgroup), [
+                'file' => UploadedFile::fake()->create('final.pdf', 200, 'application/pdf'),
+            ])
+            ->assertSessionHasErrors('file');
+
+        $this->assertDatabaseCount('reports', 0);
+        $this->assertNull($this->workgroup->fresh()->finalized_at);
+    }
+
+    public function test_leader_submits_the_final_file_and_the_workgroup_is_locked(): void
+    {
+        $this->mock(PlagiarismService::class, function ($mock): void {
+            $mock->shouldReceive('check')->once()->andReturn(new PlagiarismCheck);
+        });
+
+        $this->approve($this->leader, $this->submitProof($this->leader, $this->leaderTask));
+        $this->approve($this->leader, $this->submitProof($this->member, $this->memberTask));
+
+        // A member cannot submit the final file.
+        $this->actingAs($this->member)
+            ->post(route('final.store', $this->workgroup), [
+                'file' => UploadedFile::fake()->create('final.pdf', 200, 'application/pdf'),
+            ])
+            ->assertForbidden();
+
+        // It must be a PDF.
+        $this->actingAs($this->leader)
+            ->post(route('final.store', $this->workgroup), [
+                'file' => UploadedFile::fake()->create('final.docx', 200, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+            ])
+            ->assertSessionHasErrors('file');
+
+        $this->actingAs($this->leader)
+            ->post(route('final.store', $this->workgroup), [
+                'title' => 'Alpha final report',
+                'file' => UploadedFile::fake()->create('final.pdf', 200, 'application/pdf'),
+            ])
+            ->assertRedirect(route('workgroups.tasks.index', $this->workgroup));
+
+        $workgroup = $this->workgroup->fresh();
+        $report = Report::query()->where('workgroup_id', $workgroup->id)->firstOrFail();
+
+        $this->assertNotNull($workgroup->finalized_at);
+        $this->assertSame($report->id, $workgroup->final_report_id);
+        $this->assertSame('Alpha final report', $report->title);
+        Storage::disk('local')->assertExists($report->file_path);
+
+        // Tasks are read-only now.
+        $this->actingAs($this->member)
+            ->put(route('tasks.update', $this->memberTask), [
+                'title' => 'Changed', 'status' => 'pending', 'completion_percentage' => 0,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($this->leader)
+            ->post(route('workgroups.tasks.store', $this->workgroup), [
+                'title' => 'Late task', 'status' => 'pending', 'assigned_to' => $this->member->id,
+            ])
+            ->assertSessionHasErrors('title');
+
+        // It cannot be submitted twice, but the group and the lecturer can download it.
+        $this->actingAs($this->leader)
+            ->post(route('final.store', $this->workgroup), [
+                'file' => UploadedFile::fake()->create('again.pdf', 200, 'application/pdf'),
+            ])
+            ->assertSessionHasErrors('file');
+
+        $this->actingAs($this->member)->get(route('final.download', $this->workgroup))->assertOk();
+        $this->actingAs($this->lecturer)->get(route('final.download', $this->workgroup))->assertOk();
+        $this->actingAs($this->outsider)->get(route('final.download', $this->workgroup))->assertForbidden();
+    }
+
+    public function test_lecturer_sees_final_submissions_in_the_plagiarism_checker(): void
+    {
+        $this->mock(\App\Services\FirestoreWorkgroupCatalog::class, function ($mock): void {
+            $mock->shouldReceive('existingInFirestore')->andReturnUsing(fn ($workgroups) => $workgroups);
+        });
+
+        $report = Report::create([
+            'workgroup_id' => $this->workgroup->id,
+            'generated_by' => $this->leader->id,
+            'title' => 'Alpha final report',
+            'file_path' => 'reports/alpha.pdf',
+        ]);
+        $this->workgroup->update(['final_report_id' => $report->id, 'finalized_at' => now()]);
+
+        $this->actingAs($this->lecturer)
+            ->get(route('lecturer.plagiarism.checker'))
+            ->assertOk()
+            ->assertSee('Final submissions')
+            ->assertSee('Alpha final report')
+            ->assertSee('Check similarity');
+    }
+
+    // ----- dashboard, history -----
+
+    public function test_a_student_who_leads_a_workgroup_sees_the_leader_dashboard_and_nav_link(): void
+    {
+        $this->actingAs($this->leader)
+            ->get(route('student-dashboard'))
+            ->assertOk()
+            ->assertSee('Group Performance')
+            ->assertSee('Manage Group');
+
+        $this->actingAs($this->member)
+            ->get(route('student-dashboard'))
+            ->assertOk()
+            ->assertSee('My Tasks')
+            ->assertDontSee('Manage Group');
+    }
+
+    public function test_history_page_lists_task_events(): void
+    {
+        $this->actingAs($this->leader)
+            ->post(route('workgroups.tasks.store', $this->workgroup), [
+                'title' => 'Notify me',
+                'status' => 'pending',
+                'assigned_to' => $this->member->id,
+            ]);
+
+        $this->actingAs($this->member)
+            ->get(route('history'))
+            ->assertOk()
+            ->assertSee('New task: Notify me');
+    }
+}

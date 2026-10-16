@@ -1,0 +1,288 @@
+[1mdiff --git a/app/Models/PlagiarismCheck.php b/app/Models/PlagiarismCheck.php[m
+[1mindex ca80386..dc59287 100644[m
+[1m--- a/app/Models/PlagiarismCheck.php[m
+[1m+++ b/app/Models/PlagiarismCheck.php[m
+[36m@@ -3,8 +3,19 @@[m
+ namespace App\Models;[m
+ [m
+ use Illuminate\Database\Eloquent\Model;[m
+[32m+[m[32muse Illuminate\Database\Eloquent\Relations\BelongsTo;[m
+ [m
+ class PlagiarismCheck extends Model[m
+ {[m
+[31m-    //[m
+[32m+[m[32m    protected $fillable = ['report_id', 'similarity_score', 'status', 'details'];[m
+[32m+[m
+[32m+[m[32m    protected function casts(): array[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return ['details' => 'array'];[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public function report(): BelongsTo[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->belongsTo(Report::class);[m
+[32m+[m[32m    }[m
+ }[m
+[1mdiff --git a/app/Models/ProgressTrend.php b/app/Models/ProgressTrend.php[m
+[1mindex 4e4cd4c..7ba4f44 100644[m
+[1m--- a/app/Models/ProgressTrend.php[m
+[1m+++ b/app/Models/ProgressTrend.php[m
+[36m@@ -3,8 +3,19 @@[m
+ namespace App\Models;[m
+ [m
+ use Illuminate\Database\Eloquent\Model;[m
+[32m+[m[32muse Illuminate\Database\Eloquent\Relations\BelongsTo;[m
+ [m
+ class ProgressTrend extends Model[m
+ {[m
+[31m-    //[m
+[32m+[m[32m    protected $fillable = ['workgroup_id', 'completion_percentage', 'recorded_at'];[m
+[32m+[m
+[32m+[m[32m    protected function casts(): array[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return ['recorded_at' => 'date'];[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public function workgroup(): BelongsTo[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->belongsTo(Workgroup::class);[m
+[32m+[m[32m    }[m
+ }[m
+[1mdiff --git a/app/Models/Report.php b/app/Models/Report.php[m
+[1mindex 0a7d05e..76d0461 100644[m
+[1m--- a/app/Models/Report.php[m
+[1m+++ b/app/Models/Report.php[m
+[36m@@ -3,8 +3,25 @@[m
+ namespace App\Models;[m
+ [m
+ use Illuminate\Database\Eloquent\Model;[m
+[32m+[m[32muse Illuminate\Database\Eloquent\Relations\BelongsTo;[m
+[32m+[m[32muse Illuminate\Database\Eloquent\Relations\HasOne;[m
+ [m
+ class Report extends Model[m
+ {[m
+[31m-    //[m
+[32m+[m[32m    protected $fillable = ['workgroup_id', 'generated_by', 'title', 'file_path'];[m
+[32m+[m
+[32m+[m[32m    public function workgroup(): BelongsTo[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->belongsTo(Workgroup::class);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public function generator(): BelongsTo[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->belongsTo(User::class, 'generated_by');[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public function plagiarismCheck(): HasOne[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->hasOne(PlagiarismCheck::class);[m
+[32m+[m[32m    }[m
+ }[m
+[1mdiff --git a/app/Models/Subject.php b/app/Models/Subject.php[m
+[1mindex 44c8f7f..d701886 100644[m
+[1m--- a/app/Models/Subject.php[m
+[1m+++ b/app/Models/Subject.php[m
+[36m@@ -3,8 +3,14 @@[m
+ namespace App\Models;[m
+ [m
+ use Illuminate\Database\Eloquent\Model;[m
+[32m+[m[32muse Illuminate\Database\Eloquent\Relations\HasMany;[m
+ [m
+ class Subject extends Model[m
+ {[m
+[31m-    //[m
+[32m+[m[32m    protected $fillable = ['code', 'name', 'description'];[m
+[32m+[m
+[32m+[m[32m    public function workgroups(): HasMany[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->hasMany(Workgroup::class);[m
+[32m+[m[32m    }[m
+ }[m
+[1mdiff --git a/app/Models/Task.php b/app/Models/Task.php[m
+[1mindex a79ef4a..a554a01 100644[m
+[1m--- a/app/Models/Task.php[m
+[1m+++ b/app/Models/Task.php[m
+[36m@@ -3,8 +3,26 @@[m
+ namespace App\Models;[m
+ [m
+ use Illuminate\Database\Eloquent\Model;[m
+[32m+[m[32muse Illuminate\Database\Eloquent\Relations\BelongsTo;[m
+ [m
+ class Task extends Model[m
+ {[m
+[31m-    //[m
+[31m-}[m
+[32m+[m[32m    protected $fillable = [[m
+[32m+[m[32m        'workgroup_id',[m
+[32m+[m[32m        'assigned_to',[m
+[32m+[m[32m        'title',[m
+[32m+[m[32m        'description',[m
+[32m+[m[32m        'status',[m
+[32m+[m[32m        'due_date',[m
+[32m+[m[32m    ];[m
+[32m+[m
+[32m+[m[32m    public function workgroup(): BelongsTo[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->belongsTo(Workgroup::class);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public function assignee(): BelongsTo[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->belongsTo(User::class, 'assigned_to');[m
+[32m+[m[32m    }[m
+[32m+[m[32m}[m
+\ No newline at end of file[m
+[1mdiff --git a/app/Models/User.php b/app/Models/User.php[m
+[1mindex f6ba1d2..b043bce 100644[m
+[1m--- a/app/Models/User.php[m
+[1m+++ b/app/Models/User.php[m
+[36m@@ -7,16 +7,43 @@[m
+ use Illuminate\Database\Eloquent\Attributes\Fillable;[m
+ use Illuminate\Database\Eloquent\Attributes\Hidden;[m
+ use Illuminate\Database\Eloquent\Factories\HasFactory;[m
+[32m+[m[32muse Illuminate\Database\Eloquent\Relations\BelongsToMany;[m
+[32m+[m[32muse Illuminate\Database\Eloquent\Relations\HasMany;[m
+ use Illuminate\Foundation\Auth\User as Authenticatable;[m
+ use Illuminate\Notifications\Notifiable;[m
+ [m
+[31m-#[Fillable(['name', 'email', 'password'])][m
+[32m+[m[32m#[Fillable(['name', 'email', 'password', 'institution', 'course', 'role'])][m
+ #[Hidden(['password', 'remember_token'])][m
+ class User extends Authenticatable[m
+ {[m
+     /** @use HasFactory<UserFactory> */[m
+     use HasFactory, Notifiable;[m
+ [m
+[32m+[m[32m    public function ledWorkgroups(): HasMany[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->hasMany(Workgroup::class, 'team_leader_id');[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public function lecturedWorkgroups(): HasMany[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->hasMany(Workgroup::class, 'lecturer_id');[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public function workgroups(): BelongsToMany[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->belongsToMany(Workgroup::class, 'workgroup_user');[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public function assignedTasks(): HasMany[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->hasMany(Task::class, 'assigned_to');[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public function generatedReports(): HasMany[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->hasMany(Report::class, 'generated_by');[m
+[32m+[m[32m    }[m
+[32m+[m
+     /**[m
+      * Get the attributes that should be cast.[m
+      *[m
+[1mdiff --git a/app/Models/Workgroup.php b/app/Models/Workgroup.php[m
+[1mindex 4a7fa8c..c67173b 100644[m
+[1m--- a/app/Models/Workgroup.php[m
+[1m+++ b/app/Models/Workgroup.php[m
+[36m@@ -3,8 +3,51 @@[m
+ namespace App\Models;[m
+ [m
+ use Illuminate\Database\Eloquent\Model;[m
+[32m+[m[32muse Illuminate\Database\Eloquent\Relations\BelongsTo;[m
+[32m+[m[32muse Illuminate\Database\Eloquent\Relations\BelongsToMany;[m
+[32m+[m[32muse Illuminate\Database\Eloquent\Relations\HasMany;[m
+ [m
+ class Workgroup extends Model[m
+ {[m
+[31m-    //[m
+[32m+[m[32m    protected $fillable = [[m
+[32m+[m[32m        'subject_id',[m
+[32m+[m[32m        'lecturer_id',[m
+[32m+[m[32m        'team_leader_id',[m
+[32m+[m[32m        'name',[m
+[32m+[m[32m    ];[m
+[32m+[m
+[32m+[m[32m    public function subject(): BelongsTo[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->belongsTo(Subject::class);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public function lecturer(): BelongsTo[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->belongsTo(User::class, 'lecturer_id');[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public function teamLeader(): BelongsTo[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->belongsTo(User::class, 'team_leader_id');[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public function members(): BelongsToMany[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->belongsToMany(User::class, 'workgroup_user');[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public function tasks(): HasMany[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->hasMany(Task::class);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public function reports(): HasMany[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->hasMany(Report::class);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public function progressTrends(): HasMany[m
+[32m+[m[32m    {[m
+[32m+[m[32m        return $this->hasMany(ProgressTrend::class);[m
+[32m+[m[32m    }[m
+ }[m
+[1mdiff --git a/database/factories/UserFactory.php b/database/factories/UserFactory.php[m
+[1mindex c4ceb07..f960b1a 100644[m
+[1m--- a/database/factories/UserFactory.php[m
+[1m+++ b/database/factories/UserFactory.php[m
+[36m@@ -30,6 +30,7 @@[m [mpublic function definition(): array[m
+             'email_verified_at' => now(),[m
+             'password' => static::$password ??= Hash::make('password'),[m
+             'remember_token' => Str::random(10),[m
+[32m+[m[32m            'role' => 'team_member',[m
+         ];[m
+     }[m
+ [m
+[1mdiff --git a/routes/web.php b/routes/web.php[m
+[1mindex 34759f6..cb201ff 100644[m
+[1m--- a/routes/web.php[m
+[1m+++ b/routes/web.php[m
+[36m@@ -1,15 +1,22 @@[m
+ <?php[m
+ [m
+[32m+[m[32muse App\Http\Controllers\AuthController;[m
+ use Illuminate\Support\Facades\Route;[m
+ [m
+[31m-Route::get('/login', function () {[m
+[31m-    return view('auth.login');[m
+[31m-})->name('login');[m
+[32m+[m[32mRoute::view('/', 'welcome')->name('home');[m
+ [m
+[31m-Route::get('/register', function () {[m
+[31m-    return view('auth.register');[m
+[31m-})->name('register');[m
+[32m+[m[32mRoute::get('/login', [AuthController::class, 'showLogin'])->name('login');[m
+[32m+[m[32mRoute::post('/login', [AuthController::class, 'login']);[m
+[32m+[m
+[32m+[m[32mRoute::get('/register', [AuthController::class, 'showRegister'])->name('register');[m
+[32m+[m[32mRoute::post('/register', [AuthController::class, 'register']);[m
+[32m+[m
+[32m+[m[32mRoute::post('/logout', [AuthController::class, 'logout'])->name('logout');[m
+ [m
+ Route::get('/forgot-password', function () {[m
+     return 'Forgot password page coming soon!';[m
+[31m-})->name('password.request');[m
+\ No newline at end of file[m
+[32m+[m[32m})->name('password.request');[m
+[32m+[m
+[32m+[m[32mRoute::get('/student-dashboard', function () {[m
+[32m+[m[32m    return view('dashboard.student');[m
+[32m+[m[32m})->name('student-dashboard')->middleware('auth');[m

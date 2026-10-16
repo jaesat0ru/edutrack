@@ -1,0 +1,211 @@
+.team-dashboard {
+    max-width: 1280px;
+    margin: 0 auto;
+}
+
+.team-dashboard__header {
+    margin-bottom: 28px;
+}
+
+.team-dashboard__eyebrow,
+.team-group__subject {
+    color: #684bd8;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.team-dashboard__title {
+    margin-top: 6px;
+    font-size: clamp(28px, 4vw, 40px);
+}
+
+.team-dashboard__intro {
+    margin-top: 8px;
+    color: #676767;
+    font-size: 15px;
+}
+
+.team-group {
+    margin-bottom: 24px;
+    padding: 24px;
+    border: 1px solid #dedbea;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgba(42, 29, 95, 0.06);
+}
+
+.team-group__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.team-group__header h2 {
+    margin-top: 4px;
+    font-size: 22px;
+}
+
+.team-group__status {
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: #f0edfc;
+    color: #5938d9;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.team-group__metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.team-metric {
+    min-height: 148px;
+    padding: 18px;
+    border: 1px solid #eceaf2;
+    border-radius: 12px;
+    background: #fbfaff;
+}
+
+.team-metric h3,
+.team-members h3 {
+    color: #55515f;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.team-metric__value {
+    margin-top: 14px;
+    color: #28213d;
+    font-size: 32px;
+    font-weight: 700;
+}
+
+.team-metric__value span {
+    margin-left: 2px;
+    font-size: 19px;
+}
+
+.team-metric__value--text {
+    font-size: 24px;
+}
+
+.team-metric__hint {
+    margin-top: 6px;
+    color: #706c79;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.team-progress {
+    display: block;
+    height: 8px;
+    margin-top: 12px;
+    overflow: hidden;
+    width: 100%;
+    border-radius: 999px;
+    background: #e8e5f1;
+    appearance: none;
+}
+
+.team-progress::-webkit-progress-bar {
+    border-radius: inherit;
+    background: #e8e5f1;
+}
+
+.team-progress::-webkit-progress-value {
+    border-radius: inherit;
+    background: #684bd8;
+}
+
+.team-progress::-moz-progress-bar {
+    border-radius: inherit;
+    background: #684bd8;
+}
+
+.team-risk--high {
+    color: #b42318;
+}
+
+.team-risk--medium {
+    color: #b54708;
+}
+
+.team-risk--low {
+    color: #157347;
+}
+
+.team-risk--none {
+    color: #706c79;
+}
+
+.team-members {
+    margin-top: 22px;
+}
+
+.team-members h3 {
+    margin-bottom: 8px;
+}
+
+.team-member {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid #efedf4;
+    color: #393641;
+    font-size: 14px;
+}
+
+.team-member:last-child {
+    border-bottom: 0;
+}
+
+.team-group__alert {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-left: 4px solid #b42318;
+    border-radius: 4px;
+    background: #fff4f2;
+    color: #912018;
+    font-size: 14px;
+}
+
+.team-dashboard__empty {
+    padding: 36px 20px;
+    border: 1px dashed #c9c4d8;
+    border-radius: 14px;
+    background: #fff;
+    color: #706c79;
+    font-size: 16px;
+    text-align: center;
+}
+
+.team-dashboard__empty--compact {
+    padding: 12px 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+}
+
+@media (max-width: 900px) {
+    .team-group__metrics {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .team-group {
+        padding: 18px;
+    }
+
+    .team-group__header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}

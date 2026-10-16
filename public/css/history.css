@@ -1,0 +1,39 @@
+.history-entry {
+    display: flex;
+    gap: 24px;
+    padding: 16px 0;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.history-entry:last-child {
+    border-bottom: none;
+}
+
+.history-entry__time {
+    flex: 0 0 110px;
+    color: #737373;
+    font-size: 14px;
+}
+
+.history-entry__date {
+    display: block;
+}
+
+.history-entry__clock {
+    display: block;
+}
+
+.history-entry__details {
+    flex: 1;
+}
+
+.history-entry__title {
+    font-weight: 700;
+    font-size: 16px;
+    margin-bottom: 2px;
+}
+
+.history-entry__desc {
+    color: #737373;
+    font-size: 14px;
+}

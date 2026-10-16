@@ -1,0 +1,5 @@
+.workspace > .sidebar {
+    box-sizing: border-box;
+    width: 260px;
+    flex-shrink: 0;
+}
