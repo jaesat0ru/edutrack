@@ -151,6 +151,35 @@ class LecturerClassBrowserTest extends TestCase
         $this->actingAs($this->student)->get(route('lecturer.workgroups.monitor', $this->alpha))->assertForbidden();
     }
 
+    public function test_lecturer_opens_group_tasks_in_the_lecturer_layout_with_a_back_button(): void
+    {
+        \App\Models\Task::create([
+            'workgroup_id' => $this->alpha->id,
+            'assigned_to' => $this->student->id,
+            'title' => 'Write the testing chapter',
+            'status' => 'in_progress',
+        ]);
+
+        $this->actingAs($this->lecturer)->get(route('workgroups.tasks.index', $this->alpha))
+            ->assertOk()
+            ->assertSee('Write the testing chapter')
+            ->assertSee('Plagiarism Check')
+            ->assertSee(route('lecturer.workgroups.monitor', $this->alpha), false)
+            ->assertSee('Back to monitoring')
+            // No student-only links that would give the lecturer "Access denied".
+            ->assertDontSee('CGPA Planner')
+            ->assertDontSee('My Tasks')
+            // The lecturer can look at the board but not drag cards.
+            ->assertSee('draggable="false"', false)
+            ->assertDontSee('draggable="true"', false);
+
+        // Students still get the student layout.
+        $this->actingAs($this->student)->get(route('workgroups.tasks.index', $this->alpha))
+            ->assertOk()
+            ->assertSee('My Tasks')
+            ->assertDontSee('Back to monitoring');
+    }
+
     public function test_lecturer_can_set_the_class_when_creating_a_workgroup(): void
     {
         $this->mock(FirestoreWorkgroupStore::class, fn ($mock) => $mock->shouldReceive('create'));

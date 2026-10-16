@@ -31,7 +31,8 @@
                             default => null,
                         };
                         $late = $task->due_date !== null && $task->due_date->isPast() && $task->status !== 'completed';
-                        $movable = $boardUser?->can('update', $task) ?? false;
+                        // Only students move cards; the status route is student-only.
+                        $movable = $boardUser?->role !== 'lecturer' && ($boardUser?->can('update', $task) ?? false);
                         $cardTag = $boardUser?->role === 'lecturer' ? 'div' : 'a';
                     @endphp
                     <{{ $cardTag }} @if ($cardTag === 'a') href="{{ route('tasks.show', $task) }}" @endif

@@ -1,9 +1,13 @@
-@extends('layouts.app')
+{{-- Lecturers get their own layout and sidebar; students keep the student one. --}}
+@extends(auth()->user()->role === 'lecturer' ? 'layouts.lecturer-settings' : 'layouts.app')
 
 @section('title', $workgroup->name . ' - EduTrack')
 
 @section('page-css')
     <link rel="stylesheet" href="{{ asset('css/edutrack-ui.css') }}">
+    @if (auth()->user()->role === 'lecturer')
+        <link rel="stylesheet" href="{{ asset('css/lecturer-classes.css') }}">
+    @endif
 @endsection
 
 @section('content')
@@ -32,7 +36,9 @@
                     <a class="eu-btn eu-btn--ghost eu-btn--small" href="{{ route('workgroups.tasks.index', $other) }}">{{ $other->name }}</a>
                 @endforeach
             @endif
-            @if (auth()->user()->role !== 'lecturer')
+            @if (auth()->user()->role === 'lecturer')
+                <a class="eu-btn eu-btn--ghost" href="{{ route('lecturer.workgroups.monitor', $workgroup) }}">Back to monitoring</a>
+            @else
                 <a class="eu-btn eu-btn--ghost" href="{{ route('contribution.index') }}">Contribution</a>
             @endif
             @if ($canLead && ! $finalized)

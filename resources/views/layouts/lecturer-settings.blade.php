@@ -36,7 +36,7 @@
     <div class="workspace">
         <aside class="sidebar sidebar--settings">
             <nav class="side-nav" aria-label="Lecturer navigation">
-                @php $onDashboard = request()->routeIs('lecturer.dashboard', 'lecturer.subjects.show', 'lecturer.classes.show', 'lecturer.workgroups.monitor'); @endphp
+                @php $onDashboard = request()->routeIs('lecturer.dashboard', 'lecturer.subjects.show', 'lecturer.classes.show', 'lecturer.workgroups.monitor', 'workgroups.tasks.index'); @endphp
                 <a class="side-nav__link {{ $onDashboard ? 'side-nav__link--active' : '' }}" href="{{ route('lecturer.dashboard') }}" @if ($onDashboard) aria-current="page" @endif>
                     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                         <rect x="4" y="3" width="16" height="18" rx="2" stroke="#fff" stroke-width="1.6"/>

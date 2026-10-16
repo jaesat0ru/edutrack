@@ -88,6 +88,16 @@ a.group-item:focus-visible { border-color: #5938d9; outline: none; }
 }
 .lc-button--ghost { background: #fff; color: #5938d9; }
 
+/* The group tasks page is shared with students; these two come from app.css,
+   which cannot be loaded here because its .topbar/.sidebar clash with the lecturer layout. */
+.card {
+    background: #fff;
+    border: 3px solid #d2d2d2;
+    border-radius: 20px;
+    padding: 24px 32px;
+}
+.page-title { font-weight: 700; font-size: 40px; margin: 0 0 8px; }
+
 @media (max-width: 900px) {
     .dashboard-top-row { grid-template-columns: 1fr; }
     .stat-cards { grid-template-columns: 1fr; }
