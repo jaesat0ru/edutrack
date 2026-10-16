@@ -11,11 +11,4 @@
             if (event.target === overlay) overlay.hidden = true;
         });
     });
-    // Choosing someone as team leader also ticks them as a student.
-    document.querySelectorAll('.lc-modal-choice input[name="team_leader_id"]').forEach(radio => {
-        radio.addEventListener('change', () => {
-            const member = radio.closest('.lc-modal-choice').querySelector('[data-member]');
-            if (member) member.checked = true;
-        });
-    });
 </script>

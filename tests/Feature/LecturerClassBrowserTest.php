@@ -240,7 +240,7 @@ class LecturerClassBrowserTest extends TestCase
         $this->assertDatabaseMissing('workgroups', ['name' => 'Wrong Team']);
     }
 
-    public function test_add_task_on_the_group_page_does_not_change_the_team_leader(): void
+    public function test_lecturer_adds_a_task_and_chooses_the_team_leader_on_the_group_page(): void
     {
         $this->mock(\App\Services\FirestoreTaskStore::class, fn ($mock) => $mock->shouldReceive('create'));
         $second = User::factory()->create(['role' => 'team_member', 'name' => 'Bala Student']);
@@ -250,22 +250,35 @@ class LecturerClassBrowserTest extends TestCase
             ->assertOk()
             ->assertSee('+ Add Task')
             ->assertSee('Assign a task')
-            ->assertSee('Team leader: Aina Student')
-            ->assertSee('Change team leader');
+            ->assertSee('Bala Student')
+            ->assertSee('Team leader');
 
-        // No leader is sent from the Add Task form, so Aina stays the leader.
         $this->actingAs($this->lecturer)
             ->post(route('lecturer.tasks.store'), [
                 'workgroup_id' => $this->alpha->id,
                 'back_to' => 'monitor',
                 'task_name' => 'Write the testing chapter',
                 'member_ids' => [$this->student->id, $second->id],
+                'team_leader_id' => $second->id,
             ])
             ->assertRedirect(route('lecturer.workgroups.monitor', $this->alpha))
             ->assertSessionHas('status', 'Task assigned successfully.');
 
-        $this->assertSame($this->student->id, (int) $this->alpha->fresh()->team_leader_id);
+        $this->assertSame($second->id, (int) $this->alpha->fresh()->team_leader_id);
         $this->assertDatabaseCount('tasks', 2);
+
+        // The leader must be one of the ticked students.
+        $this->actingAs($this->lecturer)
+            ->from(route('lecturer.workgroups.monitor', $this->alpha))
+            ->post(route('lecturer.tasks.store'), [
+                'workgroup_id' => $this->alpha->id,
+                'back_to' => 'monitor',
+                'task_name' => 'Another task',
+                'member_ids' => [$this->student->id],
+                'team_leader_id' => $second->id,
+            ])
+            ->assertRedirect(route('lecturer.workgroups.monitor', $this->alpha))
+            ->assertSessionHasErrors('team_leader_id');
 
         // Another lecturer cannot add tasks to this group.
         $this->actingAs($this->otherLecturer)
@@ -273,102 +286,10 @@ class LecturerClassBrowserTest extends TestCase
                 'workgroup_id' => $this->alpha->id,
                 'task_name' => 'Sneaky task',
                 'member_ids' => [$this->student->id],
+                'team_leader_id' => $this->student->id,
             ])
             ->assertSessionHasErrors('workgroup_id');
         $this->assertDatabaseMissing('tasks', ['title' => 'Sneaky task']);
-    }
-
-    public function test_lecturer_changes_the_team_leader_on_the_group_page(): void
-    {
-        $second = User::factory()->create(['role' => 'team_member', 'name' => 'Bala Student']);
-        $this->alpha->members()->attach($second->id);
-
-        $this->actingAs($this->lecturer)
-            ->put(route('lecturer.workgroups.leader', $this->alpha), ['team_leader_id' => $second->id])
-            ->assertRedirect(route('lecturer.workgroups.monitor', $this->alpha))
-            ->assertSessionHas('status', 'Bala Student is now the team leader.');
-
-        $this->assertSame($second->id, (int) $this->alpha->fresh()->team_leader_id);
-        // The account role does not change; the leader is per group.
-        $this->assertSame('team_member', $second->fresh()->role);
-
-        // Someone outside the group cannot become leader.
-        $outsider = User::factory()->create(['role' => 'team_member']);
-        $this->actingAs($this->lecturer)
-            ->from(route('lecturer.workgroups.monitor', $this->alpha))
-            ->put(route('lecturer.workgroups.leader', $this->alpha), ['team_leader_id' => $outsider->id])
-            ->assertSessionHasErrors(['team_leader_id' => 'The team leader must be a member of this group.']);
-
-        // Only the group's own lecturer can change it.
-        $this->actingAs($this->otherLecturer)
-            ->put(route('lecturer.workgroups.leader', $this->alpha), ['team_leader_id' => $this->student->id])
-            ->assertForbidden();
-        $this->actingAs($this->student)
-            ->put(route('lecturer.workgroups.leader', $this->alpha), ['team_leader_id' => $this->student->id])
-            ->assertForbidden();
-        $this->assertSame($second->id, (int) $this->alpha->fresh()->team_leader_id);
-    }
-
-    public function test_lecturer_chooses_the_team_leader_when_creating_a_workgroup(): void
-    {
-        $this->mock(FirestoreWorkgroupStore::class, fn ($mock) => $mock->shouldReceive('create'));
-        $second = User::factory()->create(['role' => 'team_member', 'name' => 'Bala Student']);
-
-        $this->actingAs($this->lecturer)->get(route('lecturer.classes.show', [$this->subject, 'SWE 5']))
-            ->assertSee('Students and team leader');
-
-        $this->actingAs($this->lecturer)
-            ->post(route('lecturer.workgroups.store'), [
-                'name' => 'Theta Team',
-                'subject_id' => $this->subject->id,
-                'subject_name' => 'Cloud Basics',
-                'course_class_id' => $this->classId('SWE 5'),
-                'back_to_class' => 'SWE 5',
-                'workgroup_member_ids' => [$this->student->id, $second->id],
-                'team_leader_id' => $second->id,
-            ])
-            ->assertRedirect(route('lecturer.classes.show', [$this->subject, 'SWE 5']));
-
-        $this->assertDatabaseHas('workgroups', ['name' => 'Theta Team', 'team_leader_id' => $second->id]);
-
-        // The leader must be one of the ticked students.
-        $this->actingAs($this->lecturer)
-            ->from(route('lecturer.classes.show', [$this->subject, 'SWE 5']))
-            ->post(route('lecturer.workgroups.store'), [
-                'name' => 'Iota Team',
-                'subject_id' => $this->subject->id,
-                'subject_name' => 'Cloud Basics',
-                'course_class_id' => $this->classId('SWE 5'),
-                'workgroup_member_ids' => [$this->student->id],
-                'team_leader_id' => $second->id,
-            ])
-            ->assertSessionHasErrors(['team_leader_id' => 'The team leader must be one of the ticked students.']);
-        $this->assertDatabaseMissing('workgroups', ['name' => 'Iota Team']);
-    }
-
-    public function test_adding_a_task_to_a_submitted_group_is_blocked(): void
-    {
-        $this->alpha->update(['finalized_at' => now()]);
-
-        $this->actingAs($this->lecturer)->get(route('lecturer.workgroups.monitor', $this->alpha))
-            ->assertOk()
-            ->assertSee('new tasks are blocked')
-            ->assertSee('reopen the group in the Plagiarism Checker')
-            ->assertDontSee('data-open-modal="add-task-overlay"', false);
-
-        $this->actingAs($this->lecturer)
-            ->from(route('lecturer.workgroups.monitor', $this->alpha))
-            ->post(route('lecturer.tasks.store'), [
-                'workgroup_id' => $this->alpha->id,
-                'back_to' => 'monitor',
-                'task_name' => 'Late task',
-                'member_ids' => [$this->student->id],
-            ])
-            ->assertSessionHasErrors(['workgroup_id' => 'This group already submitted its final file. Reopen it in the Plagiarism Checker first, then add the task.']);
-
-        // The group stays locked and no task was added.
-        $this->assertNotNull($this->alpha->fresh()->finalized_at);
-        $this->assertDatabaseMissing('tasks', ['title' => 'Late task']);
     }
 
     public function test_admin_creates_a_class_and_the_lecturer_sees_it_even_when_empty(): void

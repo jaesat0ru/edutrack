@@ -119,120 +119,79 @@
         @endif
     </div>
 
-    {{-- Step 4: assign tasks to this group. The team leader is set once, separately. --}}
-    @php $openForm = $errors->any() ? old('form_name') : null; @endphp
+    {{-- Step 4: assign a task to this group and choose its team leader. --}}
     <p class="lc-actions">
-        @if ($workgroup->isFinalized())
-            <span class="lc-alert lc-alert--info">
-                This group already submitted its final file, so new tasks are blocked.
-                To add one, first <a href="{{ route('lecturer.plagiarism.checker') }}#final-submissions">reopen the group in the Plagiarism Checker</a>.
-            </span>
-        @else
-            <button type="button" class="add-task-button lc-open-button" data-open-modal="add-task-overlay">+ Add Task</button>
-        @endif
-        @if ($workgroup->members->isNotEmpty())
-            <button type="button" class="create-workgroup-button lc-open-button" data-open-modal="change-leader-overlay">Change team leader</button>
-        @endif
+        <button type="button" class="add-task-button lc-open-button" data-open-modal="add-task-overlay">+ Add Task</button>
     </p>
 
-    @unless ($workgroup->isFinalized())
-        <div class="modal-overlay" id="add-task-overlay" @unless ($openForm === 'add-task') hidden @endunless>
-            <form method="POST" action="{{ route('lecturer.tasks.store') }}" class="add-task-modal" role="dialog" aria-modal="true" aria-labelledby="add-task-title">
-                <button type="button" class="modal-close" data-close-modal aria-label="Close">
-                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
-                </button>
+    <div class="modal-overlay" id="add-task-overlay" @unless ($errors->any()) hidden @endunless>
+        <form method="POST" action="{{ route('lecturer.tasks.store') }}" class="add-task-modal" id="add-task-form" role="dialog" aria-modal="true" aria-labelledby="add-task-title">
+            <button type="button" class="modal-close" data-close-modal aria-label="Close">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </button>
 
-                @csrf
-                <input type="hidden" name="form_name" value="add-task">
-                <input type="hidden" name="workgroup_id" value="{{ $workgroup->id }}">
-                <input type="hidden" name="back_to" value="monitor">
+            @csrf
+            <input type="hidden" name="workgroup_id" value="{{ $workgroup->id }}">
+            <input type="hidden" name="back_to" value="monitor">
 
-                <h2 id="add-task-title" class="add-task-modal__title">Assign a task</h2>
-                <p class="lc-modal-context">{{ $subject?->code }} · {{ $workgroup->name }} · Team leader: {{ $workgroup->teamLeader?->name ?? 'not chosen yet' }}</p>
+            <h2 id="add-task-title" class="add-task-modal__title">Assign a task</h2>
+            <p class="lc-modal-context">{{ $subject?->code }} · {{ $workgroup->name }}</p>
 
-                @if ($openForm === 'add-task')
-                    <div class="task-assignment-errors" role="alert">
-                        <ul>
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
+            @if ($errors->any())
+                <div class="task-assignment-errors" role="alert">
+                    <ul>
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
-                @if ($workgroup->members->isEmpty())
-                    <p class="lc-modal-context">This group has no students yet. The admin can add them in Manage Workgroups.</p>
-                @else
-                    @php $oldMembers = array_map('strval', old('member_ids', [])); @endphp
+            @if ($workgroup->members->isEmpty())
+                <p class="lc-modal-context">This group has no students yet. The admin can add them in Manage Workgroups.</p>
+            @else
+                @php
+                    $oldMembers = array_map('strval', old('member_ids', []));
+                    $leaderId = (string) old('team_leader_id', $workgroup->team_leader_id);
+                @endphp
 
-                    <label class="add-task-modal__label" for="task-name">Task name</label>
-                    <input type="text" class="add-task-modal__input" id="task-name" name="task_name" maxlength="255" value="{{ old('task_name') }}" required>
+                <label class="add-task-modal__label" for="task-name">Task name</label>
+                <input type="text" class="add-task-modal__input" id="task-name" name="task_name" maxlength="255" value="{{ old('task_name') }}" required>
 
-                    <label class="add-task-modal__label" for="task-due-date">Deadline (optional)</label>
-                    <input type="datetime-local" class="add-task-modal__input" id="task-due-date" name="deadline" value="{{ old('deadline') }}">
+                <label class="add-task-modal__label" for="task-due-date">Deadline (optional)</label>
+                <input type="datetime-local" class="add-task-modal__input" id="task-due-date" name="deadline" value="{{ old('deadline') }}">
 
-                    <h3 class="add-task-modal__title">Assign students</h3>
-                    <p class="lc-modal-context">Each ticked student gets their own copy of this task.</p>
-                    @foreach ($workgroup->members as $member)
-                        <div class="lc-modal-choice">
-                            <label class="lc-modal-choice__name">
-                                <input type="checkbox" name="member_ids[]" value="{{ $member->id }}"
-                                       @checked($oldMembers === [] || in_array((string) $member->id, $oldMembers, true))>
-                                <span>{{ $member->name }}</span>
-                                @if ((int) $member->id === (int) $workgroup->team_leader_id)
-                                    <small class="lc-modal-choice__note">team leader</small>
-                                @endif
-                            </label>
-                        </div>
-                    @endforeach
-
-                    <button type="submit" class="add-task-modal__done">Assign task</button>
-                @endif
-            </form>
-        </div>
-    @endunless
-
-    @if ($workgroup->members->isNotEmpty())
-        <div class="modal-overlay" id="change-leader-overlay" @unless ($openForm === 'change-leader') hidden @endunless>
-            <form method="POST" action="{{ route('lecturer.workgroups.leader', $workgroup) }}" class="add-task-modal" role="dialog" aria-modal="true" aria-labelledby="change-leader-title">
-                <button type="button" class="modal-close" data-close-modal aria-label="Close">
-                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
-                </button>
-
-                @csrf
-                @method('PUT')
-                <input type="hidden" name="form_name" value="change-leader">
-
-                <h2 id="change-leader-title" class="add-task-modal__title">Change team leader</h2>
-                <p class="lc-modal-context">{{ $workgroup->name }}. The leader reviews the members' work and submits the final file.</p>
-
-                @if ($openForm === 'change-leader')
-                    <div class="task-assignment-errors" role="alert">
-                        <ul>
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
+                <h3 class="add-task-modal__title">Assign students</h3>
                 @foreach ($workgroup->members as $member)
-                    <label class="lc-modal-choice">
-                        <input type="radio" name="team_leader_id" value="{{ $member->id }}" @checked((string) old('team_leader_id', $workgroup->team_leader_id) === (string) $member->id) required>
-                        <span>{{ $member->name }}</span>
-                    </label>
+                    <div class="member-role-row lc-modal-choice">
+                        <label class="lc-modal-choice__name">
+                            <input type="checkbox" name="member_ids[]" value="{{ $member->id }}" data-member
+                                   @checked($oldMembers === [] || in_array((string) $member->id, $oldMembers, true))>
+                            <span>{{ $member->name }}</span>
+                        </label>
+                        <label class="task-leader-choice">
+                            <input type="radio" name="team_leader_id" value="{{ $member->id }}" @checked($leaderId === (string) $member->id) required>
+                            Team leader
+                        </label>
+                    </div>
                 @endforeach
 
-                <button type="submit" class="add-task-modal__done">Save leader</button>
-            </form>
-        </div>
-    @endif
+                <button type="submit" class="add-task-modal__done">Assign task</button>
+            @endif
+        </form>
+    </div>
 
     @include('lecturer._modal-script')
+    <script>
+        // Choosing someone as team leader also ticks them as a student of the task.
+        document.querySelectorAll('#add-task-form input[name="team_leader_id"]').forEach(radio => {
+            radio.addEventListener('change', () => {
+                radio.closest('.lc-modal-choice').querySelector('[data-member]').checked = true;
+            });
+        });
+    </script>
 
     <p class="lc-actions">
         <a class="lc-button" href="{{ route('workgroups.tasks.index', $workgroup) }}">Open group tasks</a>

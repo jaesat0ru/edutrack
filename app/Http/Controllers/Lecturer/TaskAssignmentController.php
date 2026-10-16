@@ -14,7 +14,6 @@ use App\Services\HistoryService;
 use App\Services\LecturerClassCatalog;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,10 +60,6 @@ class TaskAssignmentController extends Controller
                 'distinct',
                 Rule::exists('users', 'id')->whereIn('role', ['team_member', 'team_leader']),
             ],
-            // The leader is chosen once per group, from the ticked students.
-            'team_leader_id' => ['nullable', 'integer', Rule::in($request->input('workgroup_member_ids', []))],
-        ], [
-            'team_leader_id.in' => 'The team leader must be one of the ticked students.',
         ]);
 
         $lecturer = $request->user();
@@ -111,7 +106,6 @@ class TaskAssignmentController extends Controller
                 'subject_id' => $subject->id,
                 'course_class_id' => $courseClass?->id,
                 'lecturer_id' => $lecturer->id,
-                'team_leader_id' => $validated['team_leader_id'] ?? null,
             ]);
             $workgroup->members()->sync($students->pluck('id'));
 
@@ -162,8 +156,7 @@ class TaskAssignmentController extends Controller
                 'distinct',
                 Rule::exists('users', 'id')->whereIn('role', ['team_member', 'team_leader']),
             ],
-            // Optional: the group page sets the leader separately ("Change team leader").
-            'team_leader_id' => ['nullable', 'integer'],
+            'team_leader_id' => ['required', 'integer'],
         ]);
 
         $workgroup = Workgroup::query()
@@ -171,16 +164,8 @@ class TaskAssignmentController extends Controller
             ->with(['subject', 'members'])
             ->findOrFail($validated['workgroup_id']);
 
-        // A submitted group is locked. The lecturer reopens it first (Plagiarism Checker).
-        if ($workgroup->isFinalized()) {
-            throw ValidationException::withMessages([
-                'workgroup_id' => 'This group already submitted its final file. Reopen it in the Plagiarism Checker first, then add the task.',
-            ]);
-        }
-
         $memberIds = collect($validated['member_ids'])->map(fn ($id): string => (string) $id);
-        $newLeaderId = isset($validated['team_leader_id']) ? (string) $validated['team_leader_id'] : null;
-        $leaderId = $newLeaderId ?? (string) $workgroup->team_leader_id;
+        $leaderId = (string) $validated['team_leader_id'];
         $workgroupMemberIds = $workgroup->members->pluck('id')->map(fn ($id): string => (string) $id);
 
         if ($memberIds->diff($workgroupMemberIds)->isNotEmpty()) {
@@ -189,7 +174,7 @@ class TaskAssignmentController extends Controller
             ]);
         }
 
-        if ($newLeaderId !== null && ! $memberIds->contains($newLeaderId)) {
+        if (! $memberIds->contains($leaderId)) {
             throw ValidationException::withMessages([
                 'team_leader_id' => 'The team leader must be one of the students assigned to this task.',
             ]);
@@ -215,11 +200,12 @@ class TaskAssignmentController extends Controller
 
         // MySQL is the source of truth: students, leaders and contribution pages read
         // these rows. Firestore below is only a mirror.
-        DB::transaction(function () use ($workgroup, $memberIds, $newLeaderId, $validated, $dueDate): void {
-            // Only change the leader when one was sent. The student's account role stays the same.
-            if ($newLeaderId !== null) {
-                $workgroup->update(['team_leader_id' => (int) $newLeaderId]);
-            }
+        DB::transaction(function () use ($workgroup, $memberIds, $leaderId, $validated, $dueDate): void {
+            // The lecturer decides who leads the workgroup. The student's account role stays the same.
+            $workgroup->update([
+                'team_leader_id' => (int) $leaderId,
+                'finalized_at' => null,
+            ]);
 
             foreach ($memberIds as $memberId) {
                 $task = Task::firstOrCreate(
@@ -282,40 +268,6 @@ class TaskAssignmentController extends Controller
         return redirect()
             ->to($this->afterTaskUrl($request, $workgroup))
             ->with('status', 'Task assigned successfully.');
-    }
-
-    /**
-     * "Change team leader" on the group page. The leader is per workgroup and
-     * must be one of its members; the student's account role stays the same.
-     */
-    public function changeLeader(Request $request, Workgroup $workgroup, HistoryService $history): RedirectResponse
-    {
-        Gate::authorize('update', $workgroup);
-
-        $validated = $request->validate([
-            'team_leader_id' => [
-                'required', 'integer',
-                Rule::in($workgroup->members()->pluck('users.id')->all()),
-            ],
-        ], [
-            'team_leader_id.required' => 'Choose a team leader.',
-            'team_leader_id.in' => 'The team leader must be a member of this group.',
-        ]);
-
-        $workgroup->update(['team_leader_id' => (int) $validated['team_leader_id']]);
-
-        $leader = User::query()->findOrFail($validated['team_leader_id']);
-        $workgroup->load(['lecturer', 'teamLeader', 'members']);
-        $history->recordForWorkgroup(
-            $workgroup,
-            'task',
-            'New team leader',
-            $leader->name.' is now the team leader of '.$workgroup->name.'.'
-        );
-
-        return redirect()
-            ->route('lecturer.workgroups.monitor', $workgroup)
-            ->with('status', $leader->name.' is now the team leader.');
     }
 
     /** Assigned from a group page: go back to that group. */
