@@ -123,10 +123,10 @@ class LecturerTaskAssignmentTest extends TestCase
         $futureSubjectWorkgroup->update(['name' => 'Future Subject Group']);
         $futureSubjectWorkgroup->subject->update(['code' => 'NEW-JMN7TQ0FPHCH']);
         Subject::create(['code' => 'FYP02', 'name' => 'Final Year Project']);
+        // The dashboard reads MySQL only; Firestore must not decide which groups are shown.
         $catalog = Mockery::mock(FirestoreWorkgroupCatalog::class);
         $catalog->shouldReceive('existingInFirestore')
-            ->once()
-            ->andReturn(collect([$workgroup, $futureSubjectWorkgroup]));
+            ->never();
         $this->app->instance(FirestoreWorkgroupCatalog::class, $catalog);
 
         $this->actingAs($lecturer)
@@ -169,7 +169,8 @@ class LecturerTaskAssignmentTest extends TestCase
             ->assertOk()
             ->assertViewHas('workgroups', fn ($groups): bool => $groups->contains(fn ($group): bool => $group->is($workgroup)));
 
-        Log::shouldHaveReceived('warning')->twice();
+        // The pages read MySQL only, so they never even try Firestore.
+        Log::shouldNotHaveReceived('warning');
     }
 
     public function test_workgroup_is_saved_in_sql_when_firestore_credentials_are_unavailable(): void

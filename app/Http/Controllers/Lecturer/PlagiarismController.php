@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\PlagiarismCheck;
 use App\Models\Report;
 use App\Models\Workgroup;
-use App\Services\FirestoreWorkgroupCatalog;
 use App\Services\PlagiarismService;
 use App\Services\TextExtractionService;
 use Illuminate\Contracts\View\View;
@@ -21,16 +20,16 @@ class PlagiarismController extends Controller
         private readonly TextExtractionService $extractor,
     ) {}
 
-    public function checker(Request $request, FirestoreWorkgroupCatalog $firestoreWorkgroups): View
+    public function checker(Request $request): View
     {
         $lecturerId = $request->user()->id;
 
-        $sqlWorkgroups = Workgroup::query()
+        // MySQL is the source of truth; Firestore is only a mirror and must not hide groups.
+        $workgroups = Workgroup::query()
             ->where('lecturer_id', $lecturerId)
             ->with('subject:id,code,name')
             ->orderBy('name')
             ->get(['id', 'subject_id', 'lecturer_id', 'name']);
-        $workgroups = $firestoreWorkgroups->existingInFirestore($sqlWorkgroups);
 
         $checks = PlagiarismCheck::query()
             ->whereHas('report.workgroup', fn ($query) => $query->where('lecturer_id', $lecturerId))

@@ -8,7 +8,6 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\Workgroup;
 use App\Services\FirestoreTaskStore;
-use App\Services\FirestoreWorkgroupCatalog;
 use App\Services\FirestoreWorkgroupStore;
 use App\Services\HistoryService;
 use Illuminate\Support\Facades\Log;
@@ -23,14 +22,14 @@ use Illuminate\View\View;
 
 class TaskAssignmentController extends Controller
 {
-    public function dashboard(Request $request, FirestoreWorkgroupCatalog $firestoreWorkgroups): View
+    public function dashboard(Request $request): View
     {
-        $sqlWorkgroups = Workgroup::query()
+        // MySQL is the source of truth; Firestore is only a mirror and must not hide groups.
+        $workgroups = Workgroup::query()
             ->where('lecturer_id', $request->user()->id)
             ->with(['subject', 'members'])
             ->orderBy('name')
             ->get();
-        $workgroups = $firestoreWorkgroups->existingInFirestore($sqlWorkgroups);
 
         return view('dashboard.lecturer', [
             'workgroups' => $workgroups,

@@ -50,7 +50,7 @@ class PlagiarismAndSubjectTrendTest extends TestCase
             ->assertViewHas('workgroups', fn ($workgroups) => $workgroups->contains('id', $workgroup->id));
     }
 
-    public function test_plagiarism_checker_only_displays_workgroups_in_firestore_catalog(): void
+    public function test_plagiarism_checker_shows_all_mysql_workgroups_even_without_a_firestore_copy(): void
     {
         $lecturer = User::factory()->create(['role' => 'lecturer']);
         $firestoreGroup = $this->createWorkgroup($lecturer);
@@ -59,27 +59,28 @@ class PlagiarismAndSubjectTrendTest extends TestCase
             'lecturer_id' => $lecturer->id,
             'name' => 'SQL-only group',
         ]);
+        $otherLecturersGroup = Workgroup::create([
+            'subject_id' => $firestoreGroup->subject_id,
+            'lecturer_id' => User::factory()->create(['role' => 'lecturer'])->id,
+            'name' => 'Other lecturer group',
+        ]);
 
+        // Even if Firestore only knows one group, MySQL decides what the lecturer sees.
         $catalog = Mockery::mock(FirestoreWorkgroupCatalog::class);
         $catalog->shouldReceive('existingInFirestore')
-            ->once()
-            ->andReturnUsing(function ($workgroups) use ($firestoreGroup, $lecturer) {
-                $this->assertSame($lecturer->id, $workgroups->first()->lecturer_id);
-
-                return $workgroups
-                    ->where('id', $firestoreGroup->id)
-                    ->values();
-            });
+            ->never();
         $this->app->instance(FirestoreWorkgroupCatalog::class, $catalog);
 
         $this->actingAs($lecturer)
             ->get(route('lecturer.plagiarism.checker'))
             ->assertOk()
             ->assertSee('Group One')
-            ->assertDontSee('SQL-only group')
-            ->assertViewHas('workgroups', fn ($workgroups) => $workgroups->count() === 1
+            ->assertSee('SQL-only group')
+            ->assertDontSee('Other lecturer group')
+            ->assertViewHas('workgroups', fn ($workgroups) => $workgroups->count() === 2
                 && $workgroups->contains('id', $firestoreGroup->id)
-                && ! $workgroups->contains('id', $sqlOnlyGroup->id));
+                && $workgroups->contains('id', $sqlOnlyGroup->id)
+                && ! $workgroups->contains('id', $otherLecturersGroup->id));
     }
 
     public function test_checker_gauge_uses_the_latest_real_score_not_an_original_result(): void

@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Lecturer;
 use App\Http\Controllers\Controller;
 use App\Models\Subject;
 use App\Models\Workgroup;
-use App\Services\FirestoreWorkgroupCatalog;
 use App\Services\GroupMonitoringService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -17,10 +16,6 @@ use Illuminate\Support\Facades\Gate;
  */
 class ClassBrowserController extends Controller
 {
-    public function __construct(
-        private readonly FirestoreWorkgroupCatalog $firestoreWorkgroups,
-    ) {}
-
     /** The classes of one subject, shown as tiles. */
     public function subject(Request $request, Subject $subject): View
     {
@@ -70,14 +65,12 @@ class ClassBrowserController extends Controller
      */
     private function groupsIn(Request $request, Subject $subject): Collection
     {
-        $workgroups = Workgroup::query()
+        return Workgroup::query()
             ->where('lecturer_id', $request->user()->id)
             ->where('subject_id', $subject->id)
             ->with(['teamLeader:id,name'])
             ->withCount('members')
             ->orderBy('name')
             ->get();
-
-        return $this->firestoreWorkgroups->existingInFirestore($workgroups);
     }
 }
