@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Lecturer;
 
 use App\Http\Controllers\Controller;
+use App\Models\CourseClass;
 use App\Models\Subject;
 use App\Models\Task;
 use App\Models\User;
@@ -10,6 +11,7 @@ use App\Models\Workgroup;
 use App\Services\FirestoreTaskStore;
 use App\Services\FirestoreWorkgroupStore;
 use App\Services\HistoryService;
+use App\Services\LecturerClassCatalog;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -22,12 +24,12 @@ use Illuminate\View\View;
 
 class TaskAssignmentController extends Controller
 {
-    public function dashboard(Request $request): View
+    public function dashboard(Request $request, LecturerClassCatalog $classCatalog): View
     {
         // MySQL is the source of truth; Firestore is only a mirror and must not hide groups.
         $workgroups = Workgroup::query()
             ->where('lecturer_id', $request->user()->id)
-            ->with(['subject', 'members'])
+            ->with(['subject', 'members', 'courseClass'])
             ->orderBy('name')
             ->get();
 
@@ -38,14 +40,13 @@ class TaskAssignmentController extends Controller
                 ->unique('id')
                 ->sortBy('code')
                 ->values(),
-            // "Subjects and Classes": one card per subject with its classes.
-            'subjectCards' => $workgroups->filter(fn (Workgroup $workgroup): bool => $workgroup->subject !== null)
-                ->groupBy('subject_id')
-                ->map(fn ($groups): array => [
-                    'subject' => $groups->first()->subject,
-                    'classes' => Workgroup::classLabelsOf($groups),
-                ])
-                ->sortBy(fn (array $card): string => $card['subject']->code)
+            // "Subjects and Classes": one card per subject with its classes (empty classes too).
+            'subjectCards' => $classCatalog->subjectCards($request->user()),
+            'courseClasses' => CourseClass::query()
+                ->visibleTo($request->user())
+                ->with('subject:id,code')
+                ->get()
+                ->sortBy(fn (CourseClass $class): string => $class->subject?->code.' '.$class->name, SORT_NATURAL)
                 ->values(),
             'availableSubjects' => Subject::query()->orderBy('code')->get(['id', 'code', 'name']),
             'students' => User::query()
@@ -68,7 +69,11 @@ class TaskAssignmentController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'subject_id' => ['nullable', 'integer', 'exists:subjects,id'],
             'subject_name' => ['required', 'string', 'max:255'],
-            'class_name' => ['nullable', 'string', 'max:50'],
+            'course_class_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('course_classes', 'id'),
+            ],
             'workgroup_member_ids' => ['required', 'array', 'min:1'],
             'workgroup_member_ids.*' => [
                 'required',
@@ -97,6 +102,18 @@ class TaskAssignmentController extends Controller
                 ]);
             }
 
+            // The class must be one this lecturer may use, in the chosen subject.
+            $courseClass = empty($validated['course_class_id']) ? null : CourseClass::query()
+                ->visibleTo($lecturer)
+                ->whereKey($validated['course_class_id'])
+                ->first();
+
+            if (! empty($validated['course_class_id']) && ($courseClass === null || $courseClass->subject_id !== $subject->id)) {
+                throw ValidationException::withMessages([
+                    'course_class_id' => 'Choose a class that belongs to the selected subject.',
+                ]);
+            }
+
             $students = User::query()
                 ->whereIn('id', $validated['workgroup_member_ids'])
                 ->orderBy('name')
@@ -105,7 +122,7 @@ class TaskAssignmentController extends Controller
             $workgroup = Workgroup::create([
                 'name' => trim($validated['name']),
                 'subject_id' => $subject->id,
-                'class_name' => trim((string) ($validated['class_name'] ?? '')) ?: null,
+                'course_class_id' => $courseClass?->id,
                 'lecturer_id' => $lecturer->id,
             ]);
             $workgroup->members()->sync($students->pluck('id'));

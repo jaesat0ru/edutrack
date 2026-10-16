@@ -11,7 +11,7 @@ class Workgroup extends Model
 {
     protected $fillable = [
         'subject_id',
-        'class_name',
+        'course_class_id',
         'lecturer_id',
         'team_leader_id',
         'name',
@@ -31,21 +31,25 @@ class Workgroup extends Model
 
     public function classLabel(): string
     {
-        return $this->class_name ?: self::NO_CLASS;
+        return $this->courseClass?->name ?: self::NO_CLASS;
     }
 
     /**
-     * Unique class labels of these workgroups, "SWE 2" before "SWE 10", "No class" last.
+     * Unique, sorted class labels: "SWE 2" before "SWE 10", "No class" last.
      *
-     * @param  \Illuminate\Support\Collection<int, Workgroup>  $workgroups
+     * @param  \Illuminate\Support\Collection<int, string>  $labels
      * @return \Illuminate\Support\Collection<int, string>
      */
-    public static function classLabelsOf($workgroups)
+    public static function sortClassLabels($labels)
     {
-        return $workgroups->map(fn (Workgroup $workgroup): string => $workgroup->classLabel())
-            ->unique()
+        return $labels->unique()
             ->sort(fn (string $a, string $b): int => [$a === self::NO_CLASS, strnatcasecmp($a, $b)] <=> [$b === self::NO_CLASS, 0])
             ->values();
+    }
+
+    public function courseClass(): BelongsTo
+    {
+        return $this->belongsTo(CourseClass::class);
     }
 
     public function subject(): BelongsTo

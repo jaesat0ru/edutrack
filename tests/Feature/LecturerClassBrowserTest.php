@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CourseClass;
 use App\Models\Subject;
 use App\Models\User;
 use App\Models\Workgroup;
@@ -31,8 +32,6 @@ class LecturerClassBrowserTest extends TestCase
 
     private Workgroup $gamma;
 
-    private Workgroup $noClass;
-
     private Workgroup $otherLecturersGroup;
 
     protected function setUp(): void
@@ -53,7 +52,7 @@ class LecturerClassBrowserTest extends TestCase
         $this->alpha = $this->group('Alpha Team', 'SWE 5', $this->lecturer, $this->subject);
         $this->group('Beta Team', 'SWE 5', $this->lecturer, $this->subject);
         $this->gamma = $this->group('Gamma Team', 'SWE 7', $this->lecturer, $this->subject);
-        $this->noClass = $this->group('Delta Team', null, $this->lecturer, $this->subject);
+        $this->group('Delta Team', null, $this->lecturer, $this->subject);
         $this->otherLecturersGroup = $this->group('Omega Team', 'SWE 5', $this->otherLecturer, $this->subject);
         $this->group('Hidden Team', 'SWE 1', $this->otherLecturer, $this->otherSubject);
 
@@ -63,12 +62,22 @@ class LecturerClassBrowserTest extends TestCase
 
     private function group(string $name, ?string $class, User $lecturer, Subject $subject): Workgroup
     {
+        $courseClass = $class === null ? null : CourseClass::firstOrCreate(
+            ['subject_id' => $subject->id, 'name' => $class],
+            ['lecturer_id' => $lecturer->id],
+        );
+
         return Workgroup::create([
             'name' => $name,
-            'class_name' => $class,
+            'course_class_id' => $courseClass?->id,
             'subject_id' => $subject->id,
             'lecturer_id' => $lecturer->id,
         ]);
+    }
+
+    private function classId(string $name, ?Subject $subject = null): int
+    {
+        return CourseClass::query()->where('subject_id', ($subject ?? $this->subject)->id)->where('name', $name)->value('id');
     }
 
     public function test_dashboard_shows_subjects_with_their_classes(): void
@@ -180,24 +189,134 @@ class LecturerClassBrowserTest extends TestCase
             ->assertDontSee('Back to monitoring');
     }
 
-    public function test_lecturer_can_set_the_class_when_creating_a_workgroup(): void
+    public function test_lecturer_picks_a_class_when_creating_a_workgroup(): void
     {
         $this->mock(FirestoreWorkgroupStore::class, fn ($mock) => $mock->shouldReceive('create'));
+
+        // The dropdown lists the lecturer's classes.
+        $this->actingAs($this->lecturer)->get(route('lecturer.dashboard'))
+            ->assertSee('name="course_class_id"', false)
+            ->assertSee('CBS2332 · SWE 7');
 
         $this->actingAs($this->lecturer)
             ->post(route('lecturer.workgroups.store'), [
                 'name' => 'Epsilon Team',
                 'subject_id' => $this->subject->id,
                 'subject_name' => 'Cloud Basics',
-                'class_name' => ' SWE 9 ',
+                'course_class_id' => $this->classId('SWE 7'),
                 'workgroup_member_ids' => [$this->student->id],
             ])
             ->assertRedirect(route('lecturer.dashboard'))
             ->assertSessionHas('status', 'Workgroup created successfully.');
 
-        $this->assertDatabaseHas('workgroups', ['name' => 'Epsilon Team', 'class_name' => 'SWE 9']);
+        $this->assertDatabaseHas('workgroups', ['name' => 'Epsilon Team', 'course_class_id' => $this->classId('SWE 7')]);
 
+        // A class of another subject (or another lecturer's class) is refused.
+        $this->actingAs($this->lecturer)
+            ->from(route('lecturer.dashboard'))
+            ->post(route('lecturer.workgroups.store'), [
+                'name' => 'Wrong Team',
+                'subject_id' => $this->subject->id,
+                'subject_name' => 'Cloud Basics',
+                'course_class_id' => $this->classId('SWE 1', $this->otherSubject),
+                'workgroup_member_ids' => [$this->student->id],
+            ])
+            ->assertSessionHasErrors(['course_class_id' => 'Choose a class that belongs to the selected subject.']);
+
+        $this->assertDatabaseMissing('workgroups', ['name' => 'Wrong Team']);
+    }
+
+    public function test_admin_creates_a_class_and_the_lecturer_sees_it_even_when_empty(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->get(route('admin.classes'))
+            ->assertOk()
+            ->assertSee('Manage Classes')
+            ->assertSee('SWE 5');
+
+        $this->actingAs($admin)
+            ->post(route('admin.classes.store'), [
+                'subject_id' => $this->subject->id,
+                'name' => ' SWE 9 ',
+                'lecturer_id' => $this->lecturer->id,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('status', 'Class created. The lecturer can see it now.');
+
+        $this->assertDatabaseHas('course_classes', ['subject_id' => $this->subject->id, 'name' => 'SWE 9']);
+
+        // The new class has no groups yet, but the lecturer already sees it.
+        $this->actingAs($this->lecturer)->get(route('lecturer.dashboard'))->assertSee('SWE 9');
         $this->actingAs($this->lecturer)->get(route('lecturer.subjects.show', $this->subject))->assertSee('SWE 9');
+        $this->actingAs($this->lecturer)->get(route('lecturer.classes.show', [$this->subject, 'SWE 9']))
+            ->assertOk()
+            ->assertSee('No groups in this class yet.');
+
+        // Another lecturer does not.
+        $this->actingAs($this->otherLecturer)->get(route('lecturer.subjects.show', $this->subject))->assertDontSee('SWE 9');
+
+        // Same name twice in one subject is refused.
+        $this->actingAs($admin)
+            ->post(route('admin.classes.store'), ['subject_id' => $this->subject->id, 'name' => 'SWE 9'])
+            ->assertSessionHasErrors(['name' => 'This subject already has a class with that name.']);
+    }
+
+    public function test_a_lecturer_assigned_only_to_a_class_can_open_that_subject(): void
+    {
+        $newLecturer = User::factory()->create(['role' => 'lecturer']);
+        CourseClass::create(['subject_id' => $this->otherSubject->id, 'name' => 'SWE 3', 'lecturer_id' => $newLecturer->id]);
+
+        $this->actingAs($newLecturer)->get(route('lecturer.dashboard'))->assertSee('DBS202')->assertSee('SWE 3');
+        $this->actingAs($newLecturer)->get(route('lecturer.subjects.show', $this->otherSubject))->assertOk()->assertSee('SWE 3');
+        $this->actingAs($newLecturer)->get(route('lecturer.subjects.show', $this->subject))->assertForbidden();
+    }
+
+    public function test_admin_can_edit_and_delete_classes_safely(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $swe5 = CourseClass::findOrFail($this->classId('SWE 5'));
+
+        $this->actingAs($admin)
+            ->put(route('admin.classes.update', $swe5), [
+                'subject_id' => $this->subject->id,
+                'name' => 'SWE 5A',
+                'lecturer_id' => $this->lecturer->id,
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', 'Class updated.');
+
+        $this->actingAs($this->lecturer)->get(route('lecturer.classes.show', [$this->subject, 'SWE 5A']))->assertSee('Alpha Team');
+
+        // A class with groups cannot be deleted or moved to another subject.
+        $this->actingAs($admin)->delete(route('admin.classes.destroy', $swe5))
+            ->assertSessionHas('error', "Move or delete the class's workgroups before deleting the class.");
+        $this->actingAs($admin)
+            ->put(route('admin.classes.update', $swe5), ['subject_id' => $this->otherSubject->id, 'name' => 'SWE 5A'])
+            ->assertSessionHasErrors('subject_id');
+        $this->assertDatabaseHas('course_classes', ['id' => $swe5->id, 'subject_id' => $this->subject->id]);
+
+        $empty = CourseClass::create(['subject_id' => $this->subject->id, 'name' => 'SWE 8']);
+        $this->actingAs($admin)->delete(route('admin.classes.destroy', $empty))->assertSessionHas('status', 'Class deleted.');
+        $this->assertDatabaseMissing('course_classes', ['id' => $empty->id]);
+
+        // Only the admin manages classes.
+        $this->actingAs($this->lecturer)->get(route('admin.classes'))->assertForbidden();
+        $this->actingAs($this->student)->post(route('admin.classes.store'), ['subject_id' => $this->subject->id, 'name' => 'X'])->assertForbidden();
+    }
+
+    public function test_class_tiles_follow_the_figma_order(): void
+    {
+        foreach (['SWE 1', 'SWE 2', 'SWE 3', 'SWE 4'] as $name) {
+            CourseClass::firstOrCreate(['subject_id' => $this->otherSubject->id, 'name' => $name], ['lecturer_id' => $this->lecturer->id]);
+        }
+        CourseClass::query()->where('subject_id', $this->otherSubject->id)->update(['lecturer_id' => $this->lecturer->id]);
+
+        // 4 classes in 3 columns -> 2 rows, filled top to bottom.
+        $this->actingAs($this->lecturer)->get(route('lecturer.subjects.show', $this->otherSubject))
+            ->assertOk()
+            ->assertSee('--lc-rows: 2', false)
+            ->assertSeeInOrder(['SWE 1', 'SWE 2', 'SWE 3', 'SWE 4']);
     }
 
     public function test_admin_sets_the_class_and_the_lecturer_pages_tally(): void
@@ -208,12 +327,13 @@ class LecturerClassBrowserTest extends TestCase
         $this->actingAs($admin)->get(route('admin.workgroups'))
             ->assertOk()
             ->assertSee('Aina Student')
-            ->assertSee('<th>Class</th>', false);
+            ->assertSee('<th>Class</th>', false)
+            ->assertSee('CBS2332 · SWE 5');
 
         $this->actingAs($admin)
             ->put(route('admin.workgroups.update', $this->gamma), [
                 'subject_id' => $this->subject->id,
-                'class_name' => 'SWE 5',
+                'course_class_id' => $this->classId('SWE 5'),
                 'name' => 'Gamma Team',
                 'lecturer_id' => $this->lecturer->id,
                 'team_leader_id' => $this->student->id,
@@ -222,10 +342,38 @@ class LecturerClassBrowserTest extends TestCase
             ->assertSessionHasNoErrors()
             ->assertSessionHas('status', 'Workgroup updated.');
 
-        $this->assertSame('SWE 5', $this->gamma->fresh()->class_name);
+        $this->assertSame('SWE 5', $this->gamma->fresh()->classLabel());
 
-        // Gamma moved from SWE 7 to SWE 5, so the lecturer sees it there and SWE 7 is gone.
+        // Gamma moved from SWE 7 to SWE 5. SWE 7 still exists as an (empty) class.
         $this->actingAs($this->lecturer)->get(route('lecturer.classes.show', [$this->subject, 'SWE 5']))->assertSee('Gamma Team');
-        $this->actingAs($this->lecturer)->get(route('lecturer.subjects.show', $this->subject))->assertDontSee('SWE 7');
+        $this->actingAs($this->lecturer)->get(route('lecturer.classes.show', [$this->subject, 'SWE 7']))->assertSee('No groups in this class yet.');
+
+        // A class from another subject is refused.
+        $this->actingAs($admin)
+            ->put(route('admin.workgroups.update', $this->gamma), [
+                'subject_id' => $this->subject->id,
+                'course_class_id' => $this->classId('SWE 1', $this->otherSubject),
+                'name' => 'Gamma Team',
+                'team_leader_id' => $this->student->id,
+            ])
+            ->assertSessionHasErrors(['course_class_id' => 'Choose a class that belongs to the selected subject.']);
+    }
+
+    public function test_admin_group_without_a_lecturer_gets_the_class_lecturer(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->post(route('admin.workgroups.store'), [
+                'subject_id' => $this->subject->id,
+                'course_class_id' => $this->classId('SWE 7'),
+                'name' => 'Zeta Team',
+                'team_leader_id' => $this->student->id,
+                'member_names' => '',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('workgroups', ['name' => 'Zeta Team', 'lecturer_id' => $this->lecturer->id]);
+        $this->actingAs($this->lecturer)->get(route('lecturer.classes.show', [$this->subject, 'SWE 7']))->assertSee('Zeta Team');
     }
 }

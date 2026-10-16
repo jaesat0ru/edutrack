@@ -25,6 +25,7 @@
             <nav class="admin-nav" aria-label="Admin navigation">
                 <a href="{{ route('admin.dashboard') }}" class="admin-nav__item {{ request()->routeIs('admin.dashboard') ? 'admin-nav__item--active' : '' }}">Dashboard</a>
                 <a href="{{ route('admin.subjects') }}" class="admin-nav__item {{ request()->routeIs('admin.subjects') ? 'admin-nav__item--active' : '' }}">Manage Subjects</a>
+                <a href="{{ route('admin.classes') }}" class="admin-nav__item {{ request()->routeIs('admin.classes') ? 'admin-nav__item--active' : '' }}">Manage Classes</a>
                 <a href="{{ route('admin.workgroups') }}" class="admin-nav__item {{ request()->routeIs('admin.workgroups') ? 'admin-nav__item--active' : '' }}">Manage Workgroups</a>
                 <a href="{{ route('admin.system-data') }}" class="admin-nav__item {{ request()->routeIs('admin.system-data') ? 'admin-nav__item--active' : '' }}">Manage System Data</a>
             </nav>

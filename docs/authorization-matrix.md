@@ -25,6 +25,8 @@ The `role` middleware is the server-side access boundary. Blade views may hide c
 | Detect plagiarism | No | No | Yes | No |
 | Generate progress report | No | No | Yes | No |
 | View subject trend | No | No | Yes | No |
+| Manage classes (create / edit / delete a subject's classes) | No | No | No | Yes |
+| Browse own subjects, classes and groups (incl. empty classes assigned to them) | No | No | Own only | No |
 | Manage system data | No | No | No | Yes |
 | Manage users (JSON endpoints) | No | No | No | Yes |
 

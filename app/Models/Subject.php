@@ -19,4 +19,9 @@ class Subject extends Model
     {
         return $this->hasMany(Workgroup::class);
     }
+
+    public function courseClasses(): HasMany
+    {
+        return $this->hasMany(CourseClass::class);
+    }
 }

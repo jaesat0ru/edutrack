@@ -12,14 +12,19 @@ a.group-item:focus-visible { border-color: #5938d9; outline: none; }
 .lc-breadcrumb a { color: #5938d9; text-decoration: none; }
 .lc-breadcrumb a:hover { text-decoration: underline; }
 
+.lc-hint { display: block; margin: -6px 0 10px; color: #74737c; font-size: 12px; }
+
 .lc-subtitle { margin: -8px 0 20px; color: #74737c; font-size: 14px; }
 .lc-empty { margin: 8px 0; color: #74737c; font-size: 14px; }
 
 /* Class tiles (Figma: big white boxes with the class name). */
 .lc-class-tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 24px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--lc-rows, 1), auto);
+    grid-auto-flow: column;
+    gap: 28px 32px;
+    max-width: 760px;
 }
 .lc-class-tile {
     display: flex;
@@ -101,4 +106,8 @@ a.group-item:focus-visible { border-color: #5938d9; outline: none; }
 @media (max-width: 900px) {
     .dashboard-top-row { grid-template-columns: 1fr; }
     .stat-cards { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+    .lc-class-tiles { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; }
 }

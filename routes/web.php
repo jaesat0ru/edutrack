@@ -124,6 +124,11 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::put('/admin/subjects/{subject}', [Admin\SubjectController::class, 'update'])->name('admin.subjects.update');
     Route::delete('/admin/subjects/{subject}', [Admin\SubjectController::class, 'destroy'])->name('admin.subjects.destroy');
 
+    Route::get('/admin/classes', [Admin\CourseClassController::class, 'index'])->name('admin.classes');
+    Route::post('/admin/classes', [Admin\CourseClassController::class, 'store'])->name('admin.classes.store');
+    Route::put('/admin/classes/{courseClass}', [Admin\CourseClassController::class, 'update'])->name('admin.classes.update');
+    Route::delete('/admin/classes/{courseClass}', [Admin\CourseClassController::class, 'destroy'])->name('admin.classes.destroy');
+
     Route::post('/admin/workgroups', [Admin\WorkgroupController::class, 'store'])->name('admin.workgroups.store');
     Route::put('/admin/workgroups/{workgroup}', [Admin\WorkgroupController::class, 'update'])->name('admin.workgroups.update');
     Route::delete('/admin/workgroups/{workgroup}', [Admin\WorkgroupController::class, 'destroy'])->name('admin.workgroups.destroy');

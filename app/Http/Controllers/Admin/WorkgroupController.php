@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CourseClass;
 use App\Models\Subject;
 use App\Models\User;
 use App\Models\Workgroup;
@@ -20,10 +21,13 @@ class WorkgroupController extends Controller
     {
         return view('admin.manage-workgroups', [
             'workgroups' => Workgroup::query()
-                ->with(['subject', 'teamLeader', 'lecturer', 'members', 'tasks:id,workgroup_id,assigned_to'])
+                ->with(['subject', 'courseClass', 'teamLeader', 'lecturer', 'members', 'tasks:id,workgroup_id,assigned_to'])
                 ->orderBy('name')
                 ->get(),
             'subjects' => Subject::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'classes' => CourseClass::query()->with('subject:id,code')->get()
+                ->sortBy(fn (CourseClass $class): string => $class->subject?->code.' '.$class->name, SORT_NATURAL)
+                ->values(),
             'lecturers' => User::query()->where('role', 'lecturer')->orderBy('name')->get(['id', 'name']),
             'leaders' => User::query()->whereIn('role', ['team_member', 'team_leader'])->orderBy('name')->get(['id', 'name']),
             'students' => User::query()->whereIn('role', ['team_member', 'team_leader'])->orderBy('name')->get(['id', 'name', 'role']),
@@ -36,7 +40,7 @@ class WorkgroupController extends Controller
 
         DB::transaction(function () use ($validated): void {
             $workgroup = Workgroup::create(Arr::only($validated, [
-                'subject_id', 'class_name', 'name', 'lecturer_id', 'team_leader_id',
+                'subject_id', 'course_class_id', 'name', 'lecturer_id', 'team_leader_id',
             ]));
             $workgroup->members()->sync($this->memberIds($validated));
         });
@@ -62,7 +66,7 @@ class WorkgroupController extends Controller
 
         DB::transaction(function () use ($workgroup, $validated, $memberIds): void {
             $workgroup->update(Arr::only($validated, [
-                'subject_id', 'class_name', 'name', 'lecturer_id', 'team_leader_id',
+                'subject_id', 'course_class_id', 'name', 'lecturer_id', 'team_leader_id',
             ]));
             $workgroup->members()->sync($memberIds);
         });
@@ -127,7 +131,7 @@ class WorkgroupController extends Controller
 
     private function validated(Request $request, ?Workgroup $workgroup = null): array
     {
-        return $request->validate([
+        $validated = $request->validate([
             'subject_id' => ['required', 'exists:subjects,id'],
             'name' => [
                 'required', 'string', 'max:255',
@@ -136,13 +140,26 @@ class WorkgroupController extends Controller
                 )->ignore($workgroup?->id),
             ],
             'lecturer_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'lecturer')],
-            'class_name' => ['nullable', 'string', 'max:50'],
+            // The class must belong to the chosen subject.
+            'course_class_id' => [
+                'nullable', 'integer',
+                Rule::exists('course_classes', 'id')->where('subject_id', $request->integer('subject_id')),
+            ],
             // The leader is chosen per workgroup, so any student account can lead.
             'team_leader_id' => ['required', 'integer', Rule::exists('users', 'id')->whereIn('role', ['team_member', 'team_leader'])],
             'member_names' => ['nullable', 'string', 'max:10000'],
             'member_ids' => ['nullable', 'array'],
             'member_ids.*' => ['integer', Rule::exists('users', 'id')->whereIn('role', ['team_member', 'team_leader'])],
+        ], [
+            'course_class_id.exists' => 'Choose a class that belongs to the selected subject.',
         ]);
+
+        // No lecturer chosen: use the class's lecturer, so the group shows up for them.
+        if (empty($validated['lecturer_id']) && ! empty($validated['course_class_id'])) {
+            $validated['lecturer_id'] = CourseClass::query()->whereKey($validated['course_class_id'])->value('lecturer_id');
+        }
+
+        return $validated;
     }
 
     private function memberIds(array $validated): array

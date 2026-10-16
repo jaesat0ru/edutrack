@@ -91,7 +91,7 @@
                     <a class="group-item"
                        href="{{ route('lecturer.workgroups.monitor', $workgroup) }}"
                        data-subject-id="{{ $workgroup->subject_id }}"
-                       data-search="{{ mb_strtolower($workgroup->name.' '.$workgroup->class_name.' '.$workgroup->subject?->code.' '.$workgroup->subject?->name) }}">
+                       data-search="{{ mb_strtolower($workgroup->name.' '.$workgroup->classLabel().' '.$workgroup->subject?->code.' '.$workgroup->subject?->name) }}">
                         <span class="group-item__dot" aria-hidden="true"></span>
                         <span class="group-item__copy">
                             <strong>{{ $workgroup->subject?->code ?? 'Subject unavailable' }} · {{ $workgroup->name }}</strong>
@@ -164,7 +164,7 @@
             @csrf
             <h2 id="create-workgroup-title" class="add-task-modal__title">Create Workgroup</h2>
 
-            @if ($errors->hasAny(['name', 'subject_id', 'subject_name', 'class_name', 'workgroup_member_ids', 'workgroup_member_ids.*']))
+            @if ($errors->hasAny(['name', 'subject_id', 'subject_name', 'course_class_id', 'workgroup_member_ids', 'workgroup_member_ids.*']))
                 <div class="task-assignment-errors" role="alert">
                     <ul>
                         @foreach ($errors->all() as $error)
@@ -182,7 +182,15 @@
             <input type="hidden" id="workgroup-subject-id" name="subject_id" value="{{ old('subject_id') }}">
 
             <label class="add-task-modal__label" for="workgroup-class">Class (optional)</label>
-            <input type="text" class="add-task-modal__input" id="workgroup-class" name="class_name" maxlength="50" placeholder="e.g. SWE 5" value="{{ old('class_name') }}">
+            <select class="add-task-modal__select" id="workgroup-class" name="course_class_id">
+                <option value="">No class</option>
+                @foreach ($courseClasses as $courseClass)
+                    <option value="{{ $courseClass->id }}" @selected((string) old('course_class_id') === (string) $courseClass->id)>{{ $courseClass->subject?->code }} · {{ $courseClass->name }}</option>
+                @endforeach
+            </select>
+            @if ($courseClasses->isEmpty())
+                <small class="lc-hint">No classes yet. The admin adds classes in Manage Classes.</small>
+            @endif
             <datalist id="available-subjects">
                 @foreach ($availableSubjects as $subject)
                     <option value="{{ $subject->name }} ({{ $subject->code }})" data-subject-id="{{ $subject->id }}"></option>
@@ -271,7 +279,7 @@
         data-old-member-ids='@json(old('member_ids', []))'
         data-old-leader-id='@json((string) old('team_leader_id', ''))'
         data-has-task-errors="{{ $errors->any() ? 'true' : 'false' }}"
-        data-has-workgroup-errors="{{ $errors->hasAny(['name', 'subject_id', 'subject_name', 'member_ids', 'member_ids.*']) ? 'true' : 'false' }}"
+        data-has-workgroup-errors="{{ $errors->hasAny(['name', 'subject_id', 'subject_name', 'course_class_id', 'member_ids', 'member_ids.*']) ? 'true' : 'false' }}"
     >
         const scriptConfig = document.currentScript.dataset;
         const overlay = document.getElementById('add-task-overlay');

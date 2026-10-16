@@ -7,10 +7,11 @@ use App\Models\User;
 
 class SubjectPolicy
 {
-    /** A lecturer can open a subject only when they teach a workgroup in it. */
+    /** A lecturer can open a subject when they teach a class or a workgroup in it. */
     public function view(User $user, Subject $subject): bool
     {
         return $user->role === 'lecturer'
-            && $subject->workgroups()->where('lecturer_id', $user->id)->exists();
+            && ($subject->workgroups()->where('lecturer_id', $user->id)->exists()
+                || $subject->courseClasses()->where('lecturer_id', $user->id)->exists());
     }
 }

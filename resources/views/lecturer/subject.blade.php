@@ -21,7 +21,8 @@
             <p class="empty-state__text">No classes in this subject yet.</p>
         </div>
     @else
-        <div class="lc-class-tiles">
+        {{-- Figma order: 3 columns filled top to bottom (SWE 1, 2, 3 in the first column). --}}
+        <div class="lc-class-tiles" style="--lc-rows: {{ (int) ceil($classes->count() / 3) }}">
             @foreach ($classes as $className)
                 <a class="lc-class-tile" href="{{ route('lecturer.classes.show', [$subject, $className]) }}">{{ $className }}</a>
             @endforeach
