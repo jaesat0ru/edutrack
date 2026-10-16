@@ -93,6 +93,58 @@ a.group-item:focus-visible { border-color: #5938d9; outline: none; }
 }
 .lc-button--ghost { background: #fff; color: #5938d9; }
 
+/* Messages. */
+.lc-alert { margin: 0 0 16px; padding: 12px 16px; border-radius: 10px; font-size: 14px; }
+.lc-alert ul { margin: 0; padding-left: 18px; }
+.lc-alert--success { background: #e7f6e3; color: #2e7d32; border: 1px solid #b9e3ae; }
+.lc-alert--info { background: #f3f1fd; color: #4a2fb8; border: 1px solid #d9d2f7; }
+.lc-alert--error { background: #fdeaea; color: #b3261e; border: 1px solid #f3c2c0; }
+
+/* "+ Create Workgroup" / "+ Add Task" panels on the class and group pages. */
+.lc-panel { margin-top: 24px; }
+.lc-panel > summary { list-style: none; cursor: pointer; }
+.lc-panel > summary::-webkit-details-marker { display: none; }
+.lc-panel[open] > summary { margin-bottom: 12px; }
+.lc-form {
+    max-width: 640px;
+    padding: 20px 24px;
+    background: #fff;
+    border: 2px solid #d2d2d2;
+    border-radius: 14px;
+}
+.lc-form__context { margin: 0 0 14px; color: #4b4a52; font-size: 14px; }
+.lc-form__label { display: block; margin: 12px 0 6px; font-weight: 600; font-size: 14px; }
+.lc-form__input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 2px solid #d2d2d2;
+    border-radius: 10px;
+    font: inherit;
+}
+.lc-form__input:focus { border-color: #5938d9; outline: none; }
+.lc-form__choices {
+    margin: 12px 0 16px;
+    padding: 0;
+    border: 0;
+    max-height: 320px;
+    overflow-y: auto;
+}
+.lc-choice {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 4px;
+    border-bottom: 1px solid #eee;
+    font-size: 14px;
+}
+.lc-choice small { color: #74737c; }
+.lc-choice--row { justify-content: space-between; }
+.lc-choice--row label { display: flex; align-items: center; gap: 8px; }
+.lc-choice__note { margin-left: auto; padding: 2px 8px; border-radius: 10px; background: #fbe4c8; color: #9a5a00 !important; font-size: 11px; }
+.lc-choice__leader { color: #5938d9; font-weight: 600; }
+
 /* The group tasks page is shared with students; these two come from app.css,
    which cannot be loaded here because its .topbar/.sidebar clash with the lecturer layout. */
 .card {

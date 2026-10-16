@@ -29,37 +29,16 @@ class TaskAssignmentController extends Controller
         // MySQL is the source of truth; Firestore is only a mirror and must not hide groups.
         $workgroups = Workgroup::query()
             ->where('lecturer_id', $request->user()->id)
-            ->with(['subject', 'members', 'courseClass'])
+            ->with(['subject', 'courseClass'])
             ->orderBy('name')
             ->get();
 
+        // Step 1 of Subject -> Class -> Group. Creating groups and assigning tasks
+        // happen later, on the class and group pages.
         return view('dashboard.lecturer', [
             'workgroups' => $workgroups,
-            'subjects' => $workgroups->pluck('subject')
-                ->filter()
-                ->unique('id')
-                ->sortBy('code')
-                ->values(),
-            // "Subjects and Classes": one card per subject with its classes (empty classes too).
             'subjectCards' => $classCatalog->subjectCards($request->user()),
-            'courseClasses' => CourseClass::query()
-                ->visibleTo($request->user())
-                ->with('subject:id,code')
-                ->get()
-                ->sortBy(fn (CourseClass $class): string => $class->subject?->code.' '.$class->name, SORT_NATURAL)
-                ->values(),
-            'availableSubjects' => Subject::query()->orderBy('code')->get(['id', 'code', 'name']),
-            'students' => User::query()
-                ->whereIn('role', ['team_member', 'team_leader'])
-                ->orderBy('name')
-                ->get(['id', 'name', 'email']),
-            'workgroupMembers' => $workgroups->mapWithKeys(fn (Workgroup $workgroup): array => [
-                $workgroup->id => $workgroup->members->map(fn (User $member): array => [
-                    'id' => (string) $member->id,
-                    'name' => $member->name,
-                    'email' => $member->email,
-                ])->values()->all(),
-            ])->all(),
+            'groupCounts' => $workgroups->countBy('subject_id'),
         ]);
     }
 
@@ -86,7 +65,8 @@ class TaskAssignmentController extends Controller
         $lecturer = $request->user();
         $subjectName = trim($validated['subject_name']);
         $firestoreFailed = false;
-        DB::transaction(function () use ($validated, $lecturer, $subjectName, &$firestoreFailed): void {
+        $subjectId = null;
+        DB::transaction(function () use ($validated, $lecturer, $subjectName, &$firestoreFailed, &$subjectId): void {
             if (! empty($validated['subject_id'])) {
                 $subject = Subject::query()->findOrFail($validated['subject_id']);
             } else {
@@ -101,6 +81,8 @@ class TaskAssignmentController extends Controller
                     'credits' => 3,
                 ]);
             }
+
+            $subjectId = $subject->id;
 
             // The class must be one this lecturer may use, in the chosen subject.
             $courseClass = empty($validated['course_class_id']) ? null : CourseClass::query()
@@ -143,8 +125,11 @@ class TaskAssignmentController extends Controller
             }
         });
 
+        // Created from a class page: go back to that class.
         $redirect = redirect()
-            ->route('lecturer.dashboard')
+            ->to($request->filled('back_to_class')
+                ? route('lecturer.classes.show', [$subjectId, $request->string('back_to_class')->toString()])
+                : route('lecturer.dashboard'))
             ->with('status', 'Workgroup created successfully.');
 
         if ($firestoreFailed) {
@@ -275,13 +260,21 @@ class TaskAssignmentController extends Controller
             Log::warning('Firestore task mirror failed', ['message' => $exception->getMessage()]);
 
             return redirect()
-                ->route('lecturer.dashboard')
+                ->to($this->afterTaskUrl($request, $workgroup))
                 ->with('status', 'Task assigned successfully.')
                 ->with('warning', 'The task was saved, but the Firestore copy could not be updated.');
         }
 
         return redirect()
-            ->route('lecturer.dashboard')
+            ->to($this->afterTaskUrl($request, $workgroup))
             ->with('status', 'Task assigned successfully.');
+    }
+
+    /** Assigned from a group page: go back to that group. */
+    private function afterTaskUrl(Request $request, Workgroup $workgroup): string
+    {
+        return $request->input('back_to') === 'monitor'
+            ? route('lecturer.workgroups.monitor', $workgroup)
+            : route('lecturer.dashboard');
     }
 }

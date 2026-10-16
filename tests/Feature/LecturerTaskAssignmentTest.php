@@ -111,14 +111,16 @@ class LecturerTaskAssignmentTest extends TestCase
             ->assertSessionHasErrors('member_ids');
     }
 
-    public function test_lecturer_dashboard_provides_only_the_lecturers_workgroups_and_students(): void
+    public function test_lecturer_dashboard_lists_only_the_lecturers_subjects_and_the_group_page_lists_its_students(): void
     {
         $lecturer = User::factory()->create(['role' => 'lecturer']);
         $student = User::factory()->create(['role' => 'team_member', 'name' => 'Searchable Student']);
+        $outsider = User::factory()->create(['role' => 'team_member', 'name' => 'Other Group Student']);
         $workgroup = $this->workgroupFor($lecturer);
         $workgroup->subject->update(['code' => 'CS101']);
         $workgroup->members()->attach($student->id);
-        $this->workgroupFor(User::factory()->create(['role' => 'lecturer']));
+        $otherLecturersGroup = $this->workgroupFor(User::factory()->create(['role' => 'lecturer']));
+        $otherLecturersGroup->members()->attach($outsider->id);
         $futureSubjectWorkgroup = $this->workgroupFor($lecturer);
         $futureSubjectWorkgroup->update(['name' => 'Future Subject Group']);
         $futureSubjectWorkgroup->subject->update(['code' => 'NEW-JMN7TQ0FPHCH']);
@@ -129,26 +131,34 @@ class LecturerTaskAssignmentTest extends TestCase
             ->never();
         $this->app->instance(FirestoreWorkgroupCatalog::class, $catalog);
 
+        // Step 1: the dashboard lists subjects only, no group names and no task/workgroup forms.
         $this->actingAs($lecturer)
             ->get(route('lecturer.dashboard'))
             ->assertOk()
-            ->assertSee('Searchable Student')
-            ->assertSee('task-workgroup')
-            ->assertSee('Project Subject · Future Subject Group')
-            ->assertSee('Task name')
-            ->assertDontSee('for="task-name">Subject</label>', false)
-            ->assertSee('Project Subject')
-            ->assertSee('Future Subject Group')
+            ->assertSee('CS101')
             ->assertSee('NEW-JMN7TQ0FPHCH')
-            ->assertSee('Filter by Subject')
-            ->assertSee('subject-filter')
+            ->assertSee('Search subjects')
+            ->assertSee(route('lecturer.subjects.show', $workgroup->subject), false)
+            ->assertDontSee('FYP02')
+            ->assertDontSee($otherLecturersGroup->subject->code)
+            ->assertDontSee('Future Subject Group')
+            ->assertDontSee('Searchable Student')
+            ->assertDontSee('task-workgroup')
             ->assertViewHas('workgroups', fn ($groups): bool => $groups->count() === 2
                 && $groups->contains(fn ($group): bool => $group->is($workgroup))
                 && $groups->contains(fn ($group): bool => $group->is($futureSubjectWorkgroup)))
-            ->assertViewHas('subjects', fn ($subjects): bool => $subjects->count() === 2
-                && $subjects->contains('code', 'CS101')
-                && $subjects->contains('code', 'NEW-JMN7TQ0FPHCH')
-                && ! $subjects->contains('code', 'FYP02'));
+            ->assertViewHas('subjectCards', fn ($cards): bool => $cards->count() === 2
+                && $cards->contains(fn ($card): bool => $card['subject']->code === 'CS101')
+                && $cards->contains(fn ($card): bool => $card['subject']->code === 'NEW-JMN7TQ0FPHCH'));
+
+        // Step 4: "+ Add Task" on the group page offers only this group's students.
+        $this->actingAs($lecturer)
+            ->get(route('lecturer.workgroups.monitor', $workgroup))
+            ->assertOk()
+            ->assertSee('+ Add Task')
+            ->assertSee('Task name')
+            ->assertSee('Searchable Student')
+            ->assertDontSee('Other Group Student');
     }
 
     public function test_lecturer_dashboard_and_plagiarism_checker_load_when_firestore_is_unavailable(): void
@@ -162,7 +172,7 @@ class LecturerTaskAssignmentTest extends TestCase
         $this->actingAs($lecturer)
             ->get(route('lecturer.dashboard'))
             ->assertOk()
-            ->assertSee('Project Group')
+            ->assertSee($workgroup->subject->code)
             ->assertViewHas('workgroups', fn ($groups): bool => $groups->contains(fn ($group): bool => $group->is($workgroup)));
 
         $this->get(route('lecturer.plagiarism.checker'))

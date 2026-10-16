@@ -89,9 +89,15 @@ class LecturerClassBrowserTest extends TestCase
             ->assertSeeInOrder(['SWE 5', 'SWE 7'])
             ->assertSee(Workgroup::NO_CLASS)
             ->assertSee(route('lecturer.classes.show', [$this->subject, 'SWE 5']), false)
-            // Groups in the sidebar open the monitoring page.
-            ->assertSee(route('lecturer.workgroups.monitor', $this->alpha), false)
-            // Another lecturer's subject and groups are not shown as cards.
+            // The sidebar lists subjects (with class and group counts), not groups.
+            ->assertSee(route('lecturer.subjects.show', $this->subject), false)
+            ->assertSee('3 classes · 4 groups')
+            ->assertDontSee('Alpha Team')
+            ->assertDontSee(route('lecturer.workgroups.monitor', $this->alpha), false)
+            // Creating groups and assigning tasks happen on the class and group pages.
+            ->assertDontSee('Create Workgroup')
+            ->assertDontSee('Add Task')
+            // Another lecturer's subject and groups are not shown.
             ->assertDontSee(route('lecturer.subjects.show', $this->otherSubject), false)
             ->assertDontSee('Omega Team')
             ->assertDontSee('Choose subject!');
@@ -103,7 +109,7 @@ class LecturerClassBrowserTest extends TestCase
 
         $this->actingAs($newLecturer)->get(route('lecturer.dashboard'))
             ->assertOk()
-            ->assertSee('No subjects yet. Create a workgroup, or ask the admin to assign workgroups to you.');
+            ->assertSee('No subjects yet. Ask the admin to assign a class to you in Manage Classes.');
     }
 
     public function test_subject_page_shows_class_tiles_only_to_its_lecturer(): void
@@ -193,10 +199,14 @@ class LecturerClassBrowserTest extends TestCase
     {
         $this->mock(FirestoreWorkgroupStore::class, fn ($mock) => $mock->shouldReceive('create'));
 
-        // The dropdown lists the lecturer's classes.
-        $this->actingAs($this->lecturer)->get(route('lecturer.dashboard'))
-            ->assertSee('name="course_class_id"', false)
-            ->assertSee('CBS2332 · SWE 7');
+        // Step 3: "+ Create Workgroup" lives on the class page, with subject and class filled in.
+        $this->actingAs($this->lecturer)->get(route('lecturer.classes.show', [$this->subject, 'SWE 5']))
+            ->assertOk()
+            ->assertSee('+ Create Workgroup')
+            ->assertSee('New group in')
+            ->assertSee('name="course_class_id" value="'.$this->classId('SWE 5').'"', false)
+            ->assertSee('Aina Student')
+            ->assertSee('already in Alpha Team');
 
         $this->actingAs($this->lecturer)
             ->post(route('lecturer.workgroups.store'), [
@@ -204,12 +214,16 @@ class LecturerClassBrowserTest extends TestCase
                 'subject_id' => $this->subject->id,
                 'subject_name' => 'Cloud Basics',
                 'course_class_id' => $this->classId('SWE 7'),
+                'back_to_class' => 'SWE 7',
                 'workgroup_member_ids' => [$this->student->id],
             ])
-            ->assertRedirect(route('lecturer.dashboard'))
+            ->assertRedirect(route('lecturer.classes.show', [$this->subject, 'SWE 7']))
             ->assertSessionHas('status', 'Workgroup created successfully.');
 
         $this->assertDatabaseHas('workgroups', ['name' => 'Epsilon Team', 'course_class_id' => $this->classId('SWE 7')]);
+        $this->actingAs($this->lecturer)->get(route('lecturer.classes.show', [$this->subject, 'SWE 7']))
+            ->assertSee('Epsilon Team')
+            ->assertSee('Workgroup created successfully.');
 
         // A class of another subject (or another lecturer's class) is refused.
         $this->actingAs($this->lecturer)
@@ -224,6 +238,58 @@ class LecturerClassBrowserTest extends TestCase
             ->assertSessionHasErrors(['course_class_id' => 'Choose a class that belongs to the selected subject.']);
 
         $this->assertDatabaseMissing('workgroups', ['name' => 'Wrong Team']);
+    }
+
+    public function test_lecturer_adds_a_task_and_chooses_the_team_leader_on_the_group_page(): void
+    {
+        $this->mock(\App\Services\FirestoreTaskStore::class, fn ($mock) => $mock->shouldReceive('create'));
+        $second = User::factory()->create(['role' => 'team_member', 'name' => 'Bala Student']);
+        $this->alpha->members()->attach($second->id);
+
+        $this->actingAs($this->lecturer)->get(route('lecturer.workgroups.monitor', $this->alpha))
+            ->assertOk()
+            ->assertSee('+ Add Task')
+            ->assertSee('New task for')
+            ->assertSee('Bala Student')
+            ->assertSee('Team leader');
+
+        $this->actingAs($this->lecturer)
+            ->post(route('lecturer.tasks.store'), [
+                'workgroup_id' => $this->alpha->id,
+                'back_to' => 'monitor',
+                'task_name' => 'Write the testing chapter',
+                'member_ids' => [$this->student->id, $second->id],
+                'team_leader_id' => $second->id,
+            ])
+            ->assertRedirect(route('lecturer.workgroups.monitor', $this->alpha))
+            ->assertSessionHas('status', 'Task assigned successfully.');
+
+        $this->assertSame($second->id, (int) $this->alpha->fresh()->team_leader_id);
+        $this->assertDatabaseCount('tasks', 2);
+
+        // The leader must be one of the ticked students.
+        $this->actingAs($this->lecturer)
+            ->from(route('lecturer.workgroups.monitor', $this->alpha))
+            ->post(route('lecturer.tasks.store'), [
+                'workgroup_id' => $this->alpha->id,
+                'back_to' => 'monitor',
+                'task_name' => 'Another task',
+                'member_ids' => [$this->student->id],
+                'team_leader_id' => $second->id,
+            ])
+            ->assertRedirect(route('lecturer.workgroups.monitor', $this->alpha))
+            ->assertSessionHasErrors('team_leader_id');
+
+        // Another lecturer cannot add tasks to this group.
+        $this->actingAs($this->otherLecturer)
+            ->post(route('lecturer.tasks.store'), [
+                'workgroup_id' => $this->alpha->id,
+                'task_name' => 'Sneaky task',
+                'member_ids' => [$this->student->id],
+                'team_leader_id' => $this->student->id,
+            ])
+            ->assertSessionHasErrors('workgroup_id');
+        $this->assertDatabaseMissing('tasks', ['title' => 'Sneaky task']);
     }
 
     public function test_admin_creates_a_class_and_the_lecturer_sees_it_even_when_empty(): void
