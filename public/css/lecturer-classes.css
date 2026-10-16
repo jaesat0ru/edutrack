@@ -81,6 +81,8 @@ a.group-item:focus-visible { border-color: #5938d9; outline: none; }
     font-weight: 700;
 }
 .lc-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.lc-heading-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.lc-heading-row .lc-button { white-space: nowrap; }
 .lc-button {
     display: inline-block;
     padding: 10px 18px;

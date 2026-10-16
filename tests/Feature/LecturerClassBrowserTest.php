@@ -148,7 +148,15 @@ class LecturerClassBrowserTest extends TestCase
             ->assertSee('Overall Progress')
             ->assertSee('Plagiarism Risk')
             ->assertSee('Member Contribution')
-            ->assertSee('Aina Student');
+            ->assertSee('Aina Student')
+            // A Back button returns to the class's group list, to open another group.
+            ->assertSee('← Back to SWE 5 groups')
+            ->assertSee('href="'.route('lecturer.classes.show', [$this->subject, 'SWE 5']).'"', false);
+
+        // Following it shows the other groups of the class (e.g. Beta Team).
+        $this->actingAs($this->lecturer)->get(route('lecturer.classes.show', [$this->subject, 'SWE 5']))
+            ->assertOk()
+            ->assertSee('Beta Team');
 
         // A group with no members shows an empty message instead of a blank table.
         $this->actingAs($this->lecturer)->get(route('lecturer.workgroups.monitor', $this->gamma))

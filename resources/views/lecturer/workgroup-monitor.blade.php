@@ -22,8 +22,13 @@
         <span>{{ $workgroup->name }}</span>
     </nav>
 
-    <div class="page-heading">
-        <h1>{{ $subject?->code ?? 'No subject' }} - {{ $className }}: {{ $workgroup->name }}</h1>
+    <div class="lc-heading-row">
+        <div class="page-heading">
+            <h1>{{ $subject?->code ?? 'No subject' }} - {{ $className }}: {{ $workgroup->name }}</h1>
+        </div>
+        {{-- Back to the class's group list, to open another group. --}}
+        <a class="lc-button lc-button--ghost"
+           href="{{ $subject ? route('lecturer.classes.show', [$subject, $className]) : route('lecturer.dashboard') }}">← Back to {{ $subject ? $className.' groups' : 'dashboard' }}</a>
     </div>
     <p class="lc-subtitle">
         Leader: {{ $workgroup->teamLeader?->name ?? 'Not chosen yet' }}
