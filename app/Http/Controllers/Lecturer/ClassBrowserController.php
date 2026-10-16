@@ -3,9 +3,7 @@
 namespace App\Http\Controllers\Lecturer;
 
 use App\Http\Controllers\Controller;
-use App\Models\CourseClass;
 use App\Models\Subject;
-use App\Models\User;
 use App\Models\Workgroup;
 use App\Services\GroupMonitoringService;
 use App\Services\LecturerClassCatalog;
@@ -38,31 +36,10 @@ class ClassBrowserController extends Controller
     {
         Gate::authorize('view', $subject);
 
-        $workgroups = $this->catalog->groupsInClass($request->user(), $subject, $className);
-
-        // For "+ Create Workgroup": the real class (none for "No class"), and which
-        // students are already in a group of this class.
-        $courseClass = $className === Workgroup::NO_CLASS ? null : CourseClass::query()
-            ->visibleTo($request->user())
-            ->where('subject_id', $subject->id)
-            ->where('name', $className)
-            ->first();
-
-        $takenBy = [];
-        foreach ($workgroups->load('members:id') as $workgroup) {
-            foreach ($workgroup->members as $member) {
-                $takenBy[$member->id] = $workgroup->name;
-            }
-        }
-
         return view('lecturer.class', [
             'subject' => $subject,
             'className' => $className,
-            'workgroups' => $workgroups,
-            'canCreate' => $className === Workgroup::NO_CLASS || $courseClass !== null,
-            'courseClass' => $courseClass,
-            'students' => User::query()->whereIn('role', ['team_member', 'team_leader'])->orderBy('name')->get(['id', 'name', 'email']),
-            'takenBy' => $takenBy,
+            'workgroups' => $this->catalog->groupsInClass($request->user(), $subject, $className),
         ]);
     }
 
@@ -71,7 +48,7 @@ class ClassBrowserController extends Controller
     {
         Gate::authorize('view', $workgroup);
 
-        $workgroup->load(['subject', 'teamLeader', 'courseClass', 'members' => fn ($query) => $query->orderBy('name')]);
+        $workgroup->load(['subject', 'teamLeader', 'courseClass']);
 
         return view('lecturer.workgroup-monitor', [
             'workgroup' => $workgroup,

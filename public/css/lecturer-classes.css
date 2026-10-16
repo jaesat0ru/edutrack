@@ -93,37 +93,6 @@ a.group-item:focus-visible { border-color: #5938d9; outline: none; }
 }
 .lc-button--ghost { background: #fff; color: #5938d9; }
 
-/* Messages. */
-.lc-alert { margin: 0 0 16px; padding: 12px 16px; border-radius: 10px; font-size: 14px; }
-.lc-alert ul { margin: 0; padding-left: 18px; }
-.lc-alert--success { background: #e7f6e3; color: #2e7d32; border: 1px solid #b9e3ae; }
-.lc-alert--info { background: #f3f1fd; color: #4a2fb8; border: 1px solid #d9d2f7; }
-.lc-alert--error { background: #fdeaea; color: #b3261e; border: 1px solid #f3c2c0; }
-
-/* "+ Create Workgroup" / "+ Add Task" use the old purple popup (.add-task-modal in
-   lecturer-dashboard.css). Only the extra bits the popup did not have are here. */
-.lc-open-button { padding: 10px 18px; }
-.lc-modal-context { margin: 0 0 8px; color: rgba(255, 255, 255, 0.85); font-size: 13px; }
-.lc-modal-choices { max-height: 260px; overflow-y: auto; margin-bottom: 20px; }
-.lc-modal-choice {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 0;
-    color: #fff;
-    font-size: 14px;
-}
-.lc-modal-choice input[type="checkbox"] { accent-color: #fff; }
-.lc-modal-choice__name { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
-.lc-modal-choice__note {
-    margin-left: auto;
-    padding: 2px 8px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.2);
-    font-size: 11px;
-    white-space: nowrap;
-}
-
 /* The group tasks page is shared with students; these two come from app.css,
    which cannot be loaded here because its .topbar/.sidebar clash with the lecturer layout. */
 .card {
