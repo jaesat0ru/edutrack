@@ -21,8 +21,11 @@ class AdminTransactionTest extends TestCase
         $leader = User::factory()->create(['role' => 'team_leader', 'name' => 'Team Leader']);
         $member = User::factory()->create(['role' => 'team_member', 'name' => 'Team Member']);
         $subject = Subject::create(['code' => 'TX901', 'name' => 'Transaction Tests']);
+        $class = \App\Models\CourseClass::create(['subject_id' => $subject->id, 'name' => 'TX 1']);
+        $class->students()->attach([$leader->id, $member->id], ['subject_id' => $subject->id]);
         $workgroup = Workgroup::create([
             'subject_id' => $subject->id,
+            'course_class_id' => $class->id,
             'team_leader_id' => $leader->id,
             'name' => 'Original group name',
         ]);
@@ -36,6 +39,7 @@ class AdminTransactionTest extends TestCase
         $this->actingAs($admin)
             ->put(route('admin.workgroups.update', $workgroup), [
                 'subject_id' => $subject->id,
+                'course_class_id' => $class->id,
                 'name' => 'Updated group name',
                 'team_leader_id' => $leader->id,
                 'member_names' => $member->name,

@@ -41,6 +41,7 @@ class LecturerClassBrowserTest extends TestCase
         $this->mock(FirestoreWorkgroupCatalog::class, function ($mock): void {
             $mock->shouldReceive('existingInFirestore')->andReturnUsing(fn ($workgroups) => $workgroups);
         });
+        $this->mock(\App\Services\FirestoreClassStore::class)->shouldIgnoreMissing();
 
         $this->lecturer = User::factory()->create(['role' => 'lecturer', 'name' => 'Sir Firdaus']);
         $this->otherLecturer = User::factory()->create(['role' => 'lecturer', 'name' => 'Madam Other']);
@@ -58,6 +59,7 @@ class LecturerClassBrowserTest extends TestCase
 
         $this->alpha->update(['team_leader_id' => $this->student->id]);
         $this->alpha->members()->sync([$this->student->id]);
+        CourseClass::query()->find($this->classId('SWE 5'))->students()->attach($this->student->id, ['subject_id' => $this->subject->id]);
     }
 
     private function group(string $name, ?string $class, User $lecturer, Subject $subject): Workgroup
@@ -211,13 +213,13 @@ class LecturerClassBrowserTest extends TestCase
                 'name' => 'Epsilon Team',
                 'subject_id' => $this->subject->id,
                 'subject_name' => 'Cloud Basics',
-                'course_class_id' => $this->classId('SWE 7'),
+                'course_class_id' => $this->classId('SWE 5'),
                 'workgroup_member_ids' => [$this->student->id],
             ])
             ->assertRedirect(route('lecturer.dashboard'))
             ->assertSessionHas('status', 'Workgroup created successfully.');
 
-        $this->assertDatabaseHas('workgroups', ['name' => 'Epsilon Team', 'course_class_id' => $this->classId('SWE 7')]);
+        $this->assertDatabaseHas('workgroups', ['name' => 'Epsilon Team', 'course_class_id' => $this->classId('SWE 5')]);
 
         // A class of another subject (or another lecturer's class) is refused.
         $this->actingAs($this->lecturer)
@@ -290,6 +292,7 @@ class LecturerClassBrowserTest extends TestCase
                 'subject_id' => $this->subject->id,
                 'name' => 'SWE 5A',
                 'lecturer_id' => $this->lecturer->id,
+                'student_ids' => [$this->student->id],
             ])
             ->assertSessionHasNoErrors()
             ->assertSessionHas('status', 'Class updated.');
@@ -374,7 +377,7 @@ class LecturerClassBrowserTest extends TestCase
         $this->actingAs($admin)
             ->post(route('admin.workgroups.store'), [
                 'subject_id' => $this->subject->id,
-                'course_class_id' => $this->classId('SWE 7'),
+                'course_class_id' => $this->classId('SWE 5'),
                 'name' => 'Zeta Team',
                 'team_leader_id' => $this->student->id,
                 'member_names' => '',
@@ -382,6 +385,6 @@ class LecturerClassBrowserTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('workgroups', ['name' => 'Zeta Team', 'lecturer_id' => $this->lecturer->id]);
-        $this->actingAs($this->lecturer)->get(route('lecturer.classes.show', [$this->subject, 'SWE 7']))->assertSee('Zeta Team');
+        $this->actingAs($this->lecturer)->get(route('lecturer.classes.show', [$this->subject, 'SWE 5']))->assertSee('Zeta Team');
     }
 }

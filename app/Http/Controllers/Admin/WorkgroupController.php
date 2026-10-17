@@ -37,12 +37,14 @@ class WorkgroupController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $this->validated($request);
+        $memberIds = $this->memberIds($validated);
+        $this->assertInClassRoster((int) $validated['course_class_id'], $memberIds);
 
-        DB::transaction(function () use ($validated): void {
+        DB::transaction(function () use ($validated, $memberIds): void {
             $workgroup = Workgroup::create(Arr::only($validated, [
                 'subject_id', 'course_class_id', 'name', 'lecturer_id', 'team_leader_id',
             ]));
-            $workgroup->members()->sync($this->memberIds($validated));
+            $workgroup->members()->sync($memberIds);
         });
 
         return back()->with('status', 'Workgroup created.');
@@ -52,6 +54,7 @@ class WorkgroupController extends Controller
     {
         $validated = $this->validated($request, $workgroup);
         $memberIds = $this->memberIds($validated);
+        $this->assertInClassRoster((int) $validated['course_class_id'], $memberIds);
         $assignedMemberIds = $workgroup->tasks()
             ->whereNotNull('assigned_to')
             ->distinct()
@@ -102,6 +105,11 @@ class WorkgroupController extends Controller
             return back()->with('error', 'Only students can join a workgroup.');
         }
 
+        if ($workgroup->course_class_id === null
+            || ! $workgroup->courseClass->students()->whereKey($member->id)->exists()) {
+            return back()->with('error', 'Only students on the workgroup\'s class roster can join it. Add the student to the class first.');
+        }
+
         $workgroup->members()->syncWithoutDetaching([$member->id]);
 
         return back()->with('status', 'Member added.');
@@ -142,7 +150,7 @@ class WorkgroupController extends Controller
             'lecturer_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'lecturer')],
             // The class must belong to the chosen subject.
             'course_class_id' => [
-                'nullable', 'integer',
+                'required', 'integer',
                 Rule::exists('course_classes', 'id')->where('subject_id', $request->integer('subject_id')),
             ],
             // The leader is chosen per workgroup, so any student account can lead.
@@ -160,6 +168,22 @@ class WorkgroupController extends Controller
         }
 
         return $validated;
+    }
+
+    /** A workgroup is a smaller group made only of students on its class roster. */
+    private function assertInClassRoster(int $classId, array $memberIds): void
+    {
+        $outside = User::query()
+            ->whereIn('id', $memberIds)
+            ->whereNotIn('id', DB::table('course_class_user')->where('course_class_id', $classId)->select('user_id'))
+            ->orderBy('name')
+            ->pluck('name');
+
+        if ($outside->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'member_ids' => 'These students are not on the class roster: '.$outside->implode(', ').'. Add them to the class first.',
+            ]);
+        }
     }
 
     private function memberIds(array $validated): array

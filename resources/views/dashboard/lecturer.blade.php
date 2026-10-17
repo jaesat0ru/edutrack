@@ -181,9 +181,9 @@
             <input type="text" class="add-task-modal__input" id="workgroup-subject" name="subject_name" list="available-subjects" placeholder="Choose or type a subject" value="{{ old('subject_name') }}" required>
             <input type="hidden" id="workgroup-subject-id" name="subject_id" value="{{ old('subject_id') }}">
 
-            <label class="add-task-modal__label" for="workgroup-class">Class (optional)</label>
-            <select class="add-task-modal__select" id="workgroup-class" name="course_class_id">
-                <option value="">No class</option>
+            <label class="add-task-modal__label" for="workgroup-class">Class</label>
+            <select class="add-task-modal__select" id="workgroup-class" name="course_class_id" required>
+                <option value="">Choose a class</option>
                 @foreach ($courseClasses as $courseClass)
                     <option value="{{ $courseClass->id }}" @selected((string) old('course_class_id') === (string) $courseClass->id)>{{ $courseClass->subject?->code }} · {{ $courseClass->name }}</option>
                 @endforeach
@@ -198,6 +198,7 @@
             </datalist>
 
             <h3 class="add-task-modal__title">Students</h3>
+            <small class="lc-hint" id="workgroup-roster-hint">Choose a class first. Only students on that class roster can join the workgroup.</small>
             <div id="workgroup-member-rows">
                 <div class="member-role-row workgroup-member-row">
                     <button type="button" class="remove-member-row" aria-label="Remove student" disabled>−</button>
@@ -275,6 +276,7 @@
 
     <script
         data-workgroup-members='@json($workgroupMembers)'
+        data-class-rosters='@json($classRosters)'
         data-old-workgroup-member-ids='@json(old('workgroup_member_ids', []))'
         data-old-member-ids='@json(old('member_ids', []))'
         data-old-leader-id='@json((string) old('team_leader_id', ''))'
@@ -382,6 +384,44 @@
             row.querySelector('.workgroup-student-search').value = option.value;
             row.querySelector('.workgroup-member-id').value = studentId;
         });
+
+        // The student list follows the chosen class roster.
+        const classRosters = JSON.parse(scriptConfig.classRosters);
+        const allWorkgroupStudents = [...workgroupStudentList.options].map(option => ({
+            value: option.value,
+            id: option.dataset.studentId,
+        }));
+        const workgroupClassSelect = document.getElementById('workgroup-class');
+        const rosterHint = document.getElementById('workgroup-roster-hint');
+
+        function applyClassRoster(clearOutsiders) {
+            const roster = classRosters[workgroupClassSelect.value] ?? [];
+            workgroupStudentList.replaceChildren(...allWorkgroupStudents
+                .filter(student => roster.includes(student.id))
+                .map(student => {
+                    const option = document.createElement('option');
+                    option.value = student.value;
+                    option.dataset.studentId = student.id;
+                    return option;
+                }));
+            rosterHint.textContent = workgroupClassSelect.value === ''
+                ? 'Choose a class first. Only students on that class roster can join the workgroup.'
+                : (roster.length === 0
+                    ? 'This class has no students yet. Ask the admin to add students in Manage Classes.'
+                    : `${roster.length} student(s) on this class roster.`);
+
+            if (!clearOutsiders) return;
+            workgroupMemberRows.querySelectorAll('.workgroup-member-row').forEach(row => {
+                const hidden = row.querySelector('.workgroup-member-id');
+                if (hidden.value !== '' && !roster.includes(hidden.value)) {
+                    hidden.value = '';
+                    row.querySelector('.workgroup-student-search').value = '';
+                }
+            });
+        }
+
+        workgroupClassSelect.addEventListener('change', () => applyClassRoster(true));
+        applyClassRoster(false);
 
         document.getElementById('open-add-task').addEventListener('click', () => overlay.hidden = false);
         document.getElementById('close-add-task').addEventListener('click', () => overlay.hidden = true);

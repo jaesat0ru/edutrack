@@ -178,6 +178,8 @@ class LecturerTaskAssignmentTest extends TestCase
         $lecturer = User::factory()->create(['role' => 'lecturer']);
         $student = User::factory()->create(['role' => 'team_member']);
         $subject = Subject::create(['code' => 'CS777', 'name' => 'Distributed Systems']);
+        $class = \App\Models\CourseClass::create(['subject_id' => $subject->id, 'name' => 'SWE 1', 'lecturer_id' => $lecturer->id]);
+        $class->students()->attach($student->id, ['subject_id' => $subject->id]);
         $this->app->bind(Firestore::class, fn () => throw new RuntimeException('Firebase credentials unavailable'));
         Log::spy();
 
@@ -186,6 +188,7 @@ class LecturerTaskAssignmentTest extends TestCase
                 'name' => 'Research Class',
                 'subject_id' => $subject->id,
                 'subject_name' => 'Distributed Systems',
+                'course_class_id' => $class->id,
                 'workgroup_member_ids' => [$student->id],
             ])
             ->assertRedirect(route('lecturer.dashboard'))
@@ -234,6 +237,8 @@ class LecturerTaskAssignmentTest extends TestCase
         $firstStudent = User::factory()->create(['role' => 'team_member', 'name' => 'First Student']);
         $secondStudent = User::factory()->create(['role' => 'team_member', 'name' => 'Second Student']);
         $subject = Subject::create(['code' => 'CS777', 'name' => 'Distributed Systems']);
+        $class = \App\Models\CourseClass::create(['subject_id' => $subject->id, 'name' => 'SWE 1', 'lecturer_id' => $lecturer->id]);
+        $class->students()->attach([$firstStudent->id, $secondStudent->id], ['subject_id' => $subject->id]);
 
         $store = Mockery::mock(FirestoreWorkgroupStore::class);
         $store->shouldReceive('create')
@@ -255,6 +260,7 @@ class LecturerTaskAssignmentTest extends TestCase
                 'name' => 'Research Class',
                 'subject_id' => $subject->id,
                 'subject_name' => 'Distributed Systems (CS777)',
+                'course_class_id' => $class->id,
                 'workgroup_member_ids' => [$firstStudent->id, $secondStudent->id],
             ])
             ->assertRedirect(route('lecturer.dashboard'))
@@ -273,21 +279,13 @@ class LecturerTaskAssignmentTest extends TestCase
         ]);
     }
 
-    public function test_lecturer_can_create_a_new_subject_by_typing_its_name(): void
+    public function test_a_workgroup_needs_an_existing_class_so_a_typed_new_subject_is_rejected(): void
     {
         $lecturer = User::factory()->create(['role' => 'lecturer']);
         $student = User::factory()->create(['role' => 'team_member']);
 
         $store = Mockery::mock(FirestoreWorkgroupStore::class);
-        $store->shouldReceive('create')
-            ->once()
-            ->withArgs(fn (Workgroup $workgroup, Subject $subject, array $students): bool => (
-                $subject->name === 'Human Computer Interaction'
-                && str_starts_with($subject->code, 'NEW-')
-                && (int) $subject->lecturer_id === (int) $lecturer->id
-                && count($students) === 1
-                && $students[0]['student_id'] === (string) $student->id
-            ));
+        $store->shouldNotReceive('create');
         $this->app->instance(FirestoreWorkgroupStore::class, $store);
 
         $this->actingAs($lecturer)
@@ -297,14 +295,32 @@ class LecturerTaskAssignmentTest extends TestCase
                 'subject_name' => 'Human Computer Interaction',
                 'workgroup_member_ids' => [$student->id],
             ])
-            ->assertRedirect(route('lecturer.dashboard'));
+            ->assertSessionHasErrors('course_class_id');
 
-        $subject = Subject::query()->where('name', 'Human Computer Interaction')->firstOrFail();
-        $this->assertDatabaseHas('workgroups', [
-            'name' => 'HCI Class A',
-            'subject_id' => $subject->id,
-            'lecturer_id' => $lecturer->id,
-        ]);
+        $this->assertDatabaseMissing('workgroups', ['name' => 'HCI Class A']);
+        $this->assertDatabaseMissing('subjects', ['name' => 'Human Computer Interaction']);
+    }
+
+    public function test_workgroup_members_must_be_on_the_class_roster(): void
+    {
+        $lecturer = User::factory()->create(['role' => 'lecturer']);
+        $enrolled = User::factory()->create(['role' => 'team_member']);
+        $outsider = User::factory()->create(['role' => 'team_member', 'name' => 'Outside Student']);
+        $subject = Subject::create(['code' => 'CS778', 'name' => 'Roster Subject']);
+        $class = \App\Models\CourseClass::create(['subject_id' => $subject->id, 'name' => 'SWE 2', 'lecturer_id' => $lecturer->id]);
+        $class->students()->attach($enrolled->id, ['subject_id' => $subject->id]);
+
+        $this->actingAs($lecturer)
+            ->post(route('lecturer.workgroups.store'), [
+                'name' => 'Roster Group',
+                'subject_id' => $subject->id,
+                'subject_name' => 'Roster Subject',
+                'course_class_id' => $class->id,
+                'workgroup_member_ids' => [$enrolled->id, $outsider->id],
+            ])
+            ->assertSessionHasErrors('workgroup_member_ids');
+
+        $this->assertDatabaseMissing('workgroups', ['name' => 'Roster Group']);
     }
 
     private function workgroupFor(User $lecturer): Workgroup

@@ -49,6 +49,13 @@ class TaskAssignmentController extends Controller
                 ->sortBy(fn (CourseClass $class): string => $class->subject?->code.' '.$class->name, SORT_NATURAL)
                 ->values(),
             'availableSubjects' => Subject::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'classRosters' => CourseClass::query()
+                ->visibleTo($request->user())
+                ->with('students:id')
+                ->get()
+                ->mapWithKeys(fn (CourseClass $class): array => [
+                    $class->id => $class->students->pluck('id')->map(fn ($id): string => (string) $id)->values()->all(),
+                ])->all(),
             'students' => User::query()
                 ->whereIn('role', ['team_member', 'team_leader'])
                 ->orderBy('name')
@@ -70,7 +77,7 @@ class TaskAssignmentController extends Controller
             'subject_id' => ['nullable', 'integer', 'exists:subjects,id'],
             'subject_name' => ['required', 'string', 'max:255'],
             'course_class_id' => [
-                'nullable',
+                'required',
                 'integer',
                 Rule::exists('course_classes', 'id'),
             ],
@@ -118,6 +125,16 @@ class TaskAssignmentController extends Controller
                 ->whereIn('id', $validated['workgroup_member_ids'])
                 ->orderBy('name')
                 ->get(['id', 'name', 'email']);
+
+            // A workgroup is a smaller group made only of students on its class roster.
+            $outside = $students->whereNotIn('id', $courseClass->rosterIds());
+
+            if ($outside->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'workgroup_member_ids' => 'These students are not on the class roster: '
+                        .$outside->pluck('name')->implode(', ').'. Ask the admin to add them to the class.',
+                ]);
+            }
 
             $workgroup = Workgroup::create([
                 'name' => trim($validated['name']),

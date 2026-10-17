@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Observers\FirestoreMirrorObserver;
+use App\Services\FirestoreMirror;
 use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Support\ServiceProvider;
 
@@ -17,5 +19,9 @@ class AppServiceProvider extends ServiceProvider
         ServeCommand::$passthroughVariables = array_values(array_unique(
             array_merge(ServeCommand::$passthroughVariables, ['TEMP', 'TMP'])
         ));
+
+        foreach (FirestoreMirror::MODELS as $model) {
+            $model::observe(FirestoreMirrorObserver::class);
+        }
     }
 }

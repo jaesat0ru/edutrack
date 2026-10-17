@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -28,6 +29,18 @@ class CourseClass extends Model
     public function workgroups(): HasMany
     {
         return $this->hasMany(Workgroup::class);
+    }
+
+    /** The class roster: the students workgroups of this class are formed from. */
+    public function students(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'course_class_user')->withPivot('subject_id')->withTimestamps();
+    }
+
+    /** @return array<int, int> */
+    public function rosterIds(): array
+    {
+        return $this->students()->pluck('users.id')->map(fn ($id): int => (int) $id)->all();
     }
 
     /** Classes a lecturer teaches, or that hold one of their workgroups. */

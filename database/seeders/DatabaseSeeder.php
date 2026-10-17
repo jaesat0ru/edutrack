@@ -6,10 +6,6 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    public function run(): void
-    {
-        if (app()->environment('local')) {
-            $this->call(FirestoreSeeder::class);
-        }
-    }
+    // Intentionally empty: demo data is seeded explicitly with `php artisan db:seed --class=DemoSeeder`.
+    public function run(): void {}
 }

@@ -73,11 +73,16 @@ class AdminManagementAndRiskTest extends TestCase
         $member = $this->createUser(['role' => 'team_member', 'name' => 'Z Member']);
         $firstSubject = Subject::create(['code' => 'CS410', 'name' => 'Networks']);
         $secondSubject = Subject::create(['code' => 'CS411', 'name' => 'Security']);
+        $firstClass = \App\Models\CourseClass::create(['subject_id' => $firstSubject->id, 'name' => 'NET 1']);
+        $secondClass = \App\Models\CourseClass::create(['subject_id' => $secondSubject->id, 'name' => 'SEC 1']);
+        $firstClass->students()->attach([$leader->id, $member->id], ['subject_id' => $firstSubject->id]);
+        $secondClass->students()->attach([$leader->id, $member->id], ['subject_id' => $secondSubject->id]);
 
         $this->actingAs($admin)
             ->from(route('admin.workgroups'))
             ->post(route('admin.workgroups.store'), [
                 'subject_id' => $firstSubject->id,
+                'course_class_id' => $firstClass->id,
                 'name' => 'Network Team',
                 'lecturer_id' => $lecturer->id,
                 'team_leader_id' => $leader->id,
@@ -120,6 +125,7 @@ class AdminManagementAndRiskTest extends TestCase
         $this->actingAs($admin)
             ->put(route('admin.workgroups.update', $workgroup), [
                 'subject_id' => $secondSubject->id,
+                'course_class_id' => $secondClass->id,
                 'name' => 'Security Team',
                 'lecturer_id' => $lecturer->id,
                 'team_leader_id' => $leader->id,
@@ -138,6 +144,7 @@ class AdminManagementAndRiskTest extends TestCase
             ->from(route('admin.workgroups'))
             ->put(route('admin.workgroups.update', $workgroup), [
                 'subject_id' => $secondSubject->id,
+                'course_class_id' => $secondClass->id,
                 'name' => 'Security Team',
                 'lecturer_id' => $lecturer->id,
                 'team_leader_id' => $leader->id,

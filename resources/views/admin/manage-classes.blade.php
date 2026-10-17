@@ -8,6 +8,7 @@
     </div>
 
     @if (session('status'))<div class="admin-feedback admin-feedback--success">{{ session('status') }}</div>@endif
+    @if (session('warning'))<div class="admin-feedback admin-feedback--error">{{ session('warning') }}</div>@endif
     @if (session('error'))<div class="admin-feedback admin-feedback--error">{{ session('error') }}</div>@endif
     @if ($errors->any())<div class="admin-feedback admin-feedback--error">{{ $errors->first() }}</div>@endif
 
@@ -23,19 +24,21 @@
                     <label>Subject<select name="subject_id" required><option value="">Choose a subject</option>@foreach ($subjects as $subject)<option value="{{ $subject->id }}" @selected(old('subject_id') == $subject->id)>{{ $subject->code }} · {{ $subject->name }}</option>@endforeach</select></label>
                     <label>Class name<input name="name" value="{{ old('name') }}" maxlength="50" placeholder="e.g. SWE 6" required></label>
                     <label>Lecturer<select name="lecturer_id"><option value="">Unassigned</option>@foreach ($lecturers as $lecturer)<option value="{{ $lecturer->id }}" @selected(old('lecturer_id') == $lecturer->id)>{{ $lecturer->name }}</option>@endforeach</select></label>
+                    @include('admin.partials.class-student-picker', ['selected' => collect(old('student_ids', []))->map(fn ($id) => (int) $id)->all()])
                     <div class="admin-form-actions"><button class="admin-btn" type="submit">Save class</button></div>
                 </form>
             @endif
         </details>
         <div class="admin-table-wrap">
             <table class="admin-table">
-                <thead><tr><th>Subject</th><th>Class</th><th>Lecturer</th><th>Workgroups</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Subject</th><th>Class</th><th>Lecturer</th><th>Students</th><th>Workgroups</th><th>Actions</th></tr></thead>
                 <tbody>
                     @forelse ($classes as $class)
                         <tr>
                             <td>{{ $class->subject?->code }} · {{ $class->subject?->name }}</td>
                             <td><strong>{{ $class->name }}</strong></td>
                             <td>{{ $class->lecturer?->name ?? 'Unassigned' }}</td>
+                            <td>{{ $class->students_count }}</td>
                             <td>{{ $class->workgroups_count }}</td>
                             <td><div class="admin-row-actions">
                                 <details class="admin-edit-disclosure"><summary class="admin-action-btn">Edit</summary>
@@ -44,6 +47,7 @@
                                         <label>Subject<select name="subject_id" required>@foreach ($subjects as $subject)<option value="{{ $subject->id }}" @selected($class->subject_id == $subject->id)>{{ $subject->code }} · {{ $subject->name }}</option>@endforeach</select></label>
                                         <label>Class name<input name="name" value="{{ $class->name }}" maxlength="50" required></label>
                                         <label>Lecturer<select name="lecturer_id"><option value="">Unassigned</option>@foreach ($lecturers as $lecturer)<option value="{{ $lecturer->id }}" @selected($class->lecturer_id == $lecturer->id)>{{ $lecturer->name }}</option>@endforeach</select></label>
+                                        @include('admin.partials.class-student-picker', ['selected' => $class->students->pluck('id')->map(fn ($id) => (int) $id)->all()])
                                         <div class="admin-form-actions"><button class="admin-btn" type="submit">Save changes</button></div>
                                     </form>
                                 </details>
@@ -53,7 +57,7 @@
                             </div></td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="admin-empty">No classes yet. Click "Add class" to create the first one.</td></tr>
+                        <tr><td colspan="6" class="admin-empty">No classes yet. Click "Add class" to create the first one.</td></tr>
                     @endforelse
                 </tbody>
             </table>

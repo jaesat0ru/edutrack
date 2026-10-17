@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\CourseClass;
 use App\Models\Report;
 use App\Models\Subject;
 use App\Models\Task;
@@ -22,12 +23,12 @@ use RuntimeException;
  *   php artisan migrate:fresh
  *   php artisan db:seed --class=DemoSeeder
  *
- * Demo accounts all use DEMO_SEED_PASSWORD from .env (or the local default below).
+ * Every demo account uses the password "password".
  * The seeder refuses to run outside the local environment.
  */
 class DemoSeeder extends Seeder
 {
-    private const DEFAULT_PASSWORD = 'EduTrackDemo2026';
+    private const PASSWORD = 'password';
 
     public function run(ContributionService $contributions, HistoryService $history, PlagiarismService $plagiarism): void
     {
@@ -35,11 +36,7 @@ class DemoSeeder extends Seeder
             throw new RuntimeException('Demo data may only be seeded in the local environment.');
         }
 
-        $password = env('DEMO_SEED_PASSWORD', self::DEFAULT_PASSWORD);
-
-        if (! is_string($password) || strlen($password) < 8) {
-            throw new RuntimeException('DEMO_SEED_PASSWORD must be at least 8 characters.');
-        }
+        $password = self::PASSWORD;
 
         $make = fn (string $name, string $email, string $role): User => User::updateOrCreate(
             ['email' => $email],
@@ -56,13 +53,14 @@ class DemoSeeder extends Seeder
         $lecturer = $make('Sir Firdaus', 'lecturer@edutrack.test', 'lecturer');
 
         $subject = Subject::updateOrCreate(
-            ['code' => 'WAD201'],
-            ['name' => 'Web Application Development', 'lecturer_id' => $lecturer->id, 'credits' => 3, 'semester' => 'Sem 5']
+            ['code' => 'FYP02'],
+            ['name' => 'Final Year Project', 'lecturer_id' => $lecturer->id, 'credits' => 3, 'semester' => 'Sem 5']
         );
-        Subject::updateOrCreate(
-            ['code' => 'DBS202'],
-            ['name' => 'Database Systems', 'lecturer_id' => $lecturer->id, 'credits' => 3, 'semester' => 'Sem 5']
+        $class = CourseClass::updateOrCreate(
+            ['subject_id' => $subject->id, 'name' => 'DSWE 5'],
+            ['lecturer_id' => $lecturer->id]
         );
+        $roster = [];
 
         $groups = [
             'Alpha Team' => [
@@ -88,13 +86,20 @@ class DemoSeeder extends Seeder
 
             $workgroup = Workgroup::updateOrCreate(
                 ['name' => $groupName, 'subject_id' => $subject->id],
-                ['lecturer_id' => $lecturer->id, 'team_leader_id' => $leader->id, 'finalized_at' => null, 'final_report_id' => null]
+                ['course_class_id' => $class->id, 'lecturer_id' => $lecturer->id, 'team_leader_id' => $leader->id, 'finalized_at' => null, 'final_report_id' => null]
             );
-            $workgroup->members()->sync($members->pluck('id')->push($leader->id)->all());
+            $studentIds = $members->pluck('id')->push($leader->id)->all();
+            $workgroup->members()->sync($studentIds);
             $workgroup->tasks()->delete();
+
+            foreach ($studentIds as $studentId) {
+                $roster[$studentId] = ['subject_id' => $subject->id];
+            }
 
             $workgroups[$groupName] = [$workgroup, $leader, $members];
         }
+
+        $class->students()->sync($roster);
 
         $due = now()->addDays(3)->setTime(23, 59);
 

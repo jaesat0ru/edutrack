@@ -21,9 +21,9 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
-## Firestore development seed
+## Firestore mirror
 
-`php artisan firestore:seed` writes the local development fixtures to Firestore. `php artisan db:seed` invokes that seeder only when `APP_ENV=local`; in other environments it does not insert demo records. The Firestore seeder requires `FIRESTORE_SEED_PASSWORD` to be set to a password of at least 16 characters. Set that value only in your ignored local `.env`.
+MySQL is the source of truth. Run `php artisan firestore:mirror-all --prune` to copy every table to Firestore and delete stale `sql-*` documents (keep `php artisan queue:work` running for live updates). The only seeder is `DemoSeeder`; see `docs/development-seeding.md`.
 
 The application still uses its SQL/Eloquent models for login and normal application operations. Lecturers can create workgroups from the dashboard; each is written to SQL and to a `workgroups/sql-{id}` Firestore document containing its subject, students, and lecturer. Existing subjects can be selected or a new subject name entered. Tasks are stored beneath their Firestore workgroup at `workgroups/{workgroupDocumentId}/tasks/{taskId}`, with task name, deadline, assigned members, the task-specific team leader, and status. The task form's Subject-labeled entry is saved as the task name. Team Leader is stored only on that task's member entry; it does not change the student's account role. Students can be searched by typing their name, and only members of the selected lecturer workgroup can be assigned. To move existing documents from the former top-level `Tasks` collection, run `php artisan firestore:tasks-to-workgroups` to validate the transfer, then `php artisan firestore:tasks-to-workgroups --force` to move them. Firestore is not the general production datastore yet; complete and test the repository/authentication migration before relying on Firestore for other app flows.
 
