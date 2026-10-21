@@ -16,6 +16,15 @@ class RoleMiddleware
             abort(403, 'Access denied.');
         }
 
+        // An account deactivated by the admin is signed out on its next request.
+        if ($user->is_active === false) {
+            auth()->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->withErrors(['email' => 'This account has been deactivated. Please contact the administrator.']);
+        }
+
         return $next($request);
     }
 }

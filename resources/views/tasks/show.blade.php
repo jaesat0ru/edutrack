@@ -61,9 +61,9 @@
                 @endif
             </section>
 
-            @if ($canUpdate)
+            @if ($canUpdate && $isLeader)
                 <section class="card">
-                    <h2 class="eu-card-title">Update progress</h2>
+                    <h2 class="eu-card-title">Edit task</h2>
 
                     <form method="POST" action="{{ route('tasks.update', $task) }}" class="eu-form eu-form--two">
                         @csrf
@@ -71,11 +71,11 @@
 
                         <div class="eu-field eu-field--wide">
                             <label for="title">Title</label>
-                            <input id="title" type="text" name="title" value="{{ old('title', $task->title) }}" required {{ $isLeader ? '' : 'readonly' }}>
+                            <input id="title" type="text" name="title" value="{{ old('title', $task->title) }}" required>
                         </div>
 
                         <div class="eu-field eu-field--wide">
-                            <label for="description">What are you doing in this task?</label>
+                            <label for="description">Instructions for the member</label>
                             <textarea id="description" name="description">{{ old('description', $task->description) }}</textarea>
                         </div>
 
@@ -89,33 +89,78 @@
                                 @endforeach
                             </select>
                             @if ($task->requires_proof)
-                                <span class="eu-hint">Your work counts toward contribution only after the team leader approves your proof.</span>
+                                <span class="eu-hint">Done is set when you approve the member's proof. Progress follows the status.</span>
                             @endif
                         </div>
 
-                        @if ($isLeader)
+                        <div class="eu-field">
+                            <label for="due_date">Deadline</label>
+                            <input id="due_date" type="datetime-local" name="due_date"
+                                   value="{{ old('due_date', optional($task->due_date)->format('Y-m-d\\TH:i')) }}">
+                        </div>
+
+                        @if ((int) $task->assigned_to === (int) auth()->id())
                             <div class="eu-field">
-                                <label for="due_date">Deadline</label>
-                                <input id="due_date" type="datetime-local" name="due_date"
-                                       value="{{ old('due_date', optional($task->due_date)->format('Y-m-d\\TH:i')) }}">
+                                <label for="actual_hours">Hours worked</label>
+                                <input id="actual_hours" type="number" name="actual_hours" min="0" step="0.01"
+                                       value="{{ old('actual_hours', $task->actual_hours) }}">
+                                <span class="eu-hint">For your own record. Not used for scores.</span>
                             </div>
                         @endif
+
+                        <div class="eu-field eu-field--wide">
+                            <button type="submit" class="eu-btn">Save changes</button>
+                        </div>
+                    </form>
+                </section>
+            @elseif ($canUpdate)
+                {{-- A member moves their task like on the board; Done comes from the leader's approval. --}}
+                <section class="card">
+                    <h2 class="eu-card-title">Update progress</h2>
+
+                    @if ($task->status === 'completed')
+                        <p class="eu-hint">This task is Done. Your team leader approved your work.</p>
+                    @else
+                        <div class="eu-inline-form__row">
+                            @if ($task->status === 'pending')
+                                <form method="POST" action="{{ route('tasks.status', $task) }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="status" value="in_progress">
+                                    <button type="submit" class="eu-btn">Start working</button>
+                                </form>
+                            @else
+                                <form method="POST" action="{{ route('tasks.status', $task) }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="status" value="pending">
+                                    <button type="submit" class="eu-btn eu-btn--ghost">Move back to To do</button>
+                                </form>
+                            @endif
+                        </div>
+                        <p class="eu-hint" style="margin-top:10px">
+                            @if ($task->requires_proof)
+                                When your work is ready, upload it under <strong>Proof of work</strong>. The task becomes Done when your team leader approves it.
+                            @else
+                                Move the card on your board to Done when you finish.
+                            @endif
+                        </p>
+                    @endif
+
+                    <form method="POST" action="{{ route('tasks.update', $task) }}" class="eu-form" style="margin-top:20px">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="title" value="{{ $task->title }}">
+                        <input type="hidden" name="status" value="{{ $task->status }}">
 
                         <div class="eu-field">
                             <label for="actual_hours">Hours worked</label>
                             <input id="actual_hours" type="number" name="actual_hours" min="0" step="0.01"
                                    value="{{ old('actual_hours', $task->actual_hours) }}">
+                            <span class="eu-hint">For your own record. Not used for scores.</span>
                         </div>
 
-                        <div class="eu-field">
-                            <label for="completion_percentage">Completion (%)</label>
-                            <input id="completion_percentage" type="number" name="completion_percentage" min="0" max="100"
-                                   value="{{ old('completion_percentage', $task->completion_percentage) }}" required>
-                        </div>
-
-                        <div class="eu-field eu-field--wide">
-                            <button type="submit" class="eu-btn">Save changes</button>
-                        </div>
+                        <div><button type="submit" class="eu-btn eu-btn--ghost">Save hours</button></div>
                     </form>
                 </section>
             @endif

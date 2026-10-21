@@ -4,11 +4,77 @@
 
 @section('page-css')
     <link rel="stylesheet" href="{{ asset('css/cgpa-planner.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/cgpa-results.css') }}">
 @endsection
 
 @section('content')
 
     <h1 class="page-title">CGPA Planner</h1>
+
+    @if (session('status'))<div class="cr-alert cr-alert--success" role="status">{{ session('status') }}</div>@endif
+    @if ($errors->any())<div class="cr-alert cr-alert--error" role="alert">{{ $errors->first() }}</div>@endif
+
+    {{-- Real results the student enters after each semester. The calculator below is only a what-if. --}}
+    <section class="card cr-results">
+        <h2 class="card__title">My Semester Results</h2>
+        <hr class="section-divider">
+
+        <form method="POST" action="{{ route('cgpa-planner.results.store') }}" class="cr-form">
+            @csrf
+            <label class="cr-field">
+                <span>Semester</span>
+                <select name="semester" class="target-input" required>
+                    <option value="">Choose</option>
+                    @for ($sem = 1; $sem <= 8; $sem++)
+                        <option value="{{ $sem }}" @selected((int) old('semester') === $sem)>Semester {{ $sem }}</option>
+                    @endfor
+                </select>
+            </label>
+            <label class="cr-field">
+                <span>CGPA after that semester</span>
+                <input type="number" name="cgpa" step="0.01" min="0" max="4" class="target-input" placeholder="e.g. 3.25" value="{{ old('cgpa') }}" required>
+            </label>
+            <button type="submit" class="btn-update">Save</button>
+        </form>
+        <p class="cr-hint">Saving a semester again updates it. These results feed your Performance Prediction and the warnings on your dashboard.</p>
+
+        @if ($results->isEmpty())
+            <p class="cr-empty">No results yet. Add your CGPA after each semester.</p>
+        @else
+            <table class="cr-table">
+                <thead><tr><th>Semester</th><th>CGPA</th><th>Change</th><th></th></tr></thead>
+                <tbody>
+                    @foreach ($results as $index => $result)
+                        @php
+                            $previous = $index > 0 ? $results[$index - 1] : null;
+                            $change = $previous ? round((float) $result->cgpa - (float) $previous->cgpa, 2) : null;
+                        @endphp
+                        <tr>
+                            <td>Semester {{ $result->semester }}</td>
+                            <td><strong>{{ number_format((float) $result->cgpa, 2) }}</strong></td>
+                            <td>
+                                @if ($change === null)
+                                    <span class="cr-change">—</span>
+                                @elseif ($change > 0)
+                                    <span class="cr-change cr-change--up">▲ +{{ number_format($change, 2) }}</span>
+                                @elseif ($change < 0)
+                                    <span class="cr-change cr-change--down">▼ {{ number_format($change, 2) }}</span>
+                                @else
+                                    <span class="cr-change">0.00</span>
+                                @endif
+                            </td>
+                            <td class="cr-table__actions">
+                                <form method="POST" action="{{ route('cgpa-planner.results.destroy', $result) }}" onsubmit="return confirm('Remove your Semester {{ $result->semester }} result?')">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="cr-delete" aria-label="Remove Semester {{ $result->semester }} result">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </section>
 
     {{-- CGPA Calculator --}}
     <section class="card">
@@ -86,10 +152,13 @@
         <hr class="section-divider">
 
         <label for="targetInput" class="target-label">Enter your CGPA goal:</label>
-        <div class="target-input-row">
-            <input type="number" id="targetInput" step="0.01" min="0" max="4" placeholder="Enter your target" class="target-input">
-            <button type="button" id="updateTargetBtn" class="btn-update">Update</button>
-        </div>
+        <form method="POST" action="{{ route('cgpa-planner.goal.update') }}" class="target-input-row" id="goalForm"
+              data-latest-cgpa="{{ $latestCgpa !== null ? number_format((float) $latestCgpa, 2, '.', '') : '' }}">
+            @csrf
+            <input type="number" id="targetInput" name="cgpa_goal" step="0.01" min="0" max="4" placeholder="Enter your target" class="target-input"
+                   value="{{ old('cgpa_goal', $cgpaGoal !== null ? number_format((float) $cgpaGoal, 2, '.', '') : '') }}" required>
+            <button type="submit" id="updateTargetBtn" class="btn-update">Update</button>
+        </form>
 
         <div class="target-grid">
 
@@ -129,7 +198,12 @@
             <div class="target-box performance-box">
                 <h3 class="target-box__title">Performance Prediction</h3>
 
-                <p class="not-ready">There's nothing to show yet.</p>
+                @if ($prediction)
+                    <p class="cr-trend cr-trend--{{ strtolower($prediction['trend']) }}">{{ $prediction['trend'] }}</p>
+                    <p class="cr-trend__text">{{ $prediction['text'] }}</p>
+                @else
+                    <p class="cr-empty">Add at least two semester results to see your trend.</p>
+                @endif
             </div>
 
         </div>
@@ -160,9 +234,19 @@
             const displayValue = average === null ? '-' : average.toFixed(2);
             document.getElementById('estimatedGpa').textContent = displayValue;
             document.getElementById('estimatedCgpa').textContent = displayValue;
-            updateTargetMessage(average);
+            lastAverage = average;
+            updateTargetMessage(currentForGoal(average));
 
             return average;
+        }
+
+        // The goal is compared with the latest saved semester CGPA; without one, the calculator estimate.
+        let lastAverage = null;
+        const goalFormData = document.getElementById('goalForm').dataset.latestCgpa;
+        const latestSavedCgpa = goalFormData === '' ? null : parseFloat(goalFormData);
+
+        function currentForGoal(estimate) {
+            return latestSavedCgpa !== null ? latestSavedCgpa : estimate;
         }
 
         function updateTargetMessage(currentCgpa) {
@@ -271,31 +355,37 @@
         gaugeFill.style.strokeDasharray = GAUGE_ARC_LENGTH;
         gaugeFill.style.strokeDashoffset = GAUGE_ARC_LENGTH; // starts empty
 
-        document.getElementById('updateTargetBtn').addEventListener('click', function () {
+        // Matches the legend: the purple arc fills to your goal, the dark needle points at
+        // your current CGPA (gauge max is 4.00).
+        function drawGauge() {
+            const target = parseFloat(document.getElementById('targetInput').value);
+            const current = currentForGoal(lastAverage);
+            const validTarget = Number.isFinite(target) && target >= 0 && target <= 4;
+
+            gaugeFill.style.strokeDashoffset = GAUGE_ARC_LENGTH * (1 - (validTarget ? target / 4 : 0));
+            document.getElementById('gaugeGoalLabel').textContent = validTarget ? target.toFixed(2) : '-';
+
+            const angle = ((current === null ? 0 : Math.min(current, 4)) / 4 - 0.5) * 180; // -90deg (left) to +90deg (right)
+            document.getElementById('gaugeNeedle').style.transform = `rotate(${angle}deg)`;
+            document.getElementById('gaugeCurrentLabel').textContent = current === null ? '-' : current.toFixed(2);
+
+            updateTargetMessage(current);
+        }
+
+        // The Update button now saves the goal, so it is still there next time.
+        document.getElementById('goalForm').addEventListener('submit', function (event) {
             const target = parseFloat(document.getElementById('targetInput').value);
 
             if (isNaN(target) || target < 0 || target > 4) {
+                event.preventDefault();
                 alert('Please enter a valid target between 0.00 and 4.00.');
-                return;
             }
-
-            const fraction = target / 4; // gauge max is always 4.00
-
-            // Fill the arc up to the goal position
-            gaugeFill.style.strokeDashoffset = GAUGE_ARC_LENGTH * (1 - fraction);
-
-            const angle = (fraction - 0.5) * 180; // -90deg (left) to +90deg (right)
-            document.getElementById('gaugeNeedle').style.transform = `rotate(${angle}deg)`;
-
-            document.getElementById('gaugeGoalLabel').textContent = target.toFixed(2);
-
-
-            updateTargetMessage(calculateAverage());
         });
 
-        document.getElementById('targetInput').addEventListener('input', function () {
-            updateTargetMessage(calculateAverage());
-        });
+        document.getElementById('targetInput').addEventListener('input', drawGauge);
+        document.getElementById('cgpaRows').addEventListener('input', drawGauge);
+        document.getElementById('cgpaRows').addEventListener('change', drawGauge);
+        drawGauge();
     </script>
 
 @endsection

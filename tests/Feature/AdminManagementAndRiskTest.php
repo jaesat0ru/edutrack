@@ -96,8 +96,9 @@ class AdminManagementAndRiskTest extends TestCase
             ->assertOk()
             ->assertSee('Network Team')
             ->assertSee('A Leader')
-            ->assertSee('member_names')
-            ->assertDontSee('type="checkbox"');
+            // Members are now picked from a checklist of the class roster instead of typed names.
+            ->assertSee('name="member_ids[]"', false)
+            ->assertDontSee('name="member_names"', false);
         $this->assertDatabaseHas('workgroup_user', ['workgroup_id' => $workgroup->id, 'user_id' => $leader->id]);
         $this->assertDatabaseHas('workgroup_user', ['workgroup_id' => $workgroup->id, 'user_id' => $member->id]);
 
@@ -192,6 +193,16 @@ class AdminManagementAndRiskTest extends TestCase
             ]);
         }
 
+        // The leader finished their part, so the group has work to compare against
+        // and the student's 0% contribution counts as a warning sign.
+        Task::create([
+            'workgroup_id' => $workgroup->id,
+            'assigned_to' => $leader->id,
+            'title' => 'Leader part',
+            'status' => 'completed',
+            'completion_percentage' => 100,
+        ]);
+
         AcademicRecord::create(['user_id' => $student->id, 'cgpa' => 3.20, 'recorded_at' => '2026-08-30']);
         AcademicRecord::create(['user_id' => $student->id, 'cgpa' => 3.00, 'recorded_at' => '2026-09-30']);
 
@@ -205,7 +216,7 @@ class AdminManagementAndRiskTest extends TestCase
         $this->assertTrue($riskRow['academic_risk']['at_risk']);
         $this->assertSame(2, $riskRow['academic_risk']['overdue_task_count']);
         $this->assertSame(-0.2, $riskRow['academic_risk']['cgpa_change']);
-        $this->assertContains('contribution is below 25%', $riskRow['academic_risk']['reasons']);
+        $this->assertContains('contribution is only 0% (fair share is 50%)', $riskRow['academic_risk']['reasons']);
         $this->assertSame($student->id, $riskAlert['student_id']);
         $this->assertStringContainsString('At Risk Student is at risk', $riskAlert['message']);
 

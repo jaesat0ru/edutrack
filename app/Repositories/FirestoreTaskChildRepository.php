@@ -58,6 +58,18 @@ class FirestoreTaskChildRepository implements TaskChildRepository
         return $this->remember($collection, 'task:'.$taskId, fn (): array => $this->loadForTask($collection, $taskId));
     }
 
+    public function all(string $collection): array
+    {
+        return $this->remember($collection, 'all', function () use ($collection): array {
+            $records = [];
+            foreach ($this->collection($collection)->documents() as $snapshot) {
+                $records[] = $snapshot->data() + ['id' => $snapshot->id()];
+            }
+
+            return $records;
+        });
+    }
+
     private function loadForTask(string $collection, int|string $taskId): array
     {
         $records = [];

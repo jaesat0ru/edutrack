@@ -51,6 +51,11 @@ class InMemoryTaskChildRepository implements TaskChildRepository
     }
 
     /** Test helper: every stored record of a collection. */
+    public function all(string $collection): array
+    {
+        return $this->records($collection);
+    }
+
     public function records(string $collection): array
     {
         return array_values($this->records[$collection] ?? []);

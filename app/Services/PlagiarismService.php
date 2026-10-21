@@ -80,21 +80,21 @@ class PlagiarismService
     {
         $workgroup = $report->workgroup;
 
-        if ($workgroup === null || $workgroup->subject_id === null) {
+        if ($workgroup === null || ($workgroup->course_class_id === null && $workgroup->subject_id === null)) {
             return [];
         }
 
-        $peerWorkgroupIds = Workgroup::query()
-            ->where('subject_id', $workgroup->subject_id)
+        // Groups in the same class are compared; a group without a class falls back to its subject.
+        $peerReports = Workgroup::query()
+            ->when(
+                $workgroup->course_class_id !== null,
+                fn ($query) => $query->where('course_class_id', $workgroup->course_class_id),
+                fn ($query) => $query->where('subject_id', $workgroup->subject_id),
+            )
             ->whereKeyNot($workgroup->id)
-            ->pluck('id');
-
-        $peerReports = Report::query()
-            ->whereIn('workgroup_id', $peerWorkgroupIds)
-            ->whereRaw('LOWER(file_path) LIKE ?', ['%.pdf'])
-            ->latest()
             ->get()
-            ->unique('workgroup_id');
+            ->map(fn (Workgroup $peer): ?Report => $this->submissionFor($peer))
+            ->filter();
 
         $matches = [];
 
@@ -118,6 +118,102 @@ class PlagiarismService
         }
 
         return $matches;
+    }
+
+    /**
+     * The PDF that stands for a group: its final file when the leader submitted one,
+     * otherwise the newest PDF uploaded for it.
+     */
+    public function submissionFor(Workgroup $workgroup): ?Report
+    {
+        $final = $workgroup->final_report_id !== null ? $workgroup->finalReport : null;
+
+        if ($final !== null && str_ends_with(strtolower($final->file_path), '.pdf')) {
+            return $final;
+        }
+
+        return $workgroup->reports()
+            ->whereRaw('LOWER(file_path) LIKE ?', ['%.pdf'])
+            ->latest()
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    /**
+     * Compare two groups' PDFs, with the passages they share.
+     *
+     * @return array{score: float, risk: string, passages: array<int, string>, left_share: float, right_share: float}|array{error: string}
+     */
+    public function comparePair(Report $left, Report $right): array
+    {
+        $leftText = $left->extracted_text ?? $this->extractAndStore($left);
+        $rightText = $right->extracted_text ?? $this->extractAndStore($right);
+
+        if ($leftText === null || $rightText === null) {
+            $missing = $leftText === null ? $left : $right;
+
+            return ['error' => "No text could be read from \"{$missing->title}\". Check that the PDF has selectable text."];
+        }
+
+        $score = $this->similarity->score($leftText, $rightText);
+
+        return [
+            'score' => $score,
+            'risk' => self::risk($score),
+            ...$this->similarity->matchingPassages($leftText, $rightText),
+        ];
+    }
+
+    /**
+     * Every pair of groups in a list (one class), highest similarity first, and the groups
+     * that have no PDF yet.
+     *
+     * @param  iterable<Workgroup>  $workgroups
+     * @return array{pairs: array<int, array>, missing: array<int, string>}
+     */
+    public function compareGroups(iterable $workgroups): array
+    {
+        $ready = [];
+        $missing = [];
+
+        foreach ($workgroups as $workgroup) {
+            $report = $this->submissionFor($workgroup);
+            $text = $report ? ($report->extracted_text ?? $this->extractAndStore($report)) : null;
+
+            if ($text === null) {
+                $missing[] = $workgroup->name;
+            } else {
+                $ready[] = [$workgroup, $text];
+            }
+        }
+
+        $pairs = [];
+
+        for ($i = 0; $i < count($ready); $i++) {
+            for ($j = $i + 1; $j < count($ready); $j++) {
+                $score = $this->similarity->score($ready[$i][1], $ready[$j][1]);
+                $pairs[] = [
+                    'left' => ['id' => $ready[$i][0]->id, 'name' => $ready[$i][0]->name],
+                    'right' => ['id' => $ready[$j][0]->id, 'name' => $ready[$j][0]->name],
+                    'score' => $score,
+                    'risk' => self::risk($score),
+                ];
+            }
+        }
+
+        usort($pairs, fn (array $a, array $b): int => $b['score'] <=> $a['score']);
+
+        return ['pairs' => $pairs, 'missing' => $missing];
+    }
+
+    /** Same bands as the checker everywhere else: 60%+ High, 30%+ Medium. */
+    public static function risk(float $score): string
+    {
+        return match (true) {
+            $score >= 60 => 'High',
+            $score >= 30 => 'Medium',
+            default => 'Low',
+        };
     }
 
     private function extractAndStore(Report $report): ?string
@@ -144,11 +240,7 @@ class PlagiarismService
             return;
         }
 
-        $risk = match (true) {
-            $score >= 60 => 'High',
-            $score >= 30 => 'Medium',
-            default => 'Low',
-        };
+        $risk = self::risk($score);
 
         $this->history->recordForWorkgroup(
             $workgroup,

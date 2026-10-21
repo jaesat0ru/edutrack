@@ -9,6 +9,7 @@ class AcademicRecord extends Document
 {
     protected array $casts = [
         'cgpa' => 'decimal:2',
+        'semester' => 'integer',
         'recorded_at' => 'date',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',

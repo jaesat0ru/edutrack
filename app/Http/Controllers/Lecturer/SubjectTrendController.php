@@ -29,7 +29,10 @@ class SubjectTrendController extends Controller
         abort_unless($owns, 403, 'Access denied.');
 
         try {
+            // A lecturer sees only their own groups; another lecturer's groups stay private.
             $workgroups = $subject->workgroups()
+                ->when($user->role !== 'admin', fn ($query) => $query->where('lecturer_id', $user->id))
+                ->orderBy('name')
                 ->with('progressTrends')
                 ->get()
                 ->map(function ($workgroup): array {

@@ -173,6 +173,9 @@ document.addEventListener('DOMContentLoaded', () => {
             group.setAttribute('aria-pressed', String(selected));
         });
         workgroupInput.value = item.dataset.workgroupId;
+        // Show which group the uploaded PDF will belong to.
+        const selectedName = document.querySelector('#selected-group-name');
+        if (selectedName) selectedName.textContent = item.querySelector('strong').textContent;
     }));
     searchInput.addEventListener('input', filterGroups);
     subjectFilter.addEventListener('change', filterGroups);
@@ -234,6 +237,8 @@ document.addEventListener('DOMContentLoaded', () => {
             showMessage(check.details?.outcome === 'original'
                 ? 'No comparison data was available. The submission was marked as original.'
                 : 'Similarity report generated successfully.', true);
+            // Let the "Compare groups in a class" table show the new PDF without a page reload.
+            document.dispatchEvent(new CustomEvent('plagiarism:checked', { detail: { workgroupId: workgroupInput.value } }));
             fileInput.value = '';
             fileName.textContent = 'PDF only · Up to 5 MB';
         } catch (error) {

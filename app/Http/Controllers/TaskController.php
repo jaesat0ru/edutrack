@@ -21,6 +21,9 @@ class TaskController extends Controller
 {
     private const STATUSES = ['pending', 'in_progress', 'completed'];
 
+    /** Task progress is set by its status, so it cannot be typed in or faked. */
+    private const COMPLETION_BY_STATUS = ['pending' => 0, 'in_progress' => 50, 'completed' => 100];
+
     /**
      * "My Tasks": every task assigned to the signed-in student, shown as a board.
      */
@@ -158,9 +161,17 @@ class TaskController extends Controller
                 $this->assertAssigneeBelongsTo($task->workgroup, (int) $data['assigned_to']);
             }
         } else {
-            // Only the team leader can hand a task to somebody else.
-            unset($data['assigned_to']);
+            // A member only moves their task and records their hours. The leader's
+            // title, instructions and deadline stay as the leader wrote them.
+            $data = array_intersect_key($data, array_flip(['status', 'actual_hours']));
         }
+
+        if ($message = $this->statusChangeError($task, $data['status'])) {
+            throw ValidationException::withMessages(['status' => $message]);
+        }
+
+        // Progress follows the status; nobody types their own percentage.
+        $data['completion_percentage'] = self::COMPLETION_BY_STATUS[$data['status']];
 
         $task->update($data);
 
@@ -195,11 +206,7 @@ class TaskController extends Controller
             'status' => ['required', 'in:'.implode(',', self::STATUSES)],
         ]);
 
-        if ($validated['status'] === 'completed'
-            && $task->requires_proof
-            && ! $task->hasApprovedSubmission()) {
-            $message = 'This task becomes Done only after the team leader approves your proof.';
-
+        if ($message = $this->statusChangeError($task, $validated['status'])) {
             if ($request->expectsJson()) {
                 return response()->json(['message' => $message], 422);
             }
@@ -208,10 +215,7 @@ class TaskController extends Controller
         }
 
         $task->status = $validated['status'];
-
-        if ($task->status === 'completed') {
-            $task->completion_percentage = 100;
-        }
+        $task->completion_percentage = self::COMPLETION_BY_STATUS[$task->status];
 
         $task->save();
 
@@ -242,6 +246,29 @@ class TaskController extends Controller
         return redirect()
             ->route('workgroups.tasks.index', $workgroup)
             ->with('status', 'Task deleted successfully.');
+    }
+
+    /**
+     * Done comes only from the leader approving the proof, and approved work stays
+     * Done. Used by both the task form and the board, so neither is a way around it.
+     */
+    private function statusChangeError(Task $task, string $status): ?string
+    {
+        if (! $task->requires_proof || $status === $task->status) {
+            return null;
+        }
+
+        $approved = $task->hasApprovedSubmission();
+
+        if ($status === 'completed' && ! $approved) {
+            return 'This task becomes Done only after the team leader approves your proof.';
+        }
+
+        if ($status !== 'completed' && $approved) {
+            return 'This work was already approved, so the task stays Done.';
+        }
+
+        return null;
     }
 
     private function assertAssigneeBelongsTo(Workgroup $workgroup, int $userId): void

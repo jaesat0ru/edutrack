@@ -50,6 +50,30 @@
     @include('partials.eu-alerts')
 
     <div class="eu-stack">
+        @if ($canLead)
+            {{-- Proof waiting for the leader, so nothing sits unreviewed. --}}
+            @php $waiting = $tasks->filter(fn ($task) => $task->latestSubmission?->status === 'submitted')->values(); @endphp
+            <section class="card eu-review-box">
+                <h2 class="eu-card-title">Waiting for your review <small>{{ $waiting->count() }}</small></h2>
+                @if ($waiting->isEmpty())
+                    <p class="eu-empty">Nothing waiting. You're all caught up.</p>
+                @else
+                    <ul class="eu-review-list">
+                        @foreach ($waiting as $task)
+                            <li class="eu-review-list__item">
+                                <div>
+                                    <strong>{{ $task->latestSubmission->user?->name ?? $task->assignee?->name ?? 'A member' }}</strong>
+                                    · {{ $task->title }}
+                                    <small>submitted {{ $task->latestSubmission->created_at->diffForHumans() }}</small>
+                                </div>
+                                <a class="eu-btn eu-btn--small" href="{{ route('tasks.show', $task) }}">Review</a>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+        @endif
+
         <section class="card">
             <h2 class="eu-card-title">Parts approved <small>{{ $approvedCount }} of {{ $total }}</small></h2>
             <div class="eu-progress-row eu-progress--green" aria-label="Approved parts">
@@ -116,15 +140,19 @@
                                                 {{ match ($latest->status) { 'submitted' => 'Waiting for review', 'approved' => 'Approved', 'rejected' => 'Redo needed', default => $latest->status } }}
                                             </span>
                                             <div class="eu-item__when">{{ $latest->created_at->format('d M, h:i A') }}</div>
-                                            @if ($latest->file_path)
-                                                <div><a class="eu-link" href="{{ route('submissions.download', $latest) }}">{{ $latest->original_name ?? 'Download file' }}</a></div>
-                                            @endif
-                                            @if ($latest->link)
-                                                <div><a class="eu-link" href="{{ $latest->link }}" target="_blank" rel="noopener noreferrer">Open link</a></div>
-                                            @endif
-                                            @if ($latest->note)
-                                                <div class="eu-item__when">"{{ \Illuminate\Support\Str::limit($latest->note, 80) }}"</div>
-                                            @endif
+                                            {{-- The proof itself (file, link, note) is only for the uploader, the leader and the lecturer;
+                                                 teammates see the status only, the same rule as opening the file. --}}
+                                            @can('viewSubmissions', $task)
+                                                @if ($latest->file_path)
+                                                    <div><a class="eu-link" href="{{ route('submissions.download', $latest) }}">{{ $latest->original_name ?? 'Download file' }}</a></div>
+                                                @endif
+                                                @if ($latest->link)
+                                                    <div><a class="eu-link" href="{{ $latest->link }}" target="_blank" rel="noopener noreferrer">Open link</a></div>
+                                                @endif
+                                                @if ($latest->note)
+                                                    <div class="eu-item__when">"{{ \Illuminate\Support\Str::limit($latest->note, 80) }}"</div>
+                                                @endif
+                                            @endcan
                                         @elseif ($task->requires_proof)
                                             <span class="eu-badge eu-badge--waiting">Nothing submitted</span>
                                         @else

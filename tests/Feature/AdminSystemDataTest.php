@@ -71,7 +71,8 @@ class AdminSystemDataTest extends TestCase
     public function test_security_log_endpoint_reads_only_security_events(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $path = storage_path('logs/security-'.now()->format('Y-m-d').'.log');
+        // The test log folder (set in TestCase), so the real log is never overwritten or deleted.
+        $path = \App\Http\Controllers\Admin\SystemDataController::securityLogFile(now()->format('Y-m-d'));
         $directory = dirname($path);
         $createdDirectory = ! is_dir($directory);
 

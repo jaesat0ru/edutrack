@@ -11,24 +11,33 @@ use Illuminate\Support\Collection;
 
 class ContributionService
 {
-    private const COMPLETION_WEIGHT = 0.5;
-
-    private const ACTIVITY_WEIGHT = 0.5;
-
+    /**
+     * Each task's share of the group's approved work, and the group's progress.
+     * Completion only counts when the task needs no proof (older tasks) or its proof was approved.
+     * Hours a student types in are kept for their own record but never scored.
+     */
     public function recalculateForTask(Task $task): void
     {
         $tasks = Task::forWorkgroup($task->workgroup_id);
-        $totalHours = (float) $tasks->sum(fn (Task $workgroupTask): float => (float) ($workgroupTask->actual_hours ?? 0));
+        $approvedTaskIds = TaskSubmission::forTasks($tasks->pluck('id'))
+            ->filter(fn (TaskSubmission $submission): bool => $submission->status === TaskSubmission::STATUS_APPROVED)
+            ->pluck('task_id')
+            ->unique()
+            ->all();
+        $counted = $tasks->mapWithKeys(fn (Task $workgroupTask): array => [
+            $workgroupTask->id => ! $workgroupTask->requires_proof || in_array($workgroupTask->id, $approvedTaskIds, true)
+                ? (float) $workgroupTask->completion_percentage
+                : 0.0,
+        ]);
+        $totalCounted = (float) $counted->sum();
 
         foreach ($tasks as $workgroupTask) {
-            $score = $totalHours > 0
-                ? ((float) ($workgroupTask->actual_hours ?? 0) / $totalHours) * 100
-                : 0;
+            $score = $totalCounted > 0 ? ($counted[$workgroupTask->id] / $totalCounted) * 100 : 0;
 
             $workgroupTask->updateQuietly(['contribution_score' => round($score, 2)]);
         }
 
-        $averageCompletion = (int) round($tasks->avg('completion_percentage') ?? 0);
+        $averageCompletion = (int) round($counted->avg() ?? 0);
 
         $task->workgroup->progressTrends()->updateOrCreate(
             ['recorded_at' => today()],
@@ -37,9 +46,8 @@ class ContributionService
     }
 
     /**
-     * Calculate member contribution from normalized task completion and
-     * member-recorded task updates. If one source has no data, the available
-     * source supplies the full percentage until both sources are populated.
+     * Calculate member contribution as each member's share of the group's
+     * approved task completion. Task updates only decide Active / Inactive.
      *
      * @param  Collection<int, User>  $members
      * @return Collection<int, array{id: int, name: string, contribution: float, task_completion: float, activity_count: int, status: string}>
@@ -79,27 +87,15 @@ class ContributionService
                 'latest_activity_at' => $logs->max(fn (TaskActivityLog $log) => $log->created_at),
             ]);
         $totalCompletionPoints = (float) $taskStats->sum('completion_points');
-        $totalActivityCount = (int) $activityStats->sum('activity_count');
 
-        return $members->map(function (User $member) use ($taskStats, $activityStats, $totalCompletionPoints, $totalActivityCount): array {
+        return $members->map(function (User $member) use ($taskStats, $activityStats, $totalCompletionPoints): array {
             $taskStat = $taskStats->get($member->id);
             $activityStat = $activityStats->get($member->id);
             $completionPoints = (float) ($taskStat['completion_points'] ?? 0);
             $activityCount = (int) ($activityStat['activity_count'] ?? 0);
-            $hasCompletionData = $totalCompletionPoints > 0;
-            $hasActivityData = $totalActivityCount > 0;
-
-            $taskShare = $hasCompletionData ? $completionPoints / $totalCompletionPoints : 0;
-            $activityShare = $hasActivityData ? $activityCount / $totalActivityCount : 0;
-            $contribution = match (true) {
-                $hasCompletionData && $hasActivityData => (
-                    $taskShare * self::COMPLETION_WEIGHT
-                    + $activityShare * self::ACTIVITY_WEIGHT
-                ) * 100,
-                $hasCompletionData => $taskShare * 100,
-                $hasActivityData => $activityShare * 100,
-                default => 0,
-            };
+            // Only approved work counts. How often someone saves an update shows
+            // whether they are active, but it never raises their contribution.
+            $contribution = $totalCompletionPoints > 0 ? $completionPoints / $totalCompletionPoints * 100 : 0;
             $latestActivityAt = $activityStat['latest_activity_at'] ?? null;
             $isRecentlyActive = $latestActivityAt !== null
                 && \Illuminate\Support\Carbon::parse($latestActivityAt)->gte(now()->subDays(14));
@@ -156,5 +152,36 @@ class ContributionService
             'heatmap' => $heatmap,
             'participation' => $participation,
         ];
+    }
+
+    /**
+     * Whole-number percentages for display that still add up to 100 (largest remainder),
+     * so 33.3 / 33.3 / 33.3 shows as 34 / 33 / 33 instead of 33 / 33 / 33.
+     * Values that do not add up to about 100 (e.g. all 0%) are simply rounded.
+     *
+     * @param  array<int|string, float|int|string>  $values
+     * @return array<int|string, int>
+     */
+    public static function wholePercentages(array $values): array
+    {
+        $values = array_map(fn ($value): float => (float) $value, $values);
+
+        if (abs(array_sum($values) - 100) > 1) {
+            return array_map(fn (float $value): int => (int) round($value), $values);
+        }
+
+        $whole = array_map(fn (float $value): int => (int) floor($value), $values);
+        $left = 100 - array_sum($whole);
+        $remainders = array_map(fn (float $value): float => $value - floor($value), $values);
+        arsort($remainders);
+
+        foreach (array_keys($remainders) as $key) {
+            if ($left-- <= 0) {
+                break;
+            }
+            $whole[$key]++;
+        }
+
+        return $whole;
     }
 }

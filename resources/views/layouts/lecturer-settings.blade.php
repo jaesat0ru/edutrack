@@ -20,7 +20,7 @@
                 <span>{{ auth()->user()->course ?? 'Lecturer' }}</span>
             </div>
             <div class="avatar-menu">
-                <span class="user-avatar" aria-hidden="true">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
+                @include('partials.topbar-photo')
                 <div class="avatar-dropdown">
                     <a href="{{ route('settings') }}" class="avatar-dropdown__item" aria-current="page">Profile</a>
                     <div class="avatar-dropdown__divider"></div>

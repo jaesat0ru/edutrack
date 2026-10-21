@@ -1,0 +1,37 @@
+/* CGPA Planner: My Semester Results card and Performance Prediction.
+   Loaded after cgpa-planner.css; reuses its .target-input and .btn-update. */
+
+.cr-alert { margin: 0 0 16px; padding: 11px 14px; border: 1px solid; border-radius: 10px; font-size: 14px; }
+.cr-alert--success { border-color: #b9d8be; background: #eff8f0; color: #246b32; }
+.cr-alert--error { border-color: #e5baba; background: #fff1f1; color: #942727; }
+
+.cr-results { margin-bottom: 24px; }
+.cr-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.cr-field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.cr-field .target-input { min-width: 180px; }
+.cr-hint { margin: 10px 0 0; color: #74737c; font-size: 13px; }
+.cr-empty { margin: 16px 0 4px; color: #9a9a9a; font-size: 15px; font-style: italic; }
+
+.cr-table { width: 100%; max-width: 640px; margin-top: 16px; border-collapse: collapse; font-size: 15px; }
+.cr-table th { padding: 10px 12px; border-bottom: 2px solid #d2d2d2; color: #555; font-size: 13px; font-weight: 600; text-align: left; }
+.cr-table td { padding: 10px 12px; border-bottom: 1px solid #ececec; }
+.cr-table__actions { text-align: right; }
+.cr-table__actions form { margin: 0; }
+
+.cr-change { color: #74737c; font-weight: 600; }
+.cr-change--up { color: #2e7d32; }
+.cr-change--down { color: #c62828; }
+
+.cr-delete { padding: 5px 12px; border: 1px solid #e2baba; border-radius: 8px; background: #fff; color: #9a2f2f; font: inherit; font-size: 13px; cursor: pointer; }
+.cr-delete:hover { background: #fff1f1; }
+
+.cr-trend { display: inline-block; margin: 6px 0 8px; padding: 4px 14px; border: 2px solid; border-radius: 999px; font-size: 14px; font-weight: 700; }
+.cr-trend--improving { border-color: #65d34d; background: rgba(101, 211, 77, 0.2); color: #2e7d32; }
+.cr-trend--stable { border-color: #3c72be; background: rgba(60, 114, 190, 0.12); color: #24508f; }
+.cr-trend--declining { border-color: #e01f1f; background: rgba(224, 31, 31, 0.15); color: #c62828; }
+.cr-trend__text { margin: 0; color: #333; font-size: 14px; line-height: 1.5; }
+
+@media (max-width: 640px) {
+    .cr-form { flex-direction: column; align-items: stretch; }
+    .cr-field .target-input { min-width: 0; width: 100%; }
+}

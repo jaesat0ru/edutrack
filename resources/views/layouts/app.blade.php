@@ -21,11 +21,16 @@
                 <span class="topbar__program">{{ auth()->user()->course ?? '' }}</span>
             </div>
             <a href="{{ url('/settings') }}" class="topbar__avatar-link" aria-label="Go to Settings">
+                @if (auth()->user()?->profile_photo_path)
+                    {{-- The photo uploaded in Settings; the grey icon is only for users without one. --}}
+                    <img src="{{ \App\Support\UploadUrl::publicFile(auth()->user()->profile_photo_path) }}" alt="" class="topbar__avatar">
+                @else
                 <svg viewBox="0 0 100 100" class="topbar__avatar">
                     <circle cx="50" cy="50" r="50" fill="#dcdcdc"></circle>
                     <circle cx="50" cy="38" r="18" fill="#9e9e9e"></circle>
                     <path d="M50 60c-22 0-38 14-38 30v10h76v-10c0-16-16-30-38-30z" fill="#9e9e9e"></path>
                 </svg>
+                @endif
             </a>
         </div>
     </header>
@@ -39,18 +44,21 @@
                     <span>Dashboard</span>
                 </a>
                 @php
-                    $navLedGroup = auth()->user()?->ledWorkgroups()->orderBy('name')->first(['id', 'name']);
+                    // One "Manage" link per group the student leads (a student can lead in several subjects).
+                    $navLedGroups = auth()->user()?->ledWorkgroups()->with('subject:id,code')->orderBy('name')->get(['id', 'name', 'subject_id']) ?? collect();
+                    $routeGroup = request()->route('workgroup');
+                    $currentGroupId = (int) ($routeGroup instanceof \App\Models\Workgroup ? $routeGroup->id : $routeGroup);
                 @endphp
                 <a href="{{ route('tasks.index') }}" class="sidebar__link {{ request()->routeIs('tasks.*') ? 'sidebar__link--active' : '' }}">
                     <img src="{{ asset('icons/clipboard-text.png') }}" alt="" class="sidebar__link-icon">
                     <span>My Tasks</span>
                 </a>
-                @if ($navLedGroup)
-                    <a href="{{ route('workgroups.tasks.index', $navLedGroup) }}" class="sidebar__link {{ request()->routeIs('workgroups.tasks.*') ? 'sidebar__link--active' : '' }}">
+                @foreach ($navLedGroups as $navLedGroup)
+                    <a href="{{ route('workgroups.tasks.index', $navLedGroup) }}" class="sidebar__link {{ request()->routeIs('workgroups.tasks.*') && $currentGroupId === (int) $navLedGroup->id ? 'sidebar__link--active' : '' }}">
                         <img src="{{ asset('icons/people.png') }}" alt="" class="sidebar__link-icon">
-                        <span>Manage Group</span>
+                        <span>{{ $navLedGroups->count() > 1 ? 'Manage '.($navLedGroup->subject?->code ?? $navLedGroup->name) : 'Manage Group' }}</span>
                     </a>
-                @endif
+                @endforeach
                 <a href="{{ route('contribution.index') }}" class="sidebar__link {{ request()->routeIs('contribution.index') ? 'sidebar__link--active' : '' }}">
                     <img src="{{ asset('icons/people.png') }}" alt="" class="sidebar__link-icon">
                     <span>Contribution</span>

@@ -1,0 +1,27 @@
+/* Settings → Privacy & Security: the "Login activity" and "Data sharing consent" rows open in place.
+   Loaded after settings.css (.privacy-row, .privacy-label) and settings-alerts.css (.sa-help). */
+
+.sp-details > summary { display: flex; flex-direction: column; list-style: none; position: relative; padding-right: 28px; }
+.sp-details > summary::-webkit-details-marker { display: none; }
+.sp-details > summary::after { content: ""; position: absolute; right: 6px; top: 6px; width: 8px; height: 8px; border-right: 2px solid #74737c; border-bottom: 2px solid #74737c; transform: rotate(45deg); transition: transform .15s ease; }
+.sp-details[open] > summary::after { transform: rotate(-135deg); top: 10px; }
+.sp-details > summary:focus-visible { outline: 2px solid #5938d9; outline-offset: 4px; border-radius: 6px; }
+
+.sp-body { margin-top: 12px; padding: 14px 16px; border-radius: 12px; background: #f6f5fb; cursor: default; }
+.sp-heading { margin: 0 0 8px; color: #4a2ec2; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.sp-heading:not(:first-child) { margin-top: 16px; }
+
+.sp-list { margin: 0; padding: 0; list-style: none; }
+.sp-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid #e6e3f2; font-size: 14px; line-height: 1.45; }
+.sp-list li:last-child { border-bottom: 0; }
+.sp-list small { flex-shrink: 0; color: #74737c; font-size: 13px; }
+.sp-list--plain li { display: block; }
+
+.sp-warn span { color: #b3261e; font-weight: 600; }
+.sp-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #e4dffa; color: #4a2ec2; font-size: 11px; font-weight: 700; vertical-align: 1px; }
+.sp-empty { margin: 10px 0 0; color: #74737c; font-size: 13px; }
+.sp-heading + .sp-empty { margin-top: 0; }
+
+@media (max-width: 640px) {
+    .sp-list li { flex-direction: column; gap: 2px; }
+}

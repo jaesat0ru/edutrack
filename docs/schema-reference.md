@@ -65,7 +65,7 @@ Belongs to a workgroup and stores a dated completion percentage.
 
 ### academic_records
 
-Stores dated CGPA snapshots for a student. The pair `user_id` and `recorded_at` is unique, so a lecturer's same-day correction updates that day's snapshot.
+Stores dated CGPA snapshots for a student. The pair `user_id` and `recorded_at` is unique, so a lecturer's same-day correction updates that day's snapshot. A nullable integer `semester` (1-8) holds the student's own per-semester CGPA result; one record per student and semester is kept by `CgpaController`.
 
 ### history_events
 
@@ -77,7 +77,7 @@ Members are the `member_ids` array on the workgroup document.
 
 ## User settings columns
 
-`app_users` documents also store `cgpa_goal` (decimal, nullable) and the notification preferences `notify_deadlines`, `notify_plagiarism`, `notify_contribution`, `notify_academic_risk`, `notify_email` (booleans). `extracted_text` on a report caches the plain text of an uploaded report for similarity checks.
+`app_users` documents also store `is_active` (boolean, default true; false blocks sign-in), `cgpa_goal` (decimal, nullable) and the notification preferences `notify_deadlines`, `notify_plagiarism`, `notify_contribution`, `notify_academic_risk`, `notify_email` (booleans, default true, set by `User::defaults()`). `extracted_text` on a report caches the plain text of an uploaded report for similarity checks.
 
 ## Relationships
 

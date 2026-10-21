@@ -36,6 +36,9 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        // Tests log in and out a lot. Keep those fake events out of the real security log.
+        config(['logging.channels.security.path' => storage_path('framework/testing/logs/security.log')]);
+
         // Tasks live in Firestore; tests use in-memory repositories unless they opt in to the emulator.
         $this->app->instance(TaskRepository::class, new InMemoryTaskRepository);
         $this->app->instance(TaskChildRepository::class, new InMemoryTaskChildRepository);

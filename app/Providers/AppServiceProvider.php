@@ -32,6 +32,7 @@ use App\Repositories\WorkgroupRepository;
 use App\Support\DocumentPresenceVerifier;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 use App\Repositories\FirestoreTaskRepository;
 use App\Repositories\TaskChildRepository;
 use App\Repositories\TaskRepository;
@@ -75,6 +76,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // One password rule for every form that sets a password. Logging in never checks it.
+        Password::defaults(fn () => Password::min(8)->letters()->numbers());
+
         // `php artisan serve` drops TEMP/TMP on Windows, so PHP cannot save uploads.
         ServeCommand::$passthroughVariables = array_values(array_unique(
             array_merge(ServeCommand::$passthroughVariables, ['TEMP', 'TMP'])

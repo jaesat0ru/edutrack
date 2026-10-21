@@ -4,6 +4,7 @@
 
 @section('page-css')
     <link rel="stylesheet" href="{{ asset('css/lecturer-classes.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/lecturer-analytics.css') }}">
 @endsection
 
 @section('content')
@@ -28,4 +29,15 @@
             @endforeach
         </div>
     @endif
+
+    {{-- Subject Progress Trend (UC-12): one line per group, drawn from the trend data. --}}
+    <section class="dashboard-card la-trend" data-trend-url="{{ route('lecturer.subjects.trend', $subject) }}">
+        <h2 class="dashboard-card__title">Progress Trend</h2>
+        <p class="la-note">Approved progress of each of your groups in {{ $subject->code }} over time.</p>
+        <p class="lc-empty" data-trend-message>Loading…</p>
+        <div class="la-trend__chart" data-trend-chart hidden></div>
+        <ul class="la-trend__legend" data-trend-legend hidden></ul>
+    </section>
+
+    <script src="{{ asset('js/subject-trend.js') }}" defer></script>
 @endsection

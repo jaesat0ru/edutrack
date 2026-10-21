@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\Report;
 use App\Models\AcademicRecord;
 use App\Models\Task;
-use App\Models\User;
+use App\Models\TaskSubmission;use App\Models\User;
 use App\Models\Workgroup;
 use Illuminate\Support\Collection;
 
@@ -37,6 +37,11 @@ class GroupMonitoringService
     public function statsFor(Workgroup $workgroup): array
     {
         $tasks = $workgroup->tasks;
+        $approvedTaskIds = TaskSubmission::forTasks($tasks->pluck('id'))
+            ->filter(fn (TaskSubmission $submission): bool => $submission->status === TaskSubmission::STATUS_APPROVED)
+            ->pluck('task_id')
+            ->unique()
+            ->all();
         $members = $workgroup->members()->orderBy('name')->get();
         $cgpaRecords = AcademicRecord::query()
             ->whereIn('user_id', $members->pluck('id'))
@@ -44,7 +49,10 @@ class GroupMonitoringService
             ->get()
             ->groupBy('user_id');
 
-        $overallProgress = (int) round((float) ($tasks->avg('completion_percentage') ?? 0));
+        // Same rule as contribution: only work the team leader approved counts.
+        $overallProgress = (int) round((float) ($tasks->avg(
+            fn (Task $task): float => ! $task->requires_proof || in_array($task->id, $approvedTaskIds, true) ? (float) $task->completion_percentage : 0.0
+        ) ?? 0));
 
         $memberRows = $this->memberRows($workgroup, $members, $tasks, $cgpaRecords);
 
@@ -119,14 +127,17 @@ class GroupMonitoringService
     private function memberRows(Workgroup $workgroup, Collection $members, Collection $tasks, Collection $cgpaRecords): Collection
     {
         $contributions = $this->contributions->memberRowsFor($workgroup, $members)->keyBy('id');
+        // Before anyone has approved work, everyone is at 0%; that is not a warning sign yet.
+        $groupHasApprovedWork = $contributions->sum('contribution') > 0;
 
-        return $members->map(function (User $member) use ($tasks, $cgpaRecords, $contributions): array {
+        return $members->map(function (User $member) use ($tasks, $cgpaRecords, $contributions, $groupHasApprovedWork, $members): array {
             $assigned = $tasks->where('assigned_to', $member->id);
             $contribution = $contributions->get($member->id);
             $academicRisk = $this->academicRisk->assess(
                 $assigned,
                 $cgpaRecords->get($member->id, collect()),
-                $contribution['contribution'] ?? 0,
+                $groupHasApprovedWork ? (float) ($contribution['contribution'] ?? 0) : null,
+                $members->count(),
             );
 
             $overdue = $assigned->contains(

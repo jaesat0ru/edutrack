@@ -1,0 +1,39 @@
+/* Shared by the admin pages and the lecturer dashboard: profile photos and the
+   searchable student checklist used in Create Workgroup / Assign Task / classes. */
+
+.admin-picker[hidden], .admin-picker [hidden] { display: none !important; }
+
+/* ---------- Avatars ---------- */
+
+.admin-avatar { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; border-radius: 50%; object-fit: cover; color: #fff; font-weight: 600; line-height: 1; background: #b9b6c4; }
+.admin-avatar--xs { width: 20px; height: 20px; font-size: 10px; }
+.admin-avatar--sm { width: 28px; height: 28px; font-size: 12px; }
+.admin-avatar--md { width: 36px; height: 36px; font-size: 15px; }
+.admin-avatar--lg { width: 40px; height: 40px; font-size: 16px; }
+.admin-avatar--c0 { background: #5938d9; }
+.admin-avatar--c1 { background: #3c72be; }
+.admin-avatar--c2 { background: #1f9e86; }
+.admin-avatar--c3 { background: #e8952e; }
+.admin-avatar--c4 { background: #d9481f; }
+.admin-avatar--c5 { background: #907ce3; }
+
+/* ---------- Student picker (classes & workgroups) ---------- */
+
+.admin-picker { min-width: 0; margin: 0; padding: 0; border: 0; }
+.admin-picker legend { margin-bottom: 6px; padding: 0; }
+.admin-picker__bar { display: flex; align-items: center; gap: 10px; }
+.admin-picker__bar .admin-modal__input { flex: 1; }
+.admin-picker__count { color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.admin-picker__list { display: grid; gap: 2px; max-height: 230px; margin-top: 8px; padding: 6px; overflow: auto; border-radius: 14px; background: #fff; }
+.admin-picker__item { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; color: #1a1a1a; font-size: 13px; cursor: pointer; }
+.admin-picker__item:hover { background: #f0eef8; }
+.admin-picker__item input[type="checkbox"] { flex: 0 0 16px; width: 16px; height: 16px; margin: 0; accent-color: var(--au-purple, #5938d9); }
+.admin-picker__text { display: grid; min-width: 0; gap: 1px; font-weight: 500; }
+.admin-picker__text small { overflow: hidden; color: #777; font-size: 11px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.admin-picker__tag { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: var(--au-purple-soft, #e4dffa); color: #4a2ec2; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.admin-picker__tag + .admin-picker__tag { margin-left: 4px; }
+.admin-picker__tag--warn { background: #fff1d6; color: #8a4b00; }
+.admin-picker__warning { margin: 0 0 8px; padding: 10px 12px; border-radius: 10px; background: #fff1d6; color: #6b3a00; font-size: 13px; }
+.admin-picker__warning a { color: inherit; font-weight: 700; }
+.admin-picker__empty { margin: 0; padding: 8px; color: #777; font-size: 13px; }
+.admin-picker > .admin-picker__empty { padding: 4px 0; color: rgba(255, 255, 255, 0.85); }

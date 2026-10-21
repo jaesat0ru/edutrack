@@ -27,7 +27,10 @@ class PasswordResetController extends Controller
             ]);
         }
 
-        return back()->with('status', __($status));
+        // Tell people where to look, so a reset email in Spam is not mistaken for "not sent".
+        $minutes = (int) config('auth.passwords.'.config('auth.defaults.passwords').'.expire', 60);
+
+        return back()->with('status', "We've sent a reset link to your email. If you don't see it within a few minutes, check your Spam folder. The link works for {$minutes} minutes.");
     }
 
     public function reset(Request $request): RedirectResponse
@@ -35,7 +38,7 @@ class PasswordResetController extends Controller
         $request->validate([
             'token' => ['required'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', PasswordRule::min(8)],
+            'password' => ['required', 'confirmed', PasswordRule::defaults()],
         ]);
 
         $status = Password::reset(

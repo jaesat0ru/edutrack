@@ -67,12 +67,23 @@
                     </section>
                 </div>
 
+                <section class="eu-leader-trend" aria-label="Approved progress over time">
+                    <h3>Approved progress over time</h3>
+                    @php $groupTrend = $ledTrends[$workgroup['workgroup_id']] ?? collect(); @endphp
+                    @if ($groupTrend->isEmpty())
+                        <p class="team-dashboard__empty team-dashboard__empty--compact">No progress recorded yet. It appears when you approve your members' work.</p>
+                    @else
+                        @include('dashboard.partials.line-chart', ['points' => $groupTrend, 'label' => 'Approved progress of '.$workgroup['name'].' over time', 'height' => 180])
+                    @endif
+                </section>
+
                 <section class="team-members" aria-label="Member contributions">
                     <h3>Member contributions</h3>
+                    @php $shownContribution = \App\Services\ContributionService::wholePercentages(collect($workgroup['members'])->pluck('contribution')->all()); @endphp
                     @forelse ($workgroup['members'] as $member)
                         <div class="team-member">
                             <span>{{ $member['name'] }}</span>
-                            <span>{{ number_format($member['contribution'], 2) }}</span>
+                            <span>{{ $shownContribution[$loop->index] ?? 0 }}%</span>
                         </div>
                     @empty
                         <p class="team-dashboard__empty team-dashboard__empty--compact">No data available</p>
@@ -88,5 +99,12 @@
         @empty
             <div class="team-dashboard__empty" role="status">No data available</div>
         @endforelse
+    </section>
+
+    {{-- A leader is also a student with their own tasks, status and trends. --}}
+    <section class="eu-own-work" aria-labelledby="own-work-title">
+        <p class="team-dashboard__eyebrow">YOUR OWN WORK</p>
+        <h2 class="page-title" id="own-work-title">My Own Work</h2>
+        @include('dashboard.partials.my-overview')
     </section>
 @endsection

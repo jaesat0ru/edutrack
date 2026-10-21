@@ -1,0 +1,92 @@
+/* Lecturer analytics: progress reports (screen + print) and the subject progress trend.
+   Loaded after lecturer-dashboard.css / lecturer-classes.css; reuses their cards and buttons. */
+
+.la-heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.la-heading-actions form { margin: 0; }
+.la-button { font: inherit; font-weight: 600; cursor: pointer; }
+.la-button--small { padding: 6px 14px; font-size: 13px; white-space: nowrap; }
+
+.la-alert { margin: 14px 0 0; padding: 11px 14px; border: 1px solid; border-radius: 10px; font-size: 14px; }
+.la-alert--success { border-color: #b9d8be; background: #eff8f0; color: #246b32; }
+.la-alert--error { border-color: #e5baba; background: #fff1f1; color: #942727; }
+
+.la-note { margin: 6px 0 0; color: #74737c; font-size: 13px; }
+
+/* Academic status pills on Group Monitoring (sit on .status-pill from lecturer-dashboard.css). */
+.la-pill--on_track { border-color: #65d34d; background: rgba(101, 211, 77, 0.2); color: #2e7d32; }
+.la-pill--needs_attention { border-color: #e48500; background: rgba(228, 133, 0, 0.18); color: #8a4b00; }
+.la-pill--at_risk { border-color: #e01f1f; background: rgba(224, 31, 31, 0.2); color: #c62828; }
+.la-pill-why { display: block; max-width: 220px; margin-top: 4px; color: #74737c; font-size: 11px; line-height: 1.35; }
+
+/* ---------- Report list on Group Monitoring ---------- */
+
+.la-reports-card { margin-top: 20px; }
+.la-report-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.la-report-list__item { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid #e5e5e5; }
+.la-report-list__item:last-child { border-bottom: 0; }
+.la-report-list__item strong { display: block; font-size: 14px; }
+.la-report-list__item small { color: #74737c; font-size: 12px; }
+
+/* ---------- Report page ---------- */
+
+.la-report { margin-top: 16px; padding: 28px 32px; border-radius: 16px; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); }
+.la-report__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 2px solid #5938d9; }
+.la-report__eyebrow { margin: 0 0 4px; color: #5938d9; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.la-report__title { margin: 0; font-size: 24px; }
+.la-report__meta { margin: 6px 0 0; color: #555; font-size: 13px; }
+
+.la-report__stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 20px 0 8px; }
+.la-stat { padding: 14px 16px; border: 1.5px solid #e4dffa; border-radius: 12px; background: #faf9fe; }
+.la-stat span { display: block; color: #74737c; font-size: 12px; }
+.la-stat strong { display: block; margin-top: 4px; color: #1a1a1a; font-size: 20px; }
+
+.la-report__section { margin-top: 24px; }
+.la-report__section h2 { margin: 0 0 10px; font-size: 16px; }
+
+.la-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.la-table th { padding: 10px; background: #f0eef8; color: #3b2a8a; font-size: 12px; font-weight: 700; text-align: left; text-transform: uppercase; }
+.la-table td { padding: 10px; border-bottom: 1px solid #ececec; vertical-align: middle; }
+
+.la-bar { display: inline-block; width: 120px; height: 8px; margin-right: 8px; overflow: hidden; border-radius: 999px; background: #e8e5f1; vertical-align: middle; }
+.la-bar__fill { display: block; height: 100%; border-radius: 999px; background: #5938d9; }
+
+.la-alert-list { margin: 0; padding-left: 20px; }
+.la-alert-list li { margin: 4px 0; color: #942727; font-size: 14px; }
+
+/* ---------- Subject progress trend ---------- */
+
+.la-trend { margin-top: 24px; }
+.la-trend__chart { margin-top: 12px; }
+.la-trend__svg { display: block; width: 100%; height: auto; max-height: 300px; }
+.la-trend__grid { stroke: #e5e5e5; stroke-width: 1; }
+.la-trend__axis { fill: #74737c; font-size: 11px; }
+.la-trend__legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.la-trend__legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+.la-trend [hidden] { display: none !important; }
+
+@media (max-width: 720px) {
+    .la-report { padding: 20px 16px; }
+    .la-report__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .la-report-list__item { align-items: flex-start; flex-direction: column; }
+}
+
+/* ---------- Print / Save as PDF: only the report itself ---------- */
+
+@media print {
+    .topbar, .sidebar, .la-no-print { display: none !important; }
+    body, .workspace, .main-content { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+    .la-report { margin: 0; padding: 0; box-shadow: none; }
+    .la-report__section, .la-table tr { break-inside: avoid; }
+    .la-bar, .la-bar__fill, .la-table th, .la-stat { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Group monitoring heading: the leader line lives under the title, so wrapped buttons never cover it. */
+.la-monitor-head { align-items: flex-start; margin-bottom: 20px; }
+.la-monitor-head .page-heading { margin-bottom: 0; }
+.la-monitor-head__sub { margin: 6px 0 0; color: #74737c; font-size: 14px; }
+
+/* Stat card values coloured by meaning. */
+.stat-card__value.la-tone--good { color: #2e7d32; }
+.stat-card__value.la-tone--warn { color: #e48500; }
+.stat-card__value.la-tone--bad { color: #c62828; }
+.stat-card__value.la-tone--none { color: #74737c; }

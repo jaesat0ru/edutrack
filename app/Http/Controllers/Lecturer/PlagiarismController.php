@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Lecturer;
 
 use App\Http\Controllers\Controller;
+use App\Models\CourseClass;
 use App\Models\PlagiarismCheck;
 use App\Models\Report;
 use App\Models\Workgroup;
@@ -28,7 +29,7 @@ class PlagiarismController extends Controller
             ->where('lecturer_id', $lecturerId)
             ->with('subject:id,code,name')
             ->orderBy('name')
-            ->get(['id', 'subject_id', 'lecturer_id', 'name']);
+            ->get(['id', 'subject_id', 'course_class_id', 'lecturer_id', 'name']);
 
         // Workgroups live in Firestore, so the lecturer's reports are matched by workgroup id.
         $lecturerGroupIds = Workgroup::query()->where('lecturer_id', $lecturerId)->pluck('id')->all();
@@ -62,7 +63,106 @@ class PlagiarismController extends Controller
             'checks' => $checks,
             'latestScore' => $latestScore === null ? null : (float) $latestScore,
             'finalReports' => $finalReports,
+            'classes' => $this->classesWithGroups($lecturerId),
         ]);
+    }
+
+    /**
+     * Compare two groups of the same class: score and the passages they share.
+     */
+    public function compare(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'left' => ['required', 'integer', 'exists:workgroups,id'],
+            'right' => ['required', 'integer', 'exists:workgroups,id', 'different:left'],
+        ], ['right.different' => 'Choose two different groups.']);
+
+        $left = Workgroup::findOrFail($validated['left']);
+        $right = Workgroup::findOrFail($validated['right']);
+        Gate::authorize('view', $left);
+        Gate::authorize('view', $right);
+
+        if ($left->course_class_id === null || $left->course_class_id !== $right->course_class_id) {
+            return response()->json(['message' => 'Choose two groups from the same class.'], 422);
+        }
+
+        foreach ([$left, $right] as $group) {
+            if ($this->plagiarism->submissionFor($group) === null) {
+                return response()->json(['message' => "{$group->name} has no PDF yet. The team leader submits the final file, or you can upload one below."], 422);
+            }
+        }
+
+        $leftReport = $this->plagiarism->submissionFor($left);
+        $rightReport = $this->plagiarism->submissionFor($right);
+        $result = $this->plagiarism->comparePair($leftReport, $rightReport);
+
+        if (isset($result['error'])) {
+            return response()->json(['message' => $result['error']], 422);
+        }
+
+        return response()->json([
+            'left' => ['id' => $left->id, 'name' => $left->name, 'file' => $leftReport->title],
+            'right' => ['id' => $right->id, 'name' => $right->name, 'file' => $rightReport->title],
+            ...$result,
+        ]);
+    }
+
+    /**
+     * Compare every pair of this lecturer's groups in one class.
+     */
+    public function compareClass(Request $request, CourseClass $courseClass): JsonResponse
+    {
+        $groups = Workgroup::query()
+            ->where('course_class_id', $courseClass->id)
+            ->where('lecturer_id', $request->user()->id)
+            ->with('finalReport')
+            ->orderBy('name')
+            ->get();
+
+        if ($groups->isEmpty()) {
+            return response()->json(['message' => 'You have no groups in this class.'], 403);
+        }
+
+        $groups->each(fn (Workgroup $group) => Gate::authorize('view', $group));
+
+        return response()->json($this->plagiarism->compareGroups($groups));
+    }
+
+    /**
+     * The lecturer's classes, each with its groups and the PDF that would be compared.
+     *
+     * @return \Illuminate\Support\Collection<int, array{id: int, label: string, groups: array<int, array>}>
+     */
+    private function classesWithGroups(int $lecturerId)
+    {
+        return Workgroup::query()
+            ->where('lecturer_id', $lecturerId)
+            ->whereNotNull('course_class_id')
+            ->with(['courseClass:id,name,subject_id', 'subject:id,code', 'finalReport'])
+            ->orderBy('name')
+            ->get()
+            ->groupBy('course_class_id')
+            ->map(function ($groups, $classId): array {
+                $first = $groups->first();
+
+                return [
+                    'id' => (int) $classId,
+                    'label' => trim(($first->subject?->code ?? '').' · '.$first->classLabel(), ' ·'),
+                    'groups' => $groups->map(function (Workgroup $group): array {
+                        $report = $this->plagiarism->submissionFor($group);
+
+                        return [
+                            'id' => $group->id,
+                            'name' => $group->name,
+                            'file' => $report?->title,
+                            'final' => $report !== null && $report->id === $group->final_report_id,
+                            'date' => $report?->created_at?->format('d M Y'),
+                        ];
+                    })->values()->all(),
+                ];
+            })
+            ->sortBy('label', SORT_NATURAL)
+            ->values();
     }
 
     /**

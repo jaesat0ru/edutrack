@@ -28,7 +28,7 @@ class AdminUserCrudTest extends TestCase
                 'institution' => 'EduTrack University',
                 'course' => 'Computing',
                 'role' => 'lecturer',
-                'password' => 'secure-local-password',
+                'password' => 'secure-local-password1',
             ])
             ->assertCreated()
             ->assertJsonPath('user.role', 'lecturer')
@@ -36,7 +36,7 @@ class AdminUserCrudTest extends TestCase
             ->json('user.id');
 
         $user = User::findOrFail($created);
-        $this->assertTrue(Hash::check('secure-local-password', $user->password));
+        $this->assertTrue(Hash::check('secure-local-password1', $user->password));
 
         $this->getJson(route('admin.users.show', $user))
             ->assertOk()

@@ -191,7 +191,7 @@ abstract class Document implements Arrayable, JsonSerializable, UrlRoutable
     public function save(): bool
     {
         if (! $this->exists) {
-            $this->attributes = static::insertRecord(static::toStorageArray(static::defaults() + $this->attributes));
+            $this->attributes = static::insertRecord(static::toStorageArray($this->attributes + static::defaults()));
             $this->exists = true;
             $this->dirty = [];
 

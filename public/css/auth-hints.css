@@ -1,0 +1,8 @@
+/* Small grey help text under a field on the sign-up page (e.g. the password rule).
+   Same size and spacing as .form-error in login.css, but grey instead of red. */
+.form-hint { display: block; margin-top: 6px; color: #6b6b72; font-size: 12px; }
+
+/* Microsoft Edge adds its own "show password" eye inside password fields. Our pages
+   already have one (.password-toggle), so Edge's is hidden to avoid two eyes overlapping. */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear { display: none; }

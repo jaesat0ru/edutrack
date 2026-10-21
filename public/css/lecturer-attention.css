@@ -1,0 +1,9 @@
+/* Lecturer dashboard sidebar: the group dot shows the group's most serious academic status,
+   like the Active / Low Participation dot in the Figma. Green is the default from lecturer-dashboard.css. */
+
+.lat-dot--on_track { background: #4caf50; }
+.lat-dot--needs_attention { background: #e48500; }
+.lat-dot--at_risk { background: #e01f1f; }
+
+.lat-text--needs_attention { color: #8a4b00; font-weight: 700; }
+.lat-text--at_risk { color: #c62828; font-weight: 700; }

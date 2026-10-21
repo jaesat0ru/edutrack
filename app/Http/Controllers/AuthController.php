@@ -21,28 +21,27 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'password' => ['required', 'confirmed', Password::defaults()],
             'institution' => ['required', 'string', 'max:255'],
             'course' => ['required', 'string', 'max:255'],
-            'account_type' => ['required', 'in:student,lecturer'],
         ]);
 
-        $role = $validated['account_type'] === 'lecturer' ? 'lecturer' : 'team_member';
-
-        $user = User::create([
+        // Sign-up is for students only. Lecturer and admin accounts are created by the
+        // admin (+ Add user), so any submitted role or account type is ignored.
+        User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'institution' => $validated['institution'],
             'course' => $validated['course'],
-            'role' => $role,
+            'role' => 'team_member',
         ]);
 
-        Auth::login($user);
-
-        $request->session()->regenerate();
-
-        return redirect()->route($role === 'lecturer' ? 'lecturer.dashboard' : 'student-dashboard');
+        // Not logged in automatically: the student confirms the new account by logging in.
+        // The email is filled in on the login page so only the password has to be typed.
+        return redirect()->route('login')
+            ->with('status', 'Account created! Please log in with your email and password.')
+            ->withInput(['email' => $validated['email']]);
     }
 
     public function showLogin()
@@ -52,31 +51,28 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
+        // Only email + password. The role is read from the account itself, so nobody picks
+        // "Lecturer" or "Admin" on the login page (an old account_type field is ignored).
         $credentials = $request->validate([
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
-            'account_type' => ['nullable', 'in:student,lecturer,admin'],
         ]);
-
-        $accountType = $credentials['account_type'] ?? null;
-        unset($credentials['account_type']);
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $user = $request->user();
 
-            if ($accountType !== null && ! $this->roleMatchesAccountType($user->role, $accountType)) {
-                Log::channel('security')->notice('login_rejected_role', [
-                    'user_id' => $user->id,
-                    'requested_account_type' => $accountType,
-                ]);
+            if (! $user->is_active) {
+                Log::channel('security')->notice('login_rejected_inactive', ['user_id' => $user->id]);
                 Auth::logout();
 
-                return back()->withErrors(['account_type' => $this->roleMismatchMessage($user->role)])->onlyInput('email');
+                return back()->withErrors(['email' => 'This account has been deactivated. Please contact the administrator.'])->onlyInput('email');
             }
 
             Log::channel('security')->info('login_succeeded', ['user_id' => $user->id]);
             $request->session()->regenerate();
 
+            // Each account goes to its own dashboard. Team leaders are students: who leads
+            // which group is decided per workgroup, so they use the student dashboard.
             $destination = match ($user->role) {
                 'admin' => route('admin.dashboard'),
                 'lecturer' => route('lecturer.dashboard'),
@@ -91,27 +87,9 @@ class AuthController extends Controller
         ]);
 
         return back()->withErrors([
-            'email' => 'The provided credentials do not match our records.',
+            // Same message whatever went wrong, so it never tells a stranger which emails exist.
+            'email' => 'The email or password is incorrect.',
         ])->onlyInput('email');
-    }
-
-    private function roleMatchesAccountType(string $role, string $accountType): bool
-    {
-        return match ($accountType) {
-            'student' => in_array($role, ['team_member', 'team_leader'], true),
-            'lecturer' => $role === 'lecturer',
-            'admin' => $role === 'admin',
-            default => true,
-        };
-    }
-
-    private function roleMismatchMessage(string $role): string
-    {
-        return match ($role) {
-            'lecturer' => 'This account is registered as a lecturer. Choose Lecturer to log in.',
-            'admin' => 'This account is registered as an administrator. Choose Admin to log in.',
-            default => 'This account is registered as a student. Choose Student to log in.',
-        };
     }
 
     public function logout(Request $request)

@@ -53,6 +53,10 @@ class ClassBrowserController extends Controller
         return view('lecturer.workgroup-monitor', [
             'workgroup' => $workgroup,
             'stats' => $monitoring->statsFor($workgroup),
+            'reports' => $workgroup->reports()
+                ->where('file_path', 'like', ReportController::GENERATED_PATH.'%')
+                ->latest()
+                ->get(['id', 'title', 'created_at']),
         ]);
     }
 }

@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Models\Workgroup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
@@ -139,14 +140,100 @@ class SystemDataController extends Controller
         ]);
     }
 
-    public function logs(): Response
+    /** Plain-English names for the events AuthController writes to the security log. */
+    private const EVENT_LABELS = [
+        'login_succeeded' => 'Login succeeded',
+        'login_failed' => 'Failed login (wrong email or password)',
+        'logout' => 'Logout',
+        'login_rejected_role' => 'Login blocked: wrong role chosen',
+        'login_rejected_inactive' => 'Login blocked: account deactivated',
+    ];
+
+    /**
+     * The daily security log file for a date, read from the logging config (the
+     * daily driver adds the date to the file name). Tests point this elsewhere so
+     * they never touch the real log.
+     */
+    public static function securityLogFile(string $date): string
     {
-        $file = storage_path('logs/security-'.now()->format('Y-m-d').'.log');
+        $info = pathinfo((string) config('logging.channels.security.path', storage_path('logs/security.log')));
+
+        return $info['dirname'].DIRECTORY_SEPARATOR.$info['filename'].'-'.$date.'.'.($info['extension'] ?? 'log');
+    }
+
+    /** @return array<int, string> all daily security log files */
+    public static function securityLogFiles(): array
+    {
+        return glob(self::securityLogFile('*')) ?: [];
+    }
+
+    public function logs(Request $request): Response|JsonResponse
+    {
+        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('date')) ? $request->query('date') : now()->format('Y-m-d');
+        $file = self::securityLogFile($date);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'date' => $date,
+                'dates' => collect(self::securityLogFiles())
+                    ->map(fn (string $path): ?string => preg_match('/(\d{4}-\d{2}-\d{2})\.\w+$/', $path, $match) ? $match[1] : null)
+                    ->filter()
+                    ->push(now()->format('Y-m-d'))
+                    ->unique()
+                    ->sortDesc()
+                    ->values(),
+                'rows' => $this->readableRows(is_file($file) ? $this->tail($file) : []),
+            ]);
+        }
 
         if (! is_file($file)) {
             return response('(no security events)', 200, ['Content-Type' => 'text/plain']);
         }
 
+        return response(implode("\n", $this->tail($file)), 200, ['Content-Type' => 'text/plain']);
+    }
+
+    /**
+     * Turn raw log lines into rows with a time, a plain event name and the person's
+     * name and email instead of "user_id 5". Newest first.
+     *
+     * @param  array<int, string>  $lines
+     */
+    private function readableRows(array $lines): array
+    {
+        $parsed = collect($lines)->map(function (string $line): ?array {
+            if (! preg_match('/^\[(?<time>[^\]]+)\]\s+\S+\.(?<level>[A-Z]+):\s+(?<event>\S+)\s*(?<context>\{.*\})?/', $line, $m)) {
+                return null;
+            }
+
+            $context = json_decode($m['context'] ?? '', true) ?: [];
+
+            return [
+                'time' => $m['time'],
+                'level' => strtolower($m['level']),
+                'event' => $m['event'],
+                'user_id' => $context['user_id'] ?? null,
+            ];
+        })->filter();
+
+        $people = \App\Models\User::query()
+            ->whereIn('id', $parsed->pluck('user_id')->filter()->unique())
+            ->get(['id', 'name', 'email'])
+            ->keyBy('id');
+
+        return $parsed->reverse()->map(fn (array $row): array => [
+            'time' => \Illuminate\Support\Carbon::parse($row['time'])->format('d M Y, h:i:s A'),
+            'event' => self::EVENT_LABELS[$row['event']] ?? ucfirst(str_replace('_', ' ', $row['event'])),
+            'warning' => $row['level'] !== 'info',
+            'user' => $row['user_id'] === null
+                ? ($row['event'] === 'login_failed' ? 'Unknown (email hidden for privacy)' : '—')
+                : (($person = $people->get($row['user_id'])) ? "{$person->name} ({$person->email})" : "Deleted user #{$row['user_id']}"),
+        ])->values()->all();
+    }
+
+    /** @return array<int, string> the last 200 lines of a log file */
+    private function tail(string $file): array
+    {
         $handle = fopen($file, 'rb');
 
         abort_if($handle === false, 500, 'Unable to read the security log.');
@@ -170,14 +257,14 @@ class SystemDataController extends Controller
             $lines[] = $tail[$lineNumber % 200];
         }
 
-        return response(implode("\n", $lines), 200, ['Content-Type' => 'text/plain']);
+        return $lines;
     }
 
     public function clearLogs(): RedirectResponse
     {
         $deleted = 0;
 
-        foreach (glob(storage_path('logs/security-*.log')) ?: [] as $file) {
+        foreach (self::securityLogFiles() as $file) {
             abort_if(file_put_contents($file, '') === false, 500, 'Unable to clear the security log.');
             $deleted++;
         }

@@ -5,6 +5,7 @@
     <title>Sign Up - EduTrack</title>
     <link rel="stylesheet" href="{{ asset('css/login.css') }}">
     <link rel="stylesheet" href="{{ asset('css/register.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/auth-hints.css') }}">
     <link href="https://fonts.googleapis.com/css2?family=Solway:wght@700&family=Roboto:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -25,6 +26,8 @@
             <div class="login-card register-card">
 
                 <h1 class="login-card__title">Sign Up</h1>
+                {{-- Lecturer and admin accounts are made by the admin, not here. --}}
+                <p class="login-card__subtitle">Create your student account. Lecturer accounts are created by the administrator.</p>
 
                 <form method="POST" action="{{ route('register') }}">
                     @csrf
@@ -38,21 +41,6 @@
                         @enderror
                     </div>
 
-                    <fieldset class="role-select account-type-select">
-                        <legend>Who are you?</legend>
-                        <label class="role-option">
-                            <input type="radio" name="account_type" value="student" {{ old('account_type', 'student') === 'student' ? 'checked' : '' }} required>
-                            <span>Student</span>
-                        </label>
-                        <label class="role-option">
-                            <input type="radio" name="account_type" value="lecturer" {{ old('account_type') === 'lecturer' ? 'checked' : '' }}>
-                            <span>Lecturer</span>
-                        </label>
-                        @error('account_type')
-                            <span class="form-error">{{ $message }}</span>
-                        @enderror
-                    </fieldset>
-
                     <div class="form-group">
                         <label for="password">Password</label>
                         <div class="password-field">
@@ -64,6 +52,7 @@
                                 </svg>
                             </button>
                         </div>
+                        <small class="form-hint">At least 8 characters, with a letter and a number.</small>
                         @error('password')
                             <span class="form-error">{{ $message }}</span>
                         @enderror

@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('history:deadline-reminders')->dailyAt('09:00');
+Schedule::command('history:risk-alerts')->dailyAt('09:00');

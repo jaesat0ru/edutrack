@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Repositories\AcademicRecordRepository;
+use App\Repositories\CourseClassRepository;
 use App\Repositories\HistoryEventRepository;
 use App\Repositories\ReportRepository;
 use App\Repositories\SubjectRepository;
@@ -28,6 +29,7 @@ class User extends Document implements AuthenticatableContract, AuthorizableCont
         'created_at' => 'datetime',
         'email_verified_at' => 'datetime',
         'cgpa_goal' => 'float',
+        'is_active' => 'boolean',
         'notify_deadlines' => 'bool',
         'notify_plagiarism' => 'bool',
         'notify_contribution' => 'bool',
@@ -35,11 +37,24 @@ class User extends Document implements AuthenticatableContract, AuthorizableCont
         'notify_email' => 'bool',
     ];
 
-    protected array $relationMethods = ['ledWorkgroups', 'lecturedWorkgroups', 'workgroups', 'subjects', 'academicRecords', 'generatedReports', 'historyEvents', 'assignedTasks'];
+    protected array $relationMethods = ['ledWorkgroups', 'lecturedWorkgroups', 'workgroups', 'subjects', 'courseClasses', 'academicRecords', 'generatedReports', 'historyEvents', 'assignedTasks'];
 
     public static function factory(): UserFactory
     {
         return UserFactory::new();
+    }
+
+    /** The values the old SQL columns defaulted to. */
+    protected static function defaults(): array
+    {
+        return [
+            'is_active' => true,
+            'notify_deadlines' => true,
+            'notify_plagiarism' => true,
+            'notify_contribution' => true,
+            'notify_academic_risk' => true,
+            'notify_email' => true,
+        ];
     }
 
     protected static function insertRecord(array $attributes): array
@@ -112,6 +127,12 @@ class User extends Document implements AuthenticatableContract, AuthorizableCont
     public function subjects(): DocumentQuery
     {
         return $this->relatedMany(Subject::class, fn (): array => app(SubjectRepository::class)->forLecturer($this->id));
+    }
+
+    /** Classes this student is on the roster of. */
+    public function courseClasses(): DocumentQuery
+    {
+        return $this->relatedMany(CourseClass::class, fn (): array => app(CourseClassRepository::class)->forStudent($this->id));
     }
 
     /** Leaves every workgroup the user is a member of. */

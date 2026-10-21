@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <title>Log In - EduTrack</title>
     <link rel="stylesheet" href="{{ asset('css/login.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/auth-hints.css') }}">
     <link rel="stylesheet" href="{{ asset('css/edutrack-ui.css') }}">
     <link href="https://fonts.googleapis.com/css2?family=Solway:wght@700&family=Roboto:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
@@ -60,28 +61,7 @@
                         Remember me
                     </label>
 
-                    {{-- Role selector --}}
-                    <div class="role-select">
-                        <span class="role-select__label">Who are you?</span>
-
-                        <label class="role-option">
-                            <input type="radio" name="account_type" value="student" {{ old('account_type', 'student') === 'student' ? 'checked' : '' }}>
-                            Student
-                        </label>
-
-                        <label class="role-option">
-                            <input type="radio" name="account_type" value="lecturer" {{ old('account_type') === 'lecturer' ? 'checked' : '' }}>
-                            Lecturer
-                        </label>
-
-                        <label class="role-option">
-                            <input type="radio" name="account_type" value="admin" {{ old('account_type') === 'admin' ? 'checked' : '' }}>
-                            Admin
-                        </label>
-                    </div>
-                    @error('account_type')
-                        <span class="form-error">{{ $message }}</span>
-                    @enderror
+                    {{-- No "Who are you?" choice: the account's role decides which dashboard opens. --}}
                     @if (session('status'))
                         <span class="form-success">{{ session('status') }}</span>
                     @endif

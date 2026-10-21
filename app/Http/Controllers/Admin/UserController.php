@@ -35,7 +35,7 @@ class UserController extends Controller
             'institution' => ['nullable', 'string', 'max:255'],
             'course' => ['nullable', 'string', 'max:255'],
             'role' => ['required', Rule::in(self::ROLES)],
-            'password' => ['required', Password::min(8)],
+            'password' => ['required', Password::defaults()],
         ]);
 
         $user = value(fn (): User => User::create($validated));
@@ -51,8 +51,13 @@ class UserController extends Controller
             'institution' => ['sometimes', 'nullable', 'string', 'max:255'],
             'course' => ['sometimes', 'nullable', 'string', 'max:255'],
             'role' => ['sometimes', 'required', Rule::in(self::ROLES)],
-            'password' => ['sometimes', 'nullable', Password::min(8)],
+            'is_active' => ['sometimes', 'boolean'],
+            'password' => ['sometimes', 'nullable', Password::defaults()],
         ]);
+
+        if ($request->user()->is($user) && $request->has('is_active') && ! $request->boolean('is_active')) {
+            return response()->json(['message' => 'You cannot deactivate your own account.'], 409);
+        }
 
         $user = value(function () use ($validated, $user): User|JsonResponse {
             $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);

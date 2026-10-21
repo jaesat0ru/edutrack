@@ -27,9 +27,12 @@ class WorkgroupController extends Controller
             'classes' => CourseClass::query()->with('subject:id,code')->get()
                 ->sortBy(fn (CourseClass $class): string => $class->subject?->code.' '.$class->name, SORT_NATURAL)
                 ->values(),
-            'lecturers' => User::query()->where('role', 'lecturer')->orderBy('name')->get(['id', 'name']),
-            'leaders' => User::query()->whereIn('role', ['team_member', 'team_leader'])->orderBy('name')->get(['id', 'name']),
-            'students' => User::query()->whereIn('role', ['team_member', 'team_leader'])->orderBy('name')->get(['id', 'name', 'role']),
+            'lecturers' => User::query()->where('role', 'lecturer')->orderBy('name')->get(['id', 'name', 'is_active']),
+            'leaders' => User::query()->whereIn('role', ['team_member', 'team_leader'])->orderBy('name')->get(['id', 'name', 'is_active']),
+            'students' => User::query()->whereIn('role', ['team_member', 'team_leader'])->orderBy('name')->get(['id', 'name', 'email', 'role', 'profile_photo_path', 'is_active']),
+            // Lets the form show only the chosen class's students.
+            'classRosters' => CourseClass::query()->get()
+                ->mapWithKeys(fn (CourseClass $class): array => [$class->id => collect($class->rosterIds())->map(fn ($id): int => (int) $id)->values()]),
         ]);
     }
 
@@ -132,6 +135,11 @@ class WorkgroupController extends Controller
 
     private function validated(Request $request, ?Workgroup $workgroup = null): array
     {
+        // The form only asks for the class; its subject is taken from the class.
+        if (! $request->filled('subject_id') && $request->filled('course_class_id')) {
+            $request->merge(['subject_id' => CourseClass::query()->whereKey($request->integer('course_class_id'))->value('subject_id')]);
+        }
+
         $validated = $request->validate([
             'subject_id' => ['required', 'exists:subjects,id'],
             'name' => [
@@ -146,8 +154,9 @@ class WorkgroupController extends Controller
                 'required', 'integer',
                 Rule::exists('course_classes', 'id')->where('subject_id', $request->integer('subject_id')),
             ],
-            // The leader is chosen per workgroup, so any student account can lead.
-            'team_leader_id' => ['required', 'integer', Rule::exists('users', 'id')->whereIn('role', ['team_member', 'team_leader'])],
+            // Optional: the lecturer normally picks the leader when assigning a task.
+            // The admin only sets it to fix a mistake. Any student account can lead.
+            'team_leader_id' => ['nullable', 'integer', Rule::exists('users', 'id')->whereIn('role', ['team_member', 'team_leader'])],
             'member_names' => ['nullable', 'string', 'max:10000'],
             'member_ids' => ['nullable', 'array'],
             'member_ids.*' => ['integer', Rule::exists('users', 'id')->whereIn('role', ['team_member', 'team_leader'])],
@@ -188,10 +197,10 @@ class WorkgroupController extends Controller
                 ->unique(fn (string $name): string => mb_strtolower($name))
                 ->values();
 
-            $leaderId = (int) $validated['team_leader_id'];
+            $leaderIds = array_filter([(int) ($validated['team_leader_id'] ?? 0)]);
 
             if ($names->isEmpty()) {
-                return [$leaderId];
+                return array_values($leaderIds);
             }
 
             $normalizedNames = $names->map(fn (string $name): string => mb_strtolower($name));
@@ -201,7 +210,7 @@ class WorkgroupController extends Controller
                 ->get(['id', 'name'])
                 ->groupBy(fn (User $user): string => mb_strtolower($user->name));
 
-            $memberIds = [$leaderId];
+            $memberIds = $leaderIds;
 
             foreach ($names as $name) {
                 $nameMatches = $matches->get(mb_strtolower($name), collect());

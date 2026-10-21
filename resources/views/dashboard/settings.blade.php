@@ -4,6 +4,8 @@
 
 @section('page-css')
     <link rel="stylesheet" href="{{ asset('css/settings.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/settings-alerts.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/settings-privacy.css') }}">
 @endsection
 
 @section('content')
@@ -48,7 +50,7 @@
 
                     <label class="field-label" for="settingsPassword">New password</label>
                     <input type="password" id="settingsPassword" name="password" class="field-input" autocomplete="new-password" minlength="8" aria-describedby="passwordHint">
-                    <small id="passwordHint">Leave blank to keep your current password. Use at least 8 characters to change it.</small>
+                    <small id="passwordHint">Leave blank to keep your current password. To change it, use at least 8 characters with a letter and a number.</small>
 
                     <label class="field-label" for="settingsPasswordConfirmation">Confirm new password</label>
                     <input type="password" id="settingsPasswordConfirmation" name="password_confirmation" class="field-input" autocomplete="new-password">
@@ -60,7 +62,7 @@
             <div class="profile-picture-block">
                 <p class="field-label">Profile Picture</p>
                 @if (auth()->user()->profile_photo_path)
-                    <img src="{{ Storage::disk(config('filesystems.uploads_public'))->url(auth()->user()->profile_photo_path) }}" alt="Profile photo" class="profile-picture" id="profilePicturePreview">
+                    <img src="{{ \App\Support\UploadUrl::publicFile(auth()->user()->profile_photo_path) }}" alt="Profile photo" class="profile-picture" id="profilePicturePreview">
                 @else
                     <svg viewBox="0 0 100 100" class="profile-picture" id="profilePicturePlaceholder" aria-hidden="true">
                         <circle cx="50" cy="50" r="50" fill="#dcdcdc"></circle>
@@ -90,66 +92,101 @@
         <input type="file" name="profile_photo" id="profilePhotoInput" accept="image/jpeg,image/png,image/webp">
     </form>
 
-    <section class="card">
+    <section class="card" id="notifications">
         <h2 class="card__title">Notifications</h2>
+        <p class="sa-intro">Choose which alerts appear in your History. Changes save as soon as you switch them.</p>
 
+        @php
+            $alertSettings = [
+                'notify_deadlines' => ['Assignment deadline alerts', 'A day before a task is due, and when a task becomes overdue.'],
+                'notify_plagiarism' => ['Plagiarism alerts', 'When a similarity check finds a match with another group.'],
+                'notify_contribution' => ['Contribution alerts', 'When your work is approved or sent back. Team leaders also hear when someone submits work.'],
+                'notify_academic_risk' => ['Academic risk warnings', 'When you become At Risk or Need Attention (checked once a day).'],
+            ];
+        @endphp
 
-        <div class="toggle-row">
-            <span class="toggle-label">Assignment deadline alerts</span>
-            <label class="toggle-switch">
-                <input type="checkbox" checked>
-                <span class="toggle-slider"></span>
-            </label>
-        </div>
-        <hr class="toggle-divider">
+        <form method="POST" action="{{ route('settings.alerts.update') }}" id="alertsForm">
+            @csrf
+            @method('PUT')
 
-        <div class="toggle-row">
-            <span class="toggle-label">Plagiarism alerts</span>
-            <label class="toggle-switch">
-                <input type="checkbox" checked>
-                <span class="toggle-slider"></span>
-            </label>
-        </div>
-        <hr class="toggle-divider">
+            @foreach ($alertSettings as $field => [$label, $help])
+                <div class="toggle-row">
+                    <span class="toggle-label">{{ $label }}<small class="sa-help">{{ $help }}</small></span>
+                    <label class="toggle-switch">
+                        {{-- The hidden 0 is sent when the switch is off; a checked switch sends 1 instead. --}}
+                        <input type="hidden" name="{{ $field }}" value="0">
+                        <input type="checkbox" name="{{ $field }}" value="1" @checked(auth()->user()->{$field}) aria-label="{{ $label }}">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <hr class="toggle-divider">
+            @endforeach
 
-        <div class="toggle-row">
-            <span class="toggle-label">Contribution alerts</span>
-            <label class="toggle-switch">
-                <input type="checkbox">
-                <span class="toggle-slider"></span>
-            </label>
-        </div>
-        <hr class="toggle-divider">
+            <div class="toggle-row sa-soon-row">
+                <span class="toggle-label">Email notifications <span class="sa-soon">Coming soon</span><small class="sa-help">Alerts by email are planned. For now, every alert appears in your History.</small></span>
+                <label class="toggle-switch">
+                    <input type="checkbox" disabled aria-label="Email notifications (coming soon)">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
 
-        <div class="toggle-row">
-            <span class="toggle-label">Academic risk warnings</span>
-            <label class="toggle-switch">
-                <input type="checkbox" checked>
-                <span class="toggle-slider"></span>
-            </label>
-        </div>
-        <hr class="toggle-divider">
-
-        <div class="toggle-row">
-            <span class="toggle-label">Email notifications</span>
-            <label class="toggle-switch">
-                <input type="checkbox" checked>
-                <span class="toggle-slider"></span>
-            </label>
-        </div>
+            <noscript><button type="submit" class="sa-save">Save notifications</button></noscript>
+        </form>
     </section>
 
     <section class="card">
         <h2 class="card__title">Privacy &amp; Security</h2>
 
-        <div class="privacy-row">
-            <span class="privacy-label">Login activity</span>
-        </div>
+        <details class="privacy-row sp-details" id="loginActivity">
+            <summary class="privacy-label">Login activity<small class="sa-help">Where and when your account signed in. If you see something you don't recognise, change your password.</small></summary>
+            <div class="sp-body">
+                @if (! empty($signedInDevices))
+                    <p class="sp-heading">Signed in now</p>
+                    <ul class="sp-list">
+                        @foreach ($signedInDevices as $device)
+                            <li>
+                                <span>{{ $device['device'] }} @if ($device['current'])<span class="sp-tag">This device</span>@endif</span>
+                                <small>Last active {{ $device['last_active']->format('d M Y, h:i A') }}</small>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+
+                <p class="sp-heading">Recent sign-ins (last 14 days)</p>
+                @if (empty($loginActivity))
+                    <p class="sp-empty">No sign-ins recorded in the last 14 days.</p>
+                @else
+                    <ul class="sp-list">
+                        @foreach ($loginActivity as $entry)
+                            <li class="{{ $entry['failed'] ? 'sp-warn' : '' }}">
+                                <span>{{ $entry['failed'] ? 'Failed sign-in (wrong password)' : 'Signed in' }}</span>
+                                <small>{{ $entry['time']->format('d M Y, h:i A') }}</small>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        </details>
         <hr class="toggle-divider">
 
-        <div class="privacy-row">
-            <span class="privacy-label">Data sharing consent</span>
-        </div>
+        <details class="privacy-row sp-details" id="dataSharing">
+            <summary class="privacy-label">Data sharing consent<small class="sa-help">Who can see your information in EduTrack.</small></summary>
+            <div class="sp-body">
+                <ul class="sp-list sp-list--plain">
+                    @if (auth()->user()->role === 'lecturer')
+                        <li><span><strong>Students in your groups</strong> see your name and the tasks you assign.</span></li>
+                        <li><span><strong>The admin</strong> manages your account, subjects and classes, and makes system backups.</span></li>
+                        <li><span><strong>Other lecturers</strong> cannot see your workgroups, reports or trends.</span></li>
+                    @else
+                        <li><span><strong>Your lecturer</strong> sees your tasks, submissions, contribution % and academic status (On Track / Needs Attention / At Risk, which uses your CGPA trend).</span></li>
+                        <li><span><strong>Your team leader</strong> sees your tasks, submissions and contribution % in that group, but <strong>not</strong> your CGPA or academic status.</span></li>
+                        <li><span><strong>The admin</strong> manages your account, classes and groups, and makes system backups.</span></li>
+                        <li><span><strong>Other students and groups</strong> cannot see your data.</span></li>
+                    @endif
+                </ul>
+                <p class="sp-empty">By using EduTrack you agree that this information is used only to monitor group work in your subjects.</p>
+            </div>
+        </details>
         <hr class="toggle-divider">
 
         <div class="privacy-row">
@@ -159,6 +196,11 @@
     </div>
 
 <script>
+    // Notification switches save straight away; the page reloads with a confirmation.
+    document.getElementById('alertsForm').addEventListener('change', function () {
+        this.submit();
+    });
+
     const editProfilePicture = document.getElementById('editProfilePicture');
     const profilePhotoInput = document.getElementById('profilePhotoInput');
     const photoCropModal = document.getElementById('photoCropModal');

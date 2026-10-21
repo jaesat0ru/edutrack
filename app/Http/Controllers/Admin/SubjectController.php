@@ -16,7 +16,7 @@ class SubjectController extends Controller
     {
         return view('admin.manage-subjects', [
             'subjects' => Subject::query()->with('lecturer')->withCount('workgroups')->orderBy('code')->get(),
-            'lecturers' => User::query()->where('role', 'lecturer')->orderBy('name')->get(['id', 'name']),
+            'lecturers' => User::query()->where('role', 'lecturer')->orderBy('name')->get(['id', 'name', 'is_active']),
         ]);
     }
 

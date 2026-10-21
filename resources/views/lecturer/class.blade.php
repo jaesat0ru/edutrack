@@ -13,8 +13,15 @@
         <span>{{ $className }}</span>
     </nav>
 
-    <div class="page-heading">
-        <h1>{{ $subject->code }} - {{ $className }}</h1>
+    @php $classId = $workgroups->first()?->course_class_id; @endphp
+    <div class="lc-heading-row">
+        <div class="page-heading">
+            <h1>{{ $subject->code }} - {{ $className }}</h1>
+        </div>
+        {{-- Opens the plagiarism checker already on this class. --}}
+        @if ($classId !== null && $workgroups->count() > 1)
+            <a class="lc-button lc-button--ghost" href="{{ route('lecturer.plagiarism.checker', ['class' => $classId]) }}#compare">Check plagiarism</a>
+        @endif
     </div>
 
     @if ($workgroups->isEmpty())

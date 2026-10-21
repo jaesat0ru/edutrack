@@ -1,0 +1,30 @@
+/* Lecturer dashboard pop-ups (Create Workgroup / Assign a task).
+   Loaded only on the lecturer dashboard, after lecturer-dashboard.css and
+   lecturer-classes.css, so these rules only fix how things look inside the purple pop-up. */
+
+.add-task-modal { max-width: 460px; }
+
+/* Hints were grey with a negative margin (made for white pages); make them readable here. */
+.add-task-modal .lc-hint { display: block; margin: 6px 0 0; color: rgba(255, 255, 255, 0.82); font-size: 12px; line-height: 1.4; }
+.add-task-modal .add-task-modal__title + .lc-hint { margin-top: 0; }
+
+/* Empty state ("Choose a class first", "This class has no students yet"). */
+.add-task-modal .lc-hint.lc-popup-empty { display: flex; align-items: center; gap: 10px; margin: 4px 0 20px; padding: 16px; border: 1.5px dashed rgba(255, 255, 255, 0.55); border-radius: 14px; background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 13px; }
+.add-task-modal .lc-hint.lc-popup-empty::before { content: ""; flex: 0 0 22px; height: 22px; background: no-repeat center / 22px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='3.2'/%3E%3Cpath d='M5.5 20a6.5 6.5 0 0 1 13 0'/%3E%3C/svg%3E"); }
+
+.add-task-modal .add-task-modal__input:focus,
+.add-task-modal .add-task-modal__select:focus { outline: none; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55); }
+
+.add-task-modal .add-task-modal__done { width: auto; min-width: 180px; padding: 12px 28px; white-space: nowrap; }
+
+/* ---------- Lecturer pop-ups (Create Workgroup / Assign Task) ---------- */
+
+.admin-picker--lecturer { margin: 8px 0 20px; }
+.admin-picker__bar .add-task-modal__input { flex: 1; min-width: 0; padding: 10px 14px; }
+.admin-picker__check { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
+.admin-picker__leader { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; background: #f0eef8; color: #4a2ec2; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.admin-picker__leader input { margin: 0; accent-color: #5938d9; }
+.admin-picker__leader:has(input:disabled) { opacity: 0.35; cursor: not-allowed; }
+.admin-picker__leader:has(input:checked) { background: #5938d9; color: #fff; }
+.admin-picker__select-all { padding: 0; border: 0; background: none; color: #fff; font: inherit; font-size: 12px; font-weight: 700; text-decoration: underline; cursor: pointer; white-space: nowrap; }
+.admin-picker__leader:has(input:checked) input { accent-color: #fff; }

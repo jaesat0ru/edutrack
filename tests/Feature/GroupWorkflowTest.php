@@ -96,28 +96,57 @@ class GroupWorkflowTest extends TestCase
 
     // ----- login, password reset -----
 
-    public function test_admin_can_choose_admin_on_the_login_page_and_log_in(): void
+    public function test_each_account_goes_to_its_own_dashboard_with_only_email_and_password(): void
     {
-        $this->get(route('login'))->assertOk()->assertSee('Admin');
+        $this->get(route('login'))->assertOk()
+            ->assertDontSee('Who are you?')
+            ->assertDontSee('name="account_type"', false);
 
         $admin = User::factory()->create(['role' => 'admin', 'password' => 'password123']);
+        $lecturer = User::factory()->create(['role' => 'lecturer', 'password' => 'password123']);
+        $member = User::factory()->create(['role' => 'team_member', 'password' => 'password123']);
+        // A team leader is a student who leads a group; the account role stays team_member.
+        $leader = User::factory()->create(['role' => 'team_member', 'password' => 'password123']);
+        $subject = Subject::create(['code' => 'LOGIN101', 'name' => 'Login Test Subject']);
+        Workgroup::create(['subject_id' => $subject->id, 'lecturer_id' => $lecturer->id, 'team_leader_id' => $leader->id, 'name' => 'Alpha Team']);
 
-        $this->post('/login', [
-            'email' => $admin->email,
-            'password' => 'password123',
-            'account_type' => 'admin',
-        ])->assertRedirect(route('admin.dashboard'));
+        foreach ([
+            [$admin, 'admin.dashboard'],
+            [$lecturer, 'lecturer.dashboard'],
+            [$member, 'student-dashboard'],
+            [$leader, 'student-dashboard'],
+        ] as [$user, $dashboard]) {
+            $this->post('/login', ['email' => $user->email, 'password' => 'password123'])
+                ->assertRedirect(route($dashboard));
+            $this->assertAuthenticatedAs($user);
+            $this->post('/logout');
+        }
     }
 
-    public function test_wrong_account_type_gets_a_message_that_names_the_real_role(): void
+    public function test_a_student_cannot_reach_admin_by_sending_an_account_type(): void
     {
-        $admin = User::factory()->create(['role' => 'admin', 'password' => 'password123']);
+        $student = User::factory()->create(['role' => 'team_member', 'password' => 'password123']);
 
-        $this->from(route('login'))->post('/login', [
-            'email' => $admin->email,
+        // An old or tampered form field is ignored: the account's own role decides.
+        $this->post('/login', [
+            'email' => $student->email,
             'password' => 'password123',
-            'account_type' => 'student',
-        ])->assertSessionHasErrors(['account_type' => 'This account is registered as an administrator. Choose Admin to log in.']);
+            'account_type' => 'admin',
+        ])->assertRedirect(route('student-dashboard'));
+
+        $this->get(route('admin.dashboard'))->assertForbidden();
+    }
+
+    public function test_wrong_password_gets_one_plain_message_that_reveals_nothing(): void
+    {
+        $lecturer = User::factory()->create(['role' => 'lecturer', 'password' => 'password123']);
+
+        $this->from(route('login'))->post('/login', ['email' => $lecturer->email, 'password' => 'wrong-password'])
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors(['email' => 'The email or password is incorrect.']);
+
+        $this->from(route('login'))->post('/login', ['email' => 'nobody@example.com', 'password' => 'wrong-password'])
+            ->assertSessionHasErrors(['email' => 'The email or password is incorrect.']);
 
         $this->assertGuest();
     }
@@ -288,6 +317,37 @@ class GroupWorkflowTest extends TestCase
         $this->actingAs($this->leader)->get($url)->assertOk();
         $this->actingAs($this->lecturer)->get($url)->assertOk();
         $this->actingAs($this->outsider)->get($url)->assertForbidden();
+
+        // A teammate in the SAME group cannot open someone else's proof or task page either.
+        $teammate = User::factory()->create(['role' => 'team_member', 'name' => 'Teammate Tia']);
+        $this->workgroup->members()->attach($teammate->id);
+        $this->actingAs($teammate)->get($url)->assertForbidden();
+        $this->actingAs($teammate)->get(route('tasks.show', $this->memberTask))->assertForbidden();
+    }
+
+    public function test_on_the_group_page_teammates_see_only_the_status_of_each_others_proof(): void
+    {
+        $teammate = User::factory()->create(['role' => 'team_member', 'name' => 'Teammate Tia']);
+        $this->workgroup->members()->attach($teammate->id);
+        $submission = $this->submitProof($this->member, $this->memberTask);
+        $submission->update(['link' => 'https://docs.google.com/document/d/member-part']);
+        $page = route('workgroups.tasks.index', $this->workgroup);
+        $download = route('submissions.download', $submission);
+
+        // A teammate sees that the work is waiting, but not the file, the link or the note.
+        $this->actingAs($teammate)->get($page)->assertOk()
+            ->assertSee('Waiting for review')
+            ->assertDontSee($download, false)
+            ->assertDontSee('https://docs.google.com/document/d/member-part', false)
+            ->assertDontSee('My part');
+
+        // The uploader, the leader and the lecturer still see everything.
+        foreach ([$this->member, $this->leader, $this->lecturer] as $person) {
+            $this->actingAs($person)->get($page)->assertOk()
+                ->assertSee($download, false)
+                ->assertSee('https://docs.google.com/document/d/member-part', false)
+                ->assertSee('My part');
+        }
     }
 
     // ----- leader review -----

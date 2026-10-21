@@ -10,7 +10,7 @@ class SendDeadlineReminders extends Command
 {
     protected $signature = 'history:deadline-reminders';
 
-    protected $description = 'Record a history-event deadline reminder for every task due tomorrow';
+    protected $description = 'Record a deadline reminder for every task due tomorrow, and an overdue notice for every unfinished task due yesterday';
 
     public function handle(HistoryService $history): int
     {
@@ -38,7 +38,31 @@ class SendDeadlineReminders extends Command
             }
         }
 
-        $this->info("Created {$created} deadline reminder(s).");
+        // Runs once a day, so each unfinished task gets exactly one overdue notice.
+        $overdueFrom = now()->subDay()->startOfDay();
+        $overdueTo = now()->subDay()->endOfDay();
+        $overdueTasks = Task::all()->filter(fn (Task $task): bool => $task->status !== 'completed'
+            && $task->assigned_to !== null
+            && $task->due_date !== null
+            && $task->due_date->between($overdueFrom, $overdueTo));
+
+        foreach ($overdueTasks as $task) {
+            $label = $task->workgroup?->subject?->code ?? $task->workgroup?->name ?? 'Your task';
+
+            $event = $history->record(
+                $task->assignee,
+                'deadline',
+                'Task overdue',
+                "{$label}: \"{$task->title}\" was due yesterday and is not finished yet.",
+                $task->workgroup,
+            );
+
+            if ($event !== null) {
+                $created++;
+            }
+        }
+
+        $this->info("Created {$created} deadline reminder(s) and overdue notice(s).");
 
         return self::SUCCESS;
     }

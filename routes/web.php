@@ -17,7 +17,15 @@ use App\Http\Controllers\TaskController;
 use App\Http\Controllers\WorkgroupController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome')->name('home');
+// The address on its own opens EduTrack: the login page, or your own dashboard if you are logged in.
+Route::get('/', function () {
+    return redirect()->route(match (request()->user()?->role) {
+        'admin' => 'admin.dashboard',
+        'lecturer' => 'lecturer.dashboard',
+        'team_member', 'team_leader' => 'student-dashboard',
+        default => 'login',
+    });
+})->name('home');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
@@ -44,6 +52,8 @@ Route::middleware(['auth', 'role:team_member,team_leader'])->group(function () {
 
     Route::get('/cgpa-planner', [CgpaController::class, 'show'])->name('cgpa-planner');
     Route::post('/cgpa-planner/goal', [CgpaController::class, 'updateGoal'])->name('cgpa-planner.goal.update');
+    Route::post('/cgpa-planner/results', [CgpaController::class, 'storeResult'])->name('cgpa-planner.results.store');
+    Route::delete('/cgpa-planner/results/{record}', [CgpaController::class, 'destroyResult'])->name('cgpa-planner.results.destroy');
 
     Route::get('/history', [HistoryController::class, 'index'])->name('history');
 
@@ -67,7 +77,7 @@ Route::middleware(['auth', 'role:team_member,team_leader'])->group(function () {
 });
 
 Route::middleware(['auth', 'role:team_member,team_leader,lecturer'])->group(function () {
-    Route::view('/settings', 'dashboard.settings')->name('settings');
+    Route::get('/settings', [SettingsController::class, 'show'])->name('settings');
     Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile.update');
     Route::put('/settings/alerts', [SettingsController::class, 'updateAlerts'])->name('settings.alerts.update');
     Route::post('/settings/profile-photo', [ProfilePhotoController::class, 'update'])->name('settings.profile-photo.update');
@@ -89,6 +99,9 @@ Route::middleware(['auth', 'role:lecturer'])->prefix('lecturer')->name('lecturer
     Route::post('/tasks', [Lecturer\TaskAssignmentController::class, 'store'])->name('tasks.store');
     Route::get('/monitoring-data', [Lecturer\MonitoringController::class, 'index'])->name('monitoring.data');
     Route::get('/plagiarism/checker', [Lecturer\PlagiarismController::class, 'checker'])->name('plagiarism.checker');
+    // Compare groups of the same class: two chosen groups, or every pair in the class.
+    Route::get('/plagiarism/compare', [Lecturer\PlagiarismController::class, 'compare'])->name('plagiarism.compare');
+    Route::get('/plagiarism/classes/{courseClass}', [Lecturer\PlagiarismController::class, 'compareClass'])->name('plagiarism.class');
     Route::get('/workgroups/{workgroup}', [Lecturer\MonitoringController::class, 'show'])->name('workgroups.show');
     // Subject -> Class -> Group browsing and the group monitoring page.
     Route::get('/subjects/{subject}', [Lecturer\ClassBrowserController::class, 'subject'])->name('subjects.show');
@@ -102,6 +115,8 @@ Route::middleware(['auth', 'role:lecturer'])->group(function () {
     Route::get('/reports/create', [Lecturer\ReportController::class, 'create'])->name('reports.create');
     Route::post('/reports', [Lecturer\ReportController::class, 'store'])->name('reports.store');
     Route::get('/reports/{report}/file', [Lecturer\ReportController::class, 'file'])->name('reports.download');
+    // Readable, printable view of a generated progress report.
+    Route::get('/reports/{report}', [Lecturer\ReportController::class, 'show'])->whereNumber('report')->name('reports.show');
 
     Route::get('/plagiarism', [Lecturer\PlagiarismController::class, 'index'])->name('plagiarism.index');
     Route::post('/plagiarism/check', [Lecturer\PlagiarismController::class, 'store'])->name('plagiarism.check');

@@ -24,14 +24,14 @@ class CourseClassController extends Controller
     {
         return view('admin.manage-classes', [
             'classes' => CourseClass::query()
-                ->with(['subject:id,code,name', 'lecturer:id,name', 'students:id'])
+                ->with(['subject:id,code,name,semester', 'lecturer:id,name,profile_photo_path', 'students:id,name,profile_photo_path'])
                 ->withCount(['workgroups', 'students'])
                 ->get()
                 ->sortBy(fn (CourseClass $class): string => $class->subject?->code.' '.$class->name, SORT_NATURAL)
                 ->values(),
-            'subjects' => Subject::query()->orderBy('code')->get(['id', 'code', 'name']),
-            'lecturers' => User::query()->where('role', 'lecturer')->orderBy('name')->get(['id', 'name']),
-            'students' => User::query()->whereIn('role', ['team_member', 'team_leader'])->orderBy('name')->get(['id', 'name', 'email']),
+            'subjects' => Subject::query()->orderBy('code')->get(['id', 'code', 'name', 'semester']),
+            'lecturers' => User::query()->where('role', 'lecturer')->orderBy('name')->get(['id', 'name', 'is_active']),
+            'students' => User::query()->whereIn('role', ['team_member', 'team_leader'])->orderBy('name')->get(['id', 'name', 'email', 'profile_photo_path', 'is_active']),
         ]);
     }
 

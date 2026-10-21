@@ -53,6 +53,10 @@ class FirestoreAcademicRecordRepository extends FirestoreNumericDocumentReposito
             $attributes['user_id'] = (int) $attributes['user_id'];
         }
 
+        if (array_key_exists('semester', $attributes) && $attributes['semester'] !== null) {
+            $attributes['semester'] = (int) $attributes['semester'];
+        }
+
         if (array_key_exists('cgpa', $attributes) && $attributes['cgpa'] !== null) {
             $attributes['cgpa'] = (float) $attributes['cgpa'];
         }

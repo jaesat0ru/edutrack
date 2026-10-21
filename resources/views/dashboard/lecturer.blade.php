@@ -7,6 +7,9 @@
     <link rel="stylesheet" href="{{ asset('css/lecturer-dashboard.css') }}">
     <link rel="stylesheet" href="{{ asset('css/lecturer-sidebar.css') }}">
     <link rel="stylesheet" href="{{ asset('css/lecturer-classes.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/student-picker.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/lecturer-popups.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/lecturer-attention.css') }}">
 </head>
 <body>
     <header class="topbar">
@@ -20,7 +23,7 @@
                 <span>{{ auth()->user()->course ?? 'Lecturer' }}</span>
             </div>
             <div class="avatar-menu">
-                <span class="user-avatar" aria-hidden="true">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
+                @include('partials.topbar-photo')
                 <div class="avatar-dropdown">
                     <a href="{{ route('settings') }}" class="avatar-dropdown__item">
                         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -88,14 +91,17 @@
 
             <div class="group-list" aria-label="Your workgroups">
                 @forelse ($workgroups as $workgroup)
+                    {{-- Dot colour = the most serious academic status in the group (green / orange / red). --}}
+                    @php $groupStatus = $groupStatuses[$workgroup->id] ?? ['level' => 'on_track', 'label' => 'On Track', 'why' => '']; @endphp
                     <a class="group-item"
                        href="{{ route('lecturer.workgroups.monitor', $workgroup) }}"
                        data-subject-id="{{ $workgroup->subject_id }}"
-                       data-search="{{ mb_strtolower($workgroup->name.' '.$workgroup->classLabel().' '.$workgroup->subject?->code.' '.$workgroup->subject?->name) }}">
-                        <span class="group-item__dot" aria-hidden="true"></span>
+                       data-search="{{ mb_strtolower($workgroup->name.' '.$workgroup->classLabel().' '.$workgroup->subject?->code.' '.$workgroup->subject?->name) }}"
+                       @if ($groupStatus['why'] !== '') title="{{ $groupStatus['why'] }}" @endif>
+                        <span class="group-item__dot lat-dot--{{ $groupStatus['level'] }}" aria-hidden="true"></span>
                         <span class="group-item__copy">
                             <strong>{{ $workgroup->subject?->code ?? 'Subject unavailable' }} · {{ $workgroup->name }}</strong>
-                            <small>{{ $workgroup->classLabel() }}</small>
+                            <small>{{ $workgroup->classLabel() }} · <span class="lat-text--{{ $groupStatus['level'] }}">{{ $groupStatus['label'] }}</span></small>
                         </span>
                     </a>
                 @empty
@@ -177,42 +183,39 @@
             <label class="add-task-modal__label" for="workgroup-name">Workgroup name</label>
             <input type="text" class="add-task-modal__input" id="workgroup-name" name="name" maxlength="255" value="{{ old('name') }}" required>
 
-            <label class="add-task-modal__label" for="workgroup-subject">Subject</label>
-            <input type="text" class="add-task-modal__input" id="workgroup-subject" name="subject_name" list="available-subjects" placeholder="Choose or type a subject" value="{{ old('subject_name') }}" required>
-            <input type="hidden" id="workgroup-subject-id" name="subject_id" value="{{ old('subject_id') }}">
-
             <label class="add-task-modal__label" for="workgroup-class">Class</label>
             <select class="add-task-modal__select" id="workgroup-class" name="course_class_id" required>
                 <option value="">Choose a class</option>
                 @foreach ($courseClasses as $courseClass)
-                    <option value="{{ $courseClass->id }}" @selected((string) old('course_class_id') === (string) $courseClass->id)>{{ $courseClass->subject?->code }} · {{ $courseClass->name }}</option>
+                    <option value="{{ $courseClass->id }}" data-subject="{{ $courseClass->subject?->code }}" @selected((string) old('course_class_id') === (string) $courseClass->id)>{{ $courseClass->subject?->code }} · {{ $courseClass->name }}</option>
                 @endforeach
             </select>
             @if ($courseClasses->isEmpty())
                 <small class="lc-hint">No classes yet. The admin adds classes in Manage Classes.</small>
+            @else
+                <small class="lc-hint" id="workgroup-subject-hint">The subject is taken from the class.</small>
             @endif
-            <datalist id="available-subjects">
-                @foreach ($availableSubjects as $subject)
-                    <option value="{{ $subject->name }} ({{ $subject->code }})" data-subject-id="{{ $subject->id }}"></option>
-                @endforeach
-            </datalist>
 
             <h3 class="add-task-modal__title">Students</h3>
-            <small class="lc-hint" id="workgroup-roster-hint">Choose a class first. Only students on that class roster can join the workgroup.</small>
-            <div id="workgroup-member-rows">
-                <div class="member-role-row workgroup-member-row">
-                    <button type="button" class="remove-member-row" aria-label="Remove student" disabled>−</button>
-                    <input type="text" class="add-task-modal__input workgroup-student-search" list="available-workgroup-students" placeholder="Type a student name" autocomplete="off" required>
-                    <input type="hidden" name="workgroup_member_ids[]" class="workgroup-member-id">
+            <small class="lc-hint lc-popup-empty" id="workgroup-roster-hint">Choose a class first. Only students on that class roster can join the workgroup.</small>
+            @php $oldWorkgroupMembers = collect(old('workgroup_member_ids', []))->map(fn ($id) => (int) $id)->all(); @endphp
+            <div class="admin-picker admin-picker--lecturer" id="workgroup-picker" data-picker hidden>
+                <div class="admin-picker__bar">
+                    <input type="search" class="add-task-modal__input" placeholder="Search name or email" aria-label="Search students" data-picker-search>
+                    <span class="admin-picker__count" data-picker-count>0 selected</span>
+                </div>
+                <div class="admin-picker__list">
+                    @foreach ($students as $student)
+                        <label class="admin-picker__item" data-picker-item data-student-id="{{ $student->id }}" data-search="{{ mb_strtolower($student->name.' '.$student->email) }}">
+                            <input type="checkbox" name="workgroup_member_ids[]" value="{{ $student->id }}" @checked(in_array($student->id, $oldWorkgroupMembers, true))>
+                            @include('admin.partials.avatar', ['user' => $student, 'size' => 'sm'])
+                            <span class="admin-picker__text">{{ $student->name }}<small>{{ $student->email }}</small></span>
+                        </label>
+                    @endforeach
+                    <p class="admin-picker__empty" data-picker-none hidden>No student matches your search.</p>
                 </div>
             </div>
-            <datalist id="available-workgroup-students">
-                @foreach ($students as $student)
-                    <option value="{{ $student->name }} ({{ $student->email }})" data-student-id="{{ $student->id }}"></option>
-                @endforeach
-            </datalist>
 
-            <button type="button" class="add-task-modal__add-row" id="add-workgroup-member">+ Add another student</button>
             <button type="submit" class="add-task-modal__done">Create Workgroup</button>
         </form>
     </div>
@@ -256,45 +259,51 @@
             <input type="datetime-local" class="add-task-modal__input" id="task-due-date" name="deadline" value="{{ old('deadline') }}">
 
             <h3 class="add-task-modal__title">Assign students</h3>
-            <div id="member-role-rows">
-                <div class="member-role-row">
-                    <button type="button" class="remove-member-row" aria-label="Remove student" disabled>−</button>
-                    <input type="text" class="add-task-modal__input student-search" list="available-students" placeholder="Type a student name" autocomplete="off" required>
-                    <input type="hidden" name="member_ids[]" class="member-id">
-                    <label class="task-leader-choice">
-                        <input type="radio" name="team_leader_id" class="team-leader-choice" value="" required disabled>
-                        Team leader
-                    </label>
+            <small class="lc-hint lc-popup-empty" id="task-member-hint">Choose a workgroup first to see its students.</small>
+            @php
+                $oldTaskMembers = collect(old('member_ids', []))->map(fn ($id) => (int) $id)->all();
+                $oldTaskLeader = (int) old('team_leader_id');
+            @endphp
+            <div class="admin-picker admin-picker--lecturer" id="task-picker" data-picker hidden>
+                <div class="admin-picker__bar">
+                    <input type="search" class="add-task-modal__input" placeholder="Search name or email" aria-label="Search students" data-picker-search>
+                    <button type="button" class="admin-picker__select-all" id="task-select-all">Select all</button>
+                    <span class="admin-picker__count" data-picker-count>0 selected</span>
+                </div>
+                <div class="admin-picker__list">
+                    @foreach ($workgroups as $workgroup)
+                        @foreach ($workgroup->members->sortBy('name') as $member)
+                            @php $wasPicked = (string) old('workgroup_id') === (string) $workgroup->id && in_array($member->id, $oldTaskMembers, true); @endphp
+                            <div class="admin-picker__item" data-picker-item data-workgroup-id="{{ $workgroup->id }}" data-search="{{ mb_strtolower($member->name.' '.$member->email) }}">
+                                <label class="admin-picker__check">
+                                    <input type="checkbox" name="member_ids[]" value="{{ $member->id }}" @checked($wasPicked)>
+                                    @include('admin.partials.avatar', ['user' => $member, 'size' => 'sm'])
+                                    <span class="admin-picker__text">{{ $member->name }}<small>{{ $member->email }}</small></span>
+                                </label>
+                                <label class="admin-picker__leader">
+                                    <input type="radio" name="team_leader_id" value="{{ $member->id }}" required @checked($wasPicked && $oldTaskLeader === (int) $member->id)>
+                                    Team leader
+                                </label>
+                            </div>
+                        @endforeach
+                    @endforeach
+                    <p class="admin-picker__empty" data-picker-none hidden>No student matches your search.</p>
                 </div>
             </div>
-            <datalist id="available-students"></datalist>
 
-            <button type="button" class="add-task-modal__add-row" id="add-member-row">+ Add another student</button>
             <button type="submit" class="add-task-modal__done" {{ $workgroups->isEmpty() ? 'disabled' : '' }}>Assign task</button>
         </form>
     </div>
 
     <script
-        data-workgroup-members='@json($workgroupMembers)'
         data-class-rosters='@json($classRosters)'
-        data-old-workgroup-member-ids='@json(old('workgroup_member_ids', []))'
-        data-old-member-ids='@json(old('member_ids', []))'
-        data-old-leader-id='@json((string) old('team_leader_id', ''))'
-        data-has-task-errors="{{ $errors->any() ? 'true' : 'false' }}"
-        data-has-workgroup-errors="{{ $errors->hasAny(['name', 'subject_id', 'subject_name', 'course_class_id', 'member_ids', 'member_ids.*']) ? 'true' : 'false' }}"
+        data-has-task-errors="{{ $errors->hasAny(['workgroup_id', 'task_name', 'deadline', 'member_ids', 'member_ids.*', 'team_leader_id']) ? 'true' : 'false' }}"
+        data-has-workgroup-errors="{{ $errors->hasAny(['name', 'subject_id', 'subject_name', 'course_class_id', 'workgroup_member_ids', 'workgroup_member_ids.*']) ? 'true' : 'false' }}"
     >
         const scriptConfig = document.currentScript.dataset;
         const overlay = document.getElementById('add-task-overlay');
-        const assignmentRows = document.getElementById('member-role-rows');
         const workgroupSelect = document.getElementById('task-workgroup');
-        const studentList = document.getElementById('available-students');
-        const workgroupMembers = JSON.parse(scriptConfig.workgroupMembers);
-
         const createWorkgroupOverlay = document.getElementById('create-workgroup-overlay');
-        const workgroupMemberRows = document.getElementById('workgroup-member-rows');
-        const workgroupStudentList = document.getElementById('available-workgroup-students');
-        const workgroupSubjectInput = document.getElementById('workgroup-subject');
-        const workgroupSubjectId = document.getElementById('workgroup-subject-id');
         const workgroupSearch = document.getElementById('subject-search');
         const subjectFilter = document.getElementById('subject-filter');
         const workgroupCards = [...document.querySelectorAll('.group-item')];
@@ -319,185 +328,123 @@
         workgroupSearch.addEventListener('input', filterWorkgroups);
         subjectFilter.addEventListener('change', filterWorkgroups);
 
-        function updateRemoveButtons(container) {
-            const rows = [...container.querySelectorAll('.member-role-row')];
-            rows.forEach(row => {
-                row.querySelector('.remove-member-row').disabled = rows.length === 1;
-            });
-        }
-
-        function removeStudentRow(event) {
-            const button = event.target.closest('.remove-member-row');
-            if (!button || button.disabled) return;
-
-            const row = button.closest('.member-role-row');
-            const container = row.parentElement;
-            const wasLeader = row.querySelector('.team-leader-choice')?.checked ?? false;
-            row.remove();
-            updateRemoveButtons(container);
-
-            if (wasLeader) {
-                const nextLeader = [...container.querySelectorAll('.team-leader-choice')]
-                    .find(choice => !choice.disabled);
-                if (nextLeader) nextLeader.checked = true;
-            }
-        }
-
-        workgroupMemberRows.addEventListener('click', removeStudentRow);
-        assignmentRows.addEventListener('click', removeStudentRow);
-
         document.getElementById('open-create-workgroup').addEventListener('click', () => createWorkgroupOverlay.hidden = false);
         document.getElementById('close-create-workgroup').addEventListener('click', () => createWorkgroupOverlay.hidden = true);
         createWorkgroupOverlay.addEventListener('click', event => {
             if (event.target === createWorkgroupOverlay) createWorkgroupOverlay.hidden = true;
         });
 
-        workgroupSubjectInput.addEventListener('input', () => {
-            const option = [...document.querySelectorAll('#available-subjects option')]
-                .find(candidate => candidate.value === workgroupSubjectInput.value);
-            workgroupSubjectId.value = option?.dataset.subjectId ?? '';
-        });
+        // ---------- Student checklists (search + selected count) ----------
+        // Items outside the chosen class / workgroup are marked data-out="1" and stay hidden.
+        function refreshPicker(picker) {
+            const term = picker.querySelector('[data-picker-search]').value.trim().toLowerCase();
+            let shown = 0;
+            let selected = 0;
+            picker.querySelectorAll('[data-picker-item]').forEach(item => {
+                const allowed = item.dataset.out !== '1';
+                item.hidden = !(allowed && item.dataset.search.includes(term));
+                if (!item.hidden) shown++;
+                if (allowed && item.querySelector('input[type=checkbox]').checked) selected++;
+            });
+            picker.querySelector('[data-picker-none]').hidden = shown > 0;
+            picker.querySelector('[data-picker-count]').textContent = `${selected} selected`;
+        }
 
-        workgroupMemberRows.addEventListener('input', event => {
-            if (!event.target.matches('.workgroup-student-search')) return;
-            const option = [...workgroupStudentList.options]
-                .find(candidate => candidate.value === event.target.value);
-            event.target.closest('.workgroup-member-row')
-                .querySelector('.workgroup-member-id').value = option?.dataset.studentId ?? '';
-        });
-
-        document.getElementById('add-workgroup-member').addEventListener('click', () => {
-            const row = workgroupMemberRows.querySelector('.workgroup-member-row').cloneNode(true);
-            row.querySelector('.workgroup-student-search').value = '';
-            row.querySelector('.workgroup-member-id').value = '';
-            workgroupMemberRows.appendChild(row);
-            updateRemoveButtons(workgroupMemberRows);
-        });
-
-        const oldWorkgroupMemberIds = JSON.parse(scriptConfig.oldWorkgroupMemberIds);
-        oldWorkgroupMemberIds.slice(1).forEach(() => document.getElementById('add-workgroup-member').click());
-        [...workgroupMemberRows.querySelectorAll('.workgroup-member-row')].forEach((row, index) => {
-            const studentId = String(oldWorkgroupMemberIds[index] ?? '');
-            const option = [...workgroupStudentList.options]
-                .find(candidate => candidate.dataset.studentId === studentId);
-            if (!option) return;
-            row.querySelector('.workgroup-student-search').value = option.value;
-            row.querySelector('.workgroup-member-id').value = studentId;
-        });
-
-        // The student list follows the chosen class roster.
+        // ---------- Create Workgroup: only the chosen class's students ----------
         const classRosters = JSON.parse(scriptConfig.classRosters);
-        const allWorkgroupStudents = [...workgroupStudentList.options].map(option => ({
-            value: option.value,
-            id: option.dataset.studentId,
-        }));
         const workgroupClassSelect = document.getElementById('workgroup-class');
+        const workgroupPicker = document.getElementById('workgroup-picker');
         const rosterHint = document.getElementById('workgroup-roster-hint');
+        const subjectHint = document.getElementById('workgroup-subject-hint');
 
-        function applyClassRoster(clearOutsiders) {
-            const roster = classRosters[workgroupClassSelect.value] ?? [];
-            workgroupStudentList.replaceChildren(...allWorkgroupStudents
-                .filter(student => roster.includes(student.id))
-                .map(student => {
-                    const option = document.createElement('option');
-                    option.value = student.value;
-                    option.dataset.studentId = student.id;
-                    return option;
-                }));
-            rosterHint.textContent = workgroupClassSelect.value === ''
+        function applyClassRoster() {
+            const classId = workgroupClassSelect.value;
+            const roster = classRosters[classId] ?? [];
+            const option = workgroupClassSelect.selectedOptions[0];
+            if (subjectHint) {
+                subjectHint.textContent = classId === ''
+                    ? 'The subject is taken from the class.'
+                    : `Subject: ${option.dataset.subject}`;
+            }
+            rosterHint.textContent = classId === ''
                 ? 'Choose a class first. Only students on that class roster can join the workgroup.'
                 : (roster.length === 0
                     ? 'This class has no students yet. Ask the admin to add students in Manage Classes.'
-                    : `${roster.length} student(s) on this class roster.`);
+                    : `${roster.length} student(s) in this class. Tick who joins the workgroup.`);
+            workgroupPicker.hidden = classId === '' || roster.length === 0;
+            // With no list to show, the hint becomes a dashed empty-state box.
+            rosterHint.classList.toggle('lc-popup-empty', workgroupPicker.hidden);
 
-            if (!clearOutsiders) return;
-            workgroupMemberRows.querySelectorAll('.workgroup-member-row').forEach(row => {
-                const hidden = row.querySelector('.workgroup-member-id');
-                if (hidden.value !== '' && !roster.includes(hidden.value)) {
-                    hidden.value = '';
-                    row.querySelector('.workgroup-student-search').value = '';
-                }
+            workgroupPicker.querySelectorAll('[data-picker-item]').forEach(item => {
+                const inClass = roster.includes(item.dataset.studentId);
+                const box = item.querySelector('input[type=checkbox]');
+                item.dataset.out = inClass ? '0' : '1';
+                box.disabled = !inClass;
+                if (!inClass) box.checked = false;
             });
+            refreshPicker(workgroupPicker);
         }
 
-        workgroupClassSelect.addEventListener('change', () => applyClassRoster(true));
-        applyClassRoster(false);
+        workgroupClassSelect.addEventListener('change', applyClassRoster);
+        workgroupPicker.addEventListener('input', () => refreshPicker(workgroupPicker));
+        workgroupPicker.addEventListener('change', () => refreshPicker(workgroupPicker));
+        applyClassRoster();
+
+        // ---------- Assign Task: the chosen workgroup's members + one team leader ----------
+        const taskPicker = document.getElementById('task-picker');
+        const taskHint = document.getElementById('task-member-hint');
+
+        function syncLeaderChoice(item) {
+            const box = item.querySelector('input[type=checkbox]');
+            const radio = item.querySelector('input[type=radio]');
+            // Only a ticked student can be the team leader of this task.
+            radio.disabled = box.disabled || !box.checked;
+            if (radio.disabled) radio.checked = false;
+        }
+
+        function applyTaskWorkgroup() {
+            const groupId = workgroupSelect.value;
+            let members = 0;
+            taskPicker.querySelectorAll('[data-picker-item]').forEach(item => {
+                const inGroup = item.dataset.workgroupId === groupId;
+                const box = item.querySelector('input[type=checkbox]');
+                item.dataset.out = inGroup ? '0' : '1';
+                box.disabled = !inGroup;
+                if (!inGroup) box.checked = false;
+                if (inGroup) members++;
+                syncLeaderChoice(item);
+            });
+            taskHint.textContent = groupId === ''
+                ? 'Choose a workgroup first to see its students.'
+                : (members === 0
+                    ? 'This workgroup has no students yet.'
+                    : 'Tick who does this task, then choose one team leader.');
+            taskPicker.hidden = groupId === '' || members === 0;
+            taskHint.classList.toggle('lc-popup-empty', taskPicker.hidden);
+            refreshPicker(taskPicker);
+        }
+
+        workgroupSelect.addEventListener('change', applyTaskWorkgroup);
+        taskPicker.addEventListener('input', () => refreshPicker(taskPicker));
+        taskPicker.addEventListener('change', event => {
+            if (event.target.matches('input[type=checkbox]')) syncLeaderChoice(event.target.closest('[data-picker-item]'));
+            refreshPicker(taskPicker);
+        });
+        document.getElementById('task-select-all').addEventListener('click', () => {
+            taskPicker.querySelectorAll('[data-picker-item]:not([hidden])').forEach(item => {
+                item.querySelector('input[type=checkbox]').checked = true;
+                syncLeaderChoice(item);
+            });
+            refreshPicker(taskPicker);
+        });
+        applyTaskWorkgroup();
 
         document.getElementById('open-add-task').addEventListener('click', () => overlay.hidden = false);
         document.getElementById('close-add-task').addEventListener('click', () => overlay.hidden = true);
         overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.hidden = true; });
 
-        function membersForSelectedWorkgroup() {
-            return workgroupMembers[workgroupSelect.value] ?? [];
-        }
-
-        function updateStudentList() {
-            studentList.replaceChildren();
-            membersForSelectedWorkgroup().forEach(member => {
-                const option = document.createElement('option');
-                option.value = `${member.name} (${member.email})`;
-                option.dataset.studentId = member.id;
-                studentList.append(option);
-            });
-        }
-
-        function setSelectedStudent(row) {
-            const search = row.querySelector('.student-search');
-            const option = [...studentList.options].find(candidate => candidate.value === search.value);
-            const memberId = option?.dataset.studentId ?? '';
-            row.querySelector('.member-id').value = memberId;
-            const leaderChoice = row.querySelector('.team-leader-choice');
-            leaderChoice.value = memberId;
-            leaderChoice.disabled = memberId === '';
-            if (memberId === '') leaderChoice.checked = false;
-        }
-
-        assignmentRows.addEventListener('input', event => {
-            if (event.target.matches('.student-search')) setSelectedStudent(event.target.closest('.member-role-row'));
-        });
-
-        workgroupSelect.addEventListener('change', () => {
-            const rows = [...assignmentRows.querySelectorAll('.member-role-row')];
-            rows.slice(1).forEach(row => row.remove());
-            const firstRow = rows[0];
-            firstRow.querySelector('.student-search').value = '';
-            firstRow.querySelector('.member-id').value = '';
-            firstRow.querySelector('.team-leader-choice').value = '';
-            firstRow.querySelector('.team-leader-choice').checked = false;
-            firstRow.querySelector('.team-leader-choice').disabled = true;
-            updateStudentList();
-        });
-
-        document.getElementById('add-member-row').addEventListener('click', () => {
-            const row = assignmentRows.querySelector('.member-role-row').cloneNode(true);
-            row.querySelector('.student-search').value = '';
-            row.querySelector('.member-id').value = '';
-            row.querySelector('.team-leader-choice').value = '';
-            row.querySelector('.team-leader-choice').checked = false;
-            row.querySelector('.team-leader-choice').disabled = true;
-            assignmentRows.appendChild(row);
-            updateRemoveButtons(assignmentRows);
-        });
-
-        updateRemoveButtons(workgroupMemberRows);
-        updateRemoveButtons(assignmentRows);
-
-        updateStudentList();
-        const oldMemberIds = JSON.parse(scriptConfig.oldMemberIds);
-        const oldLeaderId = scriptConfig.oldLeaderId;
-        oldMemberIds.slice(1).forEach(() => document.getElementById('add-member-row').click());
-        [...assignmentRows.querySelectorAll('.member-role-row')].forEach((row, index) => {
-            const memberId = String(oldMemberIds[index] ?? '');
-            const member = membersForSelectedWorkgroup().find(candidate => candidate.id === memberId);
-            if (!member) return;
-            row.querySelector('.student-search').value = `${member.name} (${member.email})`;
-            setSelectedStudent(row);
-            const leaderChoice = row.querySelector('.team-leader-choice');
-            leaderChoice.checked = memberId === oldLeaderId;
-        });
         if (scriptConfig.hasTaskErrors === 'true') overlay.hidden = false;
-        const workgroupValidationErrors = scriptConfig.hasWorkgroupErrors === 'true';
-        if (workgroupValidationErrors) createWorkgroupOverlay.hidden = false;
+        if (scriptConfig.hasWorkgroupErrors === 'true') createWorkgroupOverlay.hidden = false;
 
         // ---------- Member row hover status card ----------
         // Apply class="member-row" + data-status, data-assigned, data-completed,

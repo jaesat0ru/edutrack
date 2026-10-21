@@ -21,4 +21,7 @@ interface TaskChildRepository
 
     /** @return list<array> Records of one task, ordered by creation. */
     public function forTask(string $collection, int|string $taskId): array;
+
+    /** @return list<array> Every record of the collection, whichever task it belongs to. */
+    public function all(string $collection): array;
 }

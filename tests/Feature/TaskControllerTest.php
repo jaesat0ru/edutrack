@@ -55,10 +55,13 @@ class TaskControllerTest extends TestCase
             ])
             ->assertRedirect(route('tasks.show', $task));
 
+        // A member moves the task, but the leader's title and instructions stay unchanged.
         $this->assertFirestoreHas('tasks', [
             'id' => $task->id,
-            'title' => 'Updated task',
+            'title' => 'Initial task',
+            'description' => 'Initial description',
             'status' => 'completed',
+            'completion_percentage' => 100,
         ]);
         $this->assertFirestoreHas('task_activity_logs', [
             'task_id' => $task->id,
@@ -118,7 +121,7 @@ class TaskControllerTest extends TestCase
             ->assertDontSee('Tracked task');
     }
 
-    public function test_contribution_heatmap_and_participation_use_completion_and_activity_shares(): void
+    public function test_contribution_heatmap_and_participation_use_approved_completion_not_update_count(): void
     {
         $leader = User::factory()->create(['role' => 'team_leader']);
         $firstMember = User::factory()->create(['role' => 'team_member', 'name' => 'First Member']);
@@ -161,8 +164,11 @@ class TaskControllerTest extends TestCase
             ->memberRowsFor($workgroup, $workgroup->members()->orderBy('name')->get())
             ->keyBy('id');
 
-        $this->assertSame(62.5, $memberRows[$firstMember->id]['contribution']);
-        $this->assertSame(37.5, $memberRows[$secondMember->id]['contribution']);
+        // Both finished the same amount of work. The first member saved more updates,
+        // which keeps them Active but does not give them a bigger share.
+        $this->assertSame(50.0, $memberRows[$firstMember->id]['contribution']);
+        $this->assertSame(50.0, $memberRows[$secondMember->id]['contribution']);
+        $this->assertSame(3, $memberRows[$firstMember->id]['activity_count']);
 
         $response = $this->actingAs($firstMember)
             ->get(route('contribution.index'))
@@ -171,10 +177,10 @@ class TaskControllerTest extends TestCase
             ->assertSee('Group Members Participation');
 
         $response->assertViewHas('heatmap', fn ($heatmap): bool => $heatmap->first()['workgroup_id'] === $workgroup->id
-            && $heatmap->first()['members'][0]['contribution'] === 62.5
-            && $heatmap->first()['members'][1]['contribution'] === 37.5);
-        $response->assertViewHas('participation', fn ($participation): bool => $participation[$firstMember->id] === 62.5
-            && $participation[$secondMember->id] === 37.5);
+            && $heatmap->first()['members'][0]['contribution'] === 50.0
+            && $heatmap->first()['members'][1]['contribution'] === 50.0);
+        $response->assertViewHas('participation', fn ($participation): bool => $participation[$firstMember->id] === 50.0
+            && $participation[$secondMember->id] === 50.0);
     }
 
     public function test_invalid_task_update_is_rejected_without_changes(): void

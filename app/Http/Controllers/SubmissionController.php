@@ -70,7 +70,7 @@ class SubmissionController extends Controller
         ]);
 
         if ($task->status === 'pending') {
-            $task->update(['status' => 'in_progress']);
+            $task->update(['status' => 'in_progress', 'completion_percentage' => 50]);
         }
 
         TaskActivityLog::create([
@@ -83,9 +83,10 @@ class SubmissionController extends Controller
         $leader = $task->workgroup?->teamLeader;
 
         if ($leader !== null && $leader->id !== $request->user()->id) {
+            // A contribution alert, so the leader's "Contribution alerts" switch controls it.
             $history->record(
                 $leader,
-                'task',
+                'contribution',
                 $request->user()->name.' submitted proof',
                 'Task "'.$task->title.'" is waiting for your review.',
                 $task->workgroup,
@@ -151,7 +152,8 @@ class SubmissionController extends Controller
         if ($approve) {
             $task->update(['status' => 'completed', 'completion_percentage' => 100]);
         } else {
-            $task->update(['status' => 'in_progress']);
+            // A redo puts the task back to In progress, which is 50%.
+            $task->update(['status' => 'in_progress', 'completion_percentage' => 50]);
         }
 
         $contributions->recalculateForTask($task);
@@ -161,7 +163,7 @@ class SubmissionController extends Controller
         if ($student !== null) {
             $history->record(
                 $student,
-                'task',
+                'contribution',
                 $approve ? 'Your work was approved' : 'Please redo your work',
                 'Task "'.$task->title.'"'.($validated['review_note'] ?? null ? ': '.$validated['review_note'] : '.'),
                 $task->workgroup,

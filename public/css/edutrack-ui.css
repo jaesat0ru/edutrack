@@ -783,3 +783,36 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* ---------- Student dashboard: My Status (On Track / Needs Attention / At Risk) ---------- */
+
+.eu-status { border-left: 6px solid #65d34d; }
+.eu-status:has(.eu-status__pill--needs_attention) { border-left-color: #e48500; }
+.eu-status:has(.eu-status__pill--at_risk) { border-left-color: #e01f1f; }
+.eu-status__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.eu-status__head .card__title { margin-bottom: 0; }
+.eu-status__pill { display: inline-block; padding: 5px 16px; border: 2px solid; border-radius: 999px; font-size: 14px; font-weight: 600; }
+.eu-status__pill--on_track { border-color: #65d34d; background: rgba(101, 211, 77, 0.2); color: #2e7d32; }
+.eu-status__pill--needs_attention { border-color: #e48500; background: rgba(228, 133, 0, 0.18); color: #8a4b00; }
+.eu-status__pill--at_risk { border-color: #e01f1f; background: rgba(224, 31, 31, 0.2); color: #c62828; }
+.eu-status__ok { margin: 12px 0 0; color: #2e7d32; font-size: 15px; }
+.eu-status__list { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.eu-status__item { padding: 9px 12px 9px 14px; border-left: 4px solid; border-radius: 8px; font-size: 14px; }
+.eu-status__item--needs_attention { border-left-color: #e48500; background: #fff6e8; color: #6b3a00; }
+.eu-status__item--at_risk { border-left-color: #e01f1f; background: #fff1f1; color: #942727; }
+
+/* ---------- Team leader: review box, progress chart, "My Own Work" ---------- */
+
+.eu-review-box { border-left: 6px solid #5938d9; }
+.eu-review-list { display: grid; margin: 4px 0 0; padding: 0; list-style: none; }
+.eu-review-list__item { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid #ececec; font-size: 14px; }
+.eu-review-list__item:last-child { border-bottom: 0; }
+.eu-review-list__item small { display: block; margin-top: 2px; color: #74737c; font-size: 12px; }
+.eu-leader-trend { margin-top: 18px; }
+.eu-leader-trend h3 { margin: 0 0 8px; font-size: 15px; }
+.eu-own-work { margin-top: 40px; padding-top: 24px; border-top: 2px dashed #d2d2d2; }
+.eu-own-work > .page-title { margin-bottom: 20px; }
+
+@media (max-width: 640px) {
+    .eu-review-list__item { align-items: flex-start; flex-direction: column; }
+}
