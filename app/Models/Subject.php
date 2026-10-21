@@ -2,26 +2,65 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Repositories\CourseClassRepository;
+use App\Repositories\SubjectRepository;
+use App\Repositories\WorkgroupRepository;
+use App\Support\DocumentQuery;
+use Illuminate\Support\Collection;
 
-class Subject extends Model
+class Subject extends Document
 {
-    protected $fillable = ['code', 'name', 'lecturer_id', 'credits', 'semester', 'description'];
+    protected array $casts = [
+        'created_at' => 'datetime',
+        'credits' => 'int',
+    ];
 
-    public function lecturer(): BelongsTo
+    protected array $relationMethods = ['lecturer', 'workgroups', 'courseClasses'];
+
+    protected array $singleRelations = ['lecturer'];
+
+    protected static function insertRecord(array $attributes): array
     {
-        return $this->belongsTo(User::class, 'lecturer_id');
+        return app(SubjectRepository::class)->create($attributes);
     }
 
-    public function workgroups(): HasMany
+    protected static function findRecord(string $id): ?array
     {
-        return $this->hasMany(Workgroup::class);
+        return app(SubjectRepository::class)->find($id);
     }
 
-    public function courseClasses(): HasMany
+    protected static function updateRecord(string $id, array $attributes): ?array
     {
-        return $this->hasMany(CourseClass::class);
+        return app(SubjectRepository::class)->update($id, $attributes);
+    }
+
+    protected static function deleteRecord(string $id): void
+    {
+        app(SubjectRepository::class)->delete($id);
+    }
+
+    protected static function allRecords(): array
+    {
+        return app(SubjectRepository::class)->all();
+    }
+
+    public static function all(): Collection
+    {
+        return static::query()->get();
+    }
+
+    public function lecturer(): DocumentQuery
+    {
+        return $this->relatedOne(User::class, 'lecturer_id');
+    }
+
+    public function workgroups(): DocumentQuery
+    {
+        return $this->relatedMany(Workgroup::class, fn (): array => app(WorkgroupRepository::class)->forSubject($this->id));
+    }
+
+    public function courseClasses(): DocumentQuery
+    {
+        return $this->relatedMany(CourseClass::class, fn (): array => app(CourseClassRepository::class)->forSubject($this->id));
     }
 }

@@ -1,8 +1,26 @@
 # EduTrack Schema Reference
 
-## Tables
+## Storage
 
-> The application currently reads and writes its operational data through Laravel's SQL/Eloquent layer. Firestore demo fixtures are seeded separately and are not yet used by login or application workflows. Do not treat Firestore as the production source of truth until the repository and authentication migration is complete.
+Every record below is a Firestore document. There are no SQL domain tables. Headings keep the original table names because the code still refers to them (validation rules such as `exists:users,id` are resolved against Firestore by `App\Support\DocumentPresenceVerifier`).
+
+| Name | Firestore collection |
+|---|---|
+| users | `app_users` |
+| subjects | `app_subjects` |
+| course classes | `app_course_classes` |
+| workgroups (with member and roster ID arrays) | `app_workgroups` |
+| tasks | `workgroup_tasks` |
+| task_submissions / task_comments / task_activity_logs | `task_submissions`, `task_comments`, `task_activity_logs` |
+| reports | `app_reports` |
+| plagiarism_checks | `app_plagiarism_checks` |
+| progress_trends | `app_progress_trends` |
+| history_events | `app_history_events` |
+| academic_records | `app_academic_records` |
+| sessions / password reset tokens | `app_sessions`, `app_password_reset_tokens` |
+| numeric ID counters | `counters` |
+
+IDs of the `app_*` collections are integers kept in `counters`. Task, submission, comment and log IDs are Firestore auto-IDs (strings).
 
 ### users
 
@@ -18,32 +36,16 @@ Stores subject code, name, optional description, assigned lecturer, credit count
 
 Also stores `final_report_id` (the final PDF submitted by the team leader, a row in `reports`) and `finalized_at` (set when the final file is submitted; tasks of a finalized workgroup are read-only until the lecturer assigns a new task).
 
-Belongs to a subject. It may reference one lecturer and one team leader, and has many team members through `workgroup_user`.
-Lecturer-created workgroups are also stored in Firestore as
-`workgroups/sql-{id}`, with `workgroup_id`, `name`, a subject object and subject ID,
-student records and IDs, and the creating `lecturer_id`.
+Belongs to a subject. It may reference one lecturer and one team leader. Its team members are stored as an array of user IDs (`member_ids`), not a pivot table.
 
 ### tasks
 
-Also stores `requires_proof` (boolean). Tasks assigned through the lecturer flow or created by the team leader need leader-approved proof before they count toward contribution. Older tasks keep the old rules. **MySQL is the source of truth for tasks**; the lecturer flow writes the SQL rows first and mirrors to Firestore afterwards.
+Also stores `requires_proof` (boolean). Tasks assigned through the lecturer flow or created by the team leader need leader-approved proof before they count toward contribution. Older tasks keep the old rules. **Firestore is the source of truth for tasks** (collection `workgroup_tasks`; submissions, comments and activity logs are in `task_submissions`, `task_comments`, `task_activity_logs`). The old SQL `tasks`/`task_*` tables are no longer used by the app.
 
-The SQL task table belongs to a workgroup and may be assigned to one user
-through `assigned_to`. Lecturer-created Firestore task documents are stored in
-the top-level `tasks/{taskId}` collection. Each document stores `task_id`,
-`title`, ISO-8601 `due_date` or null, and `assigned_to` (an array of student
-records with student ID, name, email, and task-specific role). Compatibility
-fields `task_name`, `deadline`, `members`, `member_ids`, `team_leader_id`, and
-`team_leader` are also written, along with `status` and workgroup metadata. The
-leader designation is per task and does not change the student's account role;
-the designated leader must be among that task's assigned members. The lecturer
-form's Task name entry is stored as `title`, and its student picker filters the
-selected workgroup's students by typed name. Existing documents from the former
-top-level `Tasks` collection can be moved into a workgroup's nested `tasks`
-subcollection with `php artisan firestore:tasks-to-workgroups --force`.
-
+A task belongs to a workgroup and may be assigned to one user through `assigned_to` (both stored as strings). The leader designation is per task and does not change the student's account role; the designated leader must be among that task's assigned members.
 ### task_submissions
 
-Proof of work uploaded for a task: `task_id`, `user_id`, optional `file_path` + `original_name` (stored on the private `local` disk under `submissions/{task_id}`), optional `link`, `note`, `status` (`submitted`, `approved`, `rejected`), `review_note`, `reviewed_by`, `reviewed_at`. A task counts toward contribution only when it has an approved submission (for tasks with `requires_proof = true`).
+Proof of work uploaded for a task: `task_id`, `user_id`, optional `file_path` + `original_name` (stored on the disk named by `UPLOADS_DISK` under `submissions/{task_id}`), optional `link`, `note`, `status` (`submitted`, `approved`, `rejected`), `review_note`, `reviewed_by`, `reviewed_at`. A task counts toward contribution only when it has an approved submission (for tasks with `requires_proof = true`).
 
 ### task_comments
 
@@ -69,20 +71,20 @@ Stores dated CGPA snapshots for a student. The pair `user_id` and `recorded_at` 
 
 Belongs to a user (optionally a workgroup) and stores one entry of the Academic History Log: `type` (deadline, plagiarism, cgpa, report, contribution, academic_risk), `title`, and `message`.
 
-### workgroup_user
+### workgroup membership
 
-Pivot table connecting users to workgroups as team members. The pair `workgroup_id` and `user_id` is unique.
+Members are the `member_ids` array on the workgroup document.
 
 ## User settings columns
 
-`users` also stores `cgpa_goal` (decimal, nullable) and the notification preferences `notify_deadlines`, `notify_plagiarism`, `notify_contribution`, `notify_academic_risk`, `notify_email` (booleans). `reports.extracted_text` caches the plain text of an uploaded report for similarity checks.
+`app_users` documents also store `cgpa_goal` (decimal, nullable) and the notification preferences `notify_deadlines`, `notify_plagiarism`, `notify_contribution`, `notify_academic_risk`, `notify_email` (booleans). `extracted_text` on a report caches the plain text of an uploaded report for similarity checks.
 
 ## Relationships
 
 - `Subject` has many `Workgroup` records.
 - `Subject` may belong to a lecturer.
 - `Workgroup` belongs to `Subject`, `User` as lecturer, and `User` as team leader.
-- `Workgroup` belongs to many `User` records as members.
+- `Workgroup` lists its member `User` IDs.
 - `Workgroup` has many `Task`, `Report`, and `ProgressTrend` records.
 - `Task` belongs to `Workgroup` and its assigned `User`.
 - `Report` belongs to `Workgroup` and its generating `User`, and has one `PlagiarismCheck`.

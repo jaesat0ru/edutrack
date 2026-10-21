@@ -24,22 +24,24 @@ class PlagiarismController extends Controller
     {
         $lecturerId = $request->user()->id;
 
-        // MySQL is the source of truth; Firestore is only a mirror and must not hide groups.
         $workgroups = Workgroup::query()
             ->where('lecturer_id', $lecturerId)
             ->with('subject:id,code,name')
             ->orderBy('name')
             ->get(['id', 'subject_id', 'lecturer_id', 'name']);
 
+        // Workgroups live in Firestore, so the lecturer's reports are matched by workgroup id.
+        $lecturerGroupIds = Workgroup::query()->where('lecturer_id', $lecturerId)->pluck('id')->all();
+
         $checks = PlagiarismCheck::query()
-            ->whereHas('report.workgroup', fn ($query) => $query->where('lecturer_id', $lecturerId))
-            ->with('report.workgroup:id,name,subject_id')
+            ->whereHas('report', fn ($query) => $query->whereIn('workgroup_id', $lecturerGroupIds))
+            ->with('report')
             ->latest()
             ->limit(5)
             ->get();
 
         $latestScore = PlagiarismCheck::query()
-            ->whereHas('report.workgroup', fn ($query) => $query->where('lecturer_id', $lecturerId))
+            ->whereHas('report', fn ($query) => $query->whereIn('workgroup_id', $lecturerGroupIds))
             ->where('status', 'completed')
             ->where('details->outcome', 'similarity')
             ->latest()
@@ -50,8 +52,8 @@ class PlagiarismController extends Controller
             ->whereIn('id', Workgroup::query()
                 ->where('lecturer_id', $lecturerId)
                 ->whereNotNull('final_report_id')
-                ->select('final_report_id'))
-            ->with(['workgroup:id,name,subject_id,lecturer_id,finalized_at','workgroup.subject:id,code,name', 'plagiarismCheck'])
+                ->pluck('final_report_id'))
+            ->with('plagiarismCheck')
             ->latest()
             ->get();
 
@@ -143,7 +145,7 @@ class PlagiarismController extends Controller
     {
         $file = $request->file('file');
 
-        $path = $file->store('reports', 'local');
+        $path = $file->store('reports', config('filesystems.uploads'));
 
         if ($path === false) {
             abort(500, 'The PDF could not be stored. Please try again.');

@@ -92,14 +92,14 @@ class Task1SchemaTest extends TestCase
             'recorded_at' => '2026-08-24',
         ]);
 
-        $this->assertTrue($subject->workgroups->contains($workgroup));
+        $this->assertTrue($subject->workgroups->contains('id', $workgroup->id));
         $this->assertTrue($workgroup->subject->is($subject));
         $this->assertTrue($workgroup->lecturer->is($lecturer));
         $this->assertTrue($workgroup->teamLeader->is($teamLeader));
-        $this->assertTrue($workgroup->members->contains($member));
-        $this->assertTrue($workgroup->tasks->contains($task));
-        $this->assertTrue($workgroup->reports->contains($report));
-        $this->assertTrue($workgroup->progressTrends->contains($trend));
+        $this->assertTrue($workgroup->members->contains('id', $member->id));
+        $this->assertTrue($workgroup->tasks->contains(fn ($t) => $t->is($task)));
+        $this->assertTrue($workgroup->reports->contains('id', $report->id));
+        $this->assertTrue($workgroup->progressTrends->contains('id', $trend->id));
         $this->assertTrue($task->assignee->is($member));
         $this->assertTrue($report->generator->is($lecturer));
         $this->assertTrue($report->plagiarismCheck->is($check));

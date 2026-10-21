@@ -9,7 +9,6 @@ use App\Models\Report;
 use App\Models\Subject;
 use App\Models\User;
 use App\Models\Workgroup;
-use App\Services\FirestoreWorkgroupCatalog;
 use App\Services\PlagiarismService;
 use App\Services\TextExtractionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -23,17 +22,6 @@ use Tests\TestCase;
 class PlagiarismAndSubjectTrendTest extends TestCase
 {
     use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        $this->mock(FirestoreWorkgroupCatalog::class, function ($mock): void {
-            $mock->shouldReceive('existingInFirestore')->andReturnUsing(
-                fn ($workgroups) => $workgroups,
-            );
-        });
-    }
 
     public function test_lecturer_can_open_the_plagiarism_checker_page(): void
     {
@@ -64,12 +52,6 @@ class PlagiarismAndSubjectTrendTest extends TestCase
             'lecturer_id' => User::factory()->create(['role' => 'lecturer'])->id,
             'name' => 'Other lecturer group',
         ]);
-
-        // Even if Firestore only knows one group, MySQL decides what the lecturer sees.
-        $catalog = Mockery::mock(FirestoreWorkgroupCatalog::class);
-        $catalog->shouldReceive('existingInFirestore')
-            ->never();
-        $this->app->instance(FirestoreWorkgroupCatalog::class, $catalog);
 
         $this->actingAs($lecturer)
             ->get(route('lecturer.plagiarism.checker'))

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ProgressTrend;
+use App\Models\Task;
 use App\Models\Workgroup;
 use App\Services\ContributionService;
 use App\Services\GroupMonitoringService;
@@ -76,12 +77,9 @@ class StudentDashboardController extends Controller
                 'value' => (int) $trend->completion_percentage,
             ])->values();
 
-        $upcomingTasks = $user->assignedTasks()
-            ->with('workgroup.subject')
-            ->where('status', '!=', 'completed')
-            ->orderByRaw('due_date IS NULL, due_date ASC')
-            ->limit(8)
-            ->get();
+        $upcomingTasks = Task::sortByDeadline(
+            $user->assignedTasks->filter(fn (Task $task): bool => $task->status !== 'completed')
+        )->take(8);
 
         return view('dashboard.student', [
             'workgroups' => $workgroups,

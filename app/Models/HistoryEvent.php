@@ -2,26 +2,52 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Repositories\HistoryEventRepository;
+use App\Support\DocumentQuery;
 
-class HistoryEvent extends Model
+class HistoryEvent extends Document
 {
-    protected $fillable = [
-        'user_id',
-        'workgroup_id',
-        'type',
-        'title',
-        'message',
+    protected array $casts = [
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
     ];
 
-    public function user(): BelongsTo
+    protected array $relationMethods = ['user', 'workgroup'];
+
+    protected array $singleRelations = ['user', 'workgroup'];
+
+    protected static function insertRecord(array $attributes): array
     {
-        return $this->belongsTo(User::class);
+        return app(HistoryEventRepository::class)->create($attributes);
     }
 
-    public function workgroup(): BelongsTo
+    protected static function findRecord(string $id): ?array
     {
-        return $this->belongsTo(Workgroup::class);
+        return app(HistoryEventRepository::class)->find($id);
+    }
+
+    protected static function updateRecord(string $id, array $attributes): ?array
+    {
+        return app(HistoryEventRepository::class)->update($id, $attributes);
+    }
+
+    protected static function deleteRecord(string $id): void
+    {
+        app(HistoryEventRepository::class)->delete($id);
+    }
+
+    protected static function allRecords(): array
+    {
+        return app(HistoryEventRepository::class)->all();
+    }
+
+    public function user(): DocumentQuery
+    {
+        return $this->relatedOne(User::class, 'user_id');
+    }
+
+    public function workgroup(): DocumentQuery
+    {
+        return $this->relatedOne(Workgroup::class, 'workgroup_id');
     }
 }

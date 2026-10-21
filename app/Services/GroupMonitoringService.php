@@ -36,7 +36,7 @@ class GroupMonitoringService
      */
     public function statsFor(Workgroup $workgroup): array
     {
-        $tasks = $workgroup->tasks()->get();
+        $tasks = $workgroup->tasks;
         $members = $workgroup->members()->orderBy('name')->get();
         $cgpaRecords = AcademicRecord::query()
             ->whereIn('user_id', $members->pluck('id'))
@@ -87,7 +87,7 @@ class GroupMonitoringService
     public function forUser(User $user, ?int $subjectId = null): Collection
     {
         $workgroups = Workgroup::query()
-            ->with(['subject', 'members', 'tasks', 'reports.plagiarismCheck'])
+            ->with(['subject', 'members', 'reports.plagiarismCheck'])
             ->when($user->role !== 'admin', fn ($query) => $query->where('lecturer_id', $user->id))
             ->when($subjectId !== null, fn ($query) => $query->where('subject_id', $subjectId))
             ->orderBy('name')

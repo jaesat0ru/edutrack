@@ -2,10 +2,9 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Repositories\TaskChildRepository;
 
-class TaskSubmission extends Model
+class TaskSubmission extends TaskChild
 {
     public const STATUS_SUBMITTED = 'submitted';
 
@@ -13,38 +12,22 @@ class TaskSubmission extends Model
 
     public const STATUS_REJECTED = 'rejected';
 
-    protected $fillable = [
-        'task_id',
-        'user_id',
-        'file_path',
-        'original_name',
-        'link',
-        'note',
-        'status',
-        'review_note',
-        'reviewed_by',
-        'reviewed_at',
+    protected array $casts = [
+        'created_at' => 'datetime',
+        'user_id' => 'int',
+        'reviewed_by' => 'int',
+        'reviewed_at' => 'datetime',
     ];
 
-    protected function casts(): array
+    protected array $relationMethods = ['task', 'user', 'reviewer'];
+
+    protected static function collection(): string
     {
-        return [
-            'reviewed_at' => 'datetime',
-        ];
+        return TaskChildRepository::SUBMISSIONS;
     }
 
-    public function task(): BelongsTo
+    public function reviewer(): ?User
     {
-        return $this->belongsTo(Task::class);
-    }
-
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
-
-    public function reviewer(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'reviewed_by');
+        return $this->reviewed_by === null ? null : User::find($this->reviewed_by);
     }
 }

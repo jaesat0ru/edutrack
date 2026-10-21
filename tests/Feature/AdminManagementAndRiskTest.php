@@ -138,7 +138,7 @@ class AdminManagementAndRiskTest extends TestCase
             'subject_id' => $secondSubject->id,
             'name' => 'Security Team',
         ]);
-        $this->assertDatabaseHas('tasks', ['id' => $task->id, 'workgroup_id' => $workgroup->id, 'assigned_to' => $member->id]);
+        $this->assertFirestoreHas('tasks', ['id' => $task->id, 'workgroup_id' => $workgroup->id, 'assigned_to' => $member->id]);
 
         $this->actingAs($admin)
             ->from(route('admin.workgroups'))

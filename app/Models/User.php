@@ -2,71 +2,142 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
+use App\Repositories\AcademicRecordRepository;
+use App\Repositories\HistoryEventRepository;
+use App\Repositories\ReportRepository;
+use App\Repositories\SubjectRepository;
+use App\Repositories\UserRepository;
+use App\Repositories\WorkgroupRepository;
+use App\Support\DocumentQuery;
+use Database\Factories\UserFactory;
+use Illuminate\Auth\Authenticatable;
+use Illuminate\Auth\Passwords\CanResetPassword;
+use Illuminate\Contracts\Auth\Access\Authorizable as AuthorizableContract;
+use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
+use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
+use Illuminate\Foundation\Auth\Access\Authorizable;
+use Illuminate\Notifications\RoutesNotifications;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Hash;
 
-#[Fillable(['name', 'email', 'password', 'institution', 'course', 'role', 'profile_photo_path', 'cgpa_goal', 'notify_deadlines', 'notify_plagiarism', 'notify_contribution', 'notify_academic_risk', 'notify_email'])]
-#[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Document implements AuthenticatableContract, AuthorizableContract, CanResetPasswordContract
 {
-    use HasFactory, Notifiable;
+    use Authenticatable, Authorizable, CanResetPassword, RoutesNotifications;
 
-    public function ledWorkgroups(): HasMany
+    protected array $casts = [
+        'created_at' => 'datetime',
+        'email_verified_at' => 'datetime',
+        'cgpa_goal' => 'float',
+        'notify_deadlines' => 'bool',
+        'notify_plagiarism' => 'bool',
+        'notify_contribution' => 'bool',
+        'notify_academic_risk' => 'bool',
+        'notify_email' => 'bool',
+    ];
+
+    protected array $relationMethods = ['ledWorkgroups', 'lecturedWorkgroups', 'workgroups', 'subjects', 'academicRecords', 'generatedReports', 'historyEvents', 'assignedTasks'];
+
+    public static function factory(): UserFactory
     {
-        return $this->hasMany(Workgroup::class, 'team_leader_id');
+        return UserFactory::new();
     }
 
-    public function lecturedWorkgroups(): HasMany
+    protected static function insertRecord(array $attributes): array
     {
-        return $this->hasMany(Workgroup::class, 'lecturer_id');
+        return app(UserRepository::class)->create(static::hashPassword($attributes));
     }
 
-    public function workgroups(): BelongsToMany
+    protected static function findRecord(string $id): ?array
     {
-        return $this->belongsToMany(Workgroup::class, 'workgroup_user');
+        return app(UserRepository::class)->find($id);
     }
 
-    public function assignedTasks(): HasMany
+    protected static function updateRecord(string $id, array $attributes): ?array
     {
-        return $this->hasMany(Task::class, 'assigned_to');
+        return app(UserRepository::class)->update($id, static::hashPassword($attributes));
     }
 
-    public function academicRecords(): HasMany
+    protected static function deleteRecord(string $id): void
     {
-        return $this->hasMany(AcademicRecord::class);
+        app(UserRepository::class)->delete($id);
     }
 
-    public function generatedReports(): HasMany
+    protected static function allRecords(): array
     {
-        return $this->hasMany(Report::class, 'generated_by');
+        return app(UserRepository::class)->all();
     }
 
-    public function subjects(): HasMany
+    public static function all(): Collection
     {
-        return $this->hasMany(Subject::class, 'lecturer_id');
+        return static::query()->get();
     }
 
-    public function historyEvents(): HasMany
+    public static function findByEmail(string $email): ?static
     {
-        return $this->hasMany(HistoryEvent::class);
+        $record = app(UserRepository::class)->findByEmail($email);
+
+        return $record === null ? null : static::hydrate($record);
     }
 
-    protected function casts(): array
+    /** Plain passwords are hashed on the way in; hashes pass through. */
+    private static function hashPassword(array $attributes): array
     {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-            'cgpa_goal' => 'decimal:2',
-            'notify_deadlines' => 'boolean',
-            'notify_plagiarism' => 'boolean',
-            'notify_contribution' => 'boolean',
-            'notify_academic_risk' => 'boolean',
-            'notify_email' => 'boolean',
-        ];
+        if (isset($attributes['password']) && ! Hash::isHashed($attributes['password'])) {
+            $attributes['password'] = Hash::make($attributes['password']);
+        }
+
+        return $attributes;
+    }
+
+    public function toArray(): array
+    {
+        return array_diff_key($this->attributes, array_flip(['password', 'remember_token']));
+    }
+
+    public function ledWorkgroups(): DocumentQuery
+    {
+        return $this->relatedMany(Workgroup::class, fn (): array => app(WorkgroupRepository::class)->forTeamLeader($this->id));
+    }
+
+    public function lecturedWorkgroups(): DocumentQuery
+    {
+        return $this->relatedMany(Workgroup::class, fn (): array => app(WorkgroupRepository::class)->forLecturer($this->id));
+    }
+
+    public function workgroups(): DocumentQuery
+    {
+        return $this->relatedMany(Workgroup::class, fn (): array => app(WorkgroupRepository::class)->forMember($this->id));
+    }
+
+    public function subjects(): DocumentQuery
+    {
+        return $this->relatedMany(Subject::class, fn (): array => app(SubjectRepository::class)->forLecturer($this->id));
+    }
+
+    /** Leaves every workgroup the user is a member of. */
+    public function leaveAllWorkgroups(): void
+    {
+        $this->workgroups()->get()->each(fn (Workgroup $group) => $group->members()->detach($this->id));
+    }
+
+    /** Tasks live in Firestore, so this is read as a property: $user->assignedTasks. */
+    public function assignedTasks(): Collection
+    {
+        return Task::assignedTo($this->id);
+    }
+
+    public function academicRecords(): DocumentQuery
+    {
+        return $this->relatedMany(AcademicRecord::class, fn (): array => app(AcademicRecordRepository::class)->forUser($this->id), ['user_id' => $this->id]);
+    }
+
+    public function generatedReports(): DocumentQuery
+    {
+        return $this->relatedMany(Report::class, fn (): array => app(ReportRepository::class)->forGenerator($this->id), ['generated_by' => $this->id]);
+    }
+
+    public function historyEvents(): DocumentQuery
+    {
+        return $this->relatedMany(HistoryEvent::class, fn (): array => app(HistoryEventRepository::class)->forUser($this->id), ['user_id' => $this->id]);
     }
 }

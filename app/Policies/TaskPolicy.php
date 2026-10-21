@@ -96,7 +96,7 @@ class TaskPolicy
     public function deleteSubmission(User $user, Task $task, TaskSubmission $submission): bool
     {
         return $this->isStudent($user)
-            && (int) $submission->task_id === (int) $task->id
+            && (string) $submission->task_id === (string) $task->id
             && (int) $submission->user_id === (int) $user->id
             && $submission->status === TaskSubmission::STATUS_SUBMITTED
             && ! $this->isLocked($task);
@@ -110,7 +110,7 @@ class TaskPolicy
     /** People can delete only their own comments, on tasks they can still see. */
     public function deleteComment(User $user, Task $task, TaskComment $comment): bool
     {
-        return (int) $comment->task_id === (int) $task->id
+        return (string) $comment->task_id === (string) $task->id
             && (int) $comment->user_id === (int) $user->id
             && $this->comment($user, $task);
     }

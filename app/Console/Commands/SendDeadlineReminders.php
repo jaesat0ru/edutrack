@@ -14,13 +14,12 @@ class SendDeadlineReminders extends Command
 
     public function handle(HistoryService $history): int
     {
-        $tasks = Task::query()
-            ->with(['assignee', 'workgroup.subject'])
-            ->where('status', '!=', 'completed')
-            ->whereNotNull('assigned_to')
-            ->whereBetween('due_date', [now()->addDay()->startOfDay(), now()->addDay()->endOfDay()])
-            ->get();
-
+        $from = now()->addDay()->startOfDay();
+        $to = now()->addDay()->endOfDay();
+        $tasks = Task::all()->filter(fn (Task $task): bool => $task->status !== 'completed'
+            && $task->assigned_to !== null
+            && $task->due_date !== null
+            && $task->due_date->between($from, $to));
         $created = 0;
 
         foreach ($tasks as $task) {

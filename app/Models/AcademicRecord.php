@@ -2,23 +2,49 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Repositories\AcademicRecordRepository;
+use App\Support\DocumentQuery;
 
-class AcademicRecord extends Model
+class AcademicRecord extends Document
 {
-    protected $fillable = ['user_id', 'cgpa', 'recorded_at'];
+    protected array $casts = [
+        'cgpa' => 'decimal:2',
+        'recorded_at' => 'date',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+    ];
 
-    protected function casts(): array
+    protected array $relationMethods = ['user'];
+
+    protected array $singleRelations = ['user'];
+
+    protected static function insertRecord(array $attributes): array
     {
-        return [
-            'cgpa' => 'decimal:2',
-            'recorded_at' => 'date',
-        ];
+        return app(AcademicRecordRepository::class)->create($attributes);
     }
 
-    public function user(): BelongsTo
+    protected static function findRecord(string $id): ?array
     {
-        return $this->belongsTo(User::class);
+        return app(AcademicRecordRepository::class)->find($id);
+    }
+
+    protected static function updateRecord(string $id, array $attributes): ?array
+    {
+        return app(AcademicRecordRepository::class)->update($id, $attributes);
+    }
+
+    protected static function deleteRecord(string $id): void
+    {
+        app(AcademicRecordRepository::class)->delete($id);
+    }
+
+    protected static function allRecords(): array
+    {
+        return app(AcademicRecordRepository::class)->all();
+    }
+
+    public function user(): DocumentQuery
+    {
+        return $this->relatedOne(User::class, 'user_id');
     }
 }

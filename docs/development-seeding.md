@@ -1,13 +1,12 @@
-﻿# Development Seed Data
+# Development Seed Data
 
-The only seeder is `DemoSeeder` (MySQL, local environment only). Plain `php artisan db:seed` seeds nothing.
+The only seeder is `DemoSeeder` (writes to Firestore, local environment only). Plain `php artisan db:seed` seeds nothing.
 
-Workgroups, classes and tasks created in the app are mirrored to Cloud Firestore as `sql-{id}` documents by the queue worker. Run `php artisan firestore:mirror-all --prune` to resync everything and delete stale documents.
+All application data is stored in Cloud Firestore (collections `app_*`). There is no MySQL-to-Firestore mirror.
 
-## Presentation demo data (MySQL)
+## Presentation demo data (Firestore)
 
 ```bash
-php artisan migrate:fresh
 php artisan db:seed --class=DemoSeeder
 ```
 
@@ -22,3 +21,14 @@ Local environment only (`APP_ENV=local`). Every demo account uses the password `
 | Gamma Team leader | irfan@edutrack.test | members: julia, kumar, lina. Final PDF is almost identical to Beta's, so plagiarism is high |
 
 All student accounts use the **Student** option on the login page.
+
+## Running against the Firestore emulator
+
+The emulator needs Java and the Firebase CLI (`npm install -g firebase-tools`).
+
+```bash
+firebase emulators:start --only firestore --project edutrack-test
+# in another terminal (PowerShell: $env:FIRESTORE_EMULATOR_HOST='127.0.0.1:8080')
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 php artisan test --filter=FirestoreEmulator
+```n
+Without `FIRESTORE_EMULATOR_HOST` the emulator tests are skipped. They include `FirestoreEmulatorEndToEndTest`, which logs in as each seeded role and drives the real routes against the emulator. Each emulator test wipes the emulator first. The same variable also makes `php artisan db:seed --class=DemoSeeder` and the app itself use the emulator, so demo data never touches the real project.

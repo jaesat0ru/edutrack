@@ -2,32 +2,57 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Repositories\ProgressTrendRepository;
+use App\Repositories\ReportRepository;
+use App\Repositories\UserRepository;
+use App\Repositories\WorkgroupRepository;
+use App\Support\DocumentIdRelation;
+use App\Support\DocumentQuery;
+use Illuminate\Support\Collection;
 
-class Workgroup extends Model
+class Workgroup extends Document
 {
-    protected $fillable = [
-        'subject_id',
-        'course_class_id',
-        'lecturer_id',
-        'team_leader_id',
-        'name',
-        'final_report_id',
-        'finalized_at',
+    protected array $casts = [
+        'created_at' => 'datetime',
+        'finalized_at' => 'datetime',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'finalized_at' => 'datetime',
-        ];
-    }
+    protected array $relationMethods = ['courseClass', 'subject', 'lecturer', 'teamLeader', 'members', 'tasks', 'reports', 'progressTrends', 'finalReport'];
+
+    protected array $singleRelations = ['courseClass', 'subject', 'lecturer', 'teamLeader'];
 
     /** Groups without a class are shown under this label. */
     public const NO_CLASS = 'No class';
+
+    protected static function insertRecord(array $attributes): array
+    {
+        return app(WorkgroupRepository::class)->create($attributes);
+    }
+
+    protected static function findRecord(string $id): ?array
+    {
+        return app(WorkgroupRepository::class)->find($id);
+    }
+
+    protected static function updateRecord(string $id, array $attributes): ?array
+    {
+        return app(WorkgroupRepository::class)->update($id, $attributes);
+    }
+
+    protected static function deleteRecord(string $id): void
+    {
+        app(WorkgroupRepository::class)->delete($id);
+    }
+
+    protected static function allRecords(): array
+    {
+        return app(WorkgroupRepository::class)->all();
+    }
+
+    public static function all(): Collection
+    {
+        return static::query()->get();
+    }
 
     public function classLabel(): string
     {
@@ -47,49 +72,50 @@ class Workgroup extends Model
             ->values();
     }
 
-    public function courseClass(): BelongsTo
+    public function courseClass(): DocumentQuery
     {
-        return $this->belongsTo(CourseClass::class);
+        return $this->relatedOne(CourseClass::class, 'course_class_id');
     }
 
-    public function subject(): BelongsTo
+    public function subject(): DocumentQuery
     {
-        return $this->belongsTo(Subject::class);
+        return $this->relatedOne(Subject::class, 'subject_id');
     }
 
-    public function lecturer(): BelongsTo
+    public function lecturer(): DocumentQuery
     {
-        return $this->belongsTo(User::class, 'lecturer_id');
+        return $this->relatedOne(User::class, 'lecturer_id');
     }
 
-    public function teamLeader(): BelongsTo
+    public function teamLeader(): DocumentQuery
     {
-        return $this->belongsTo(User::class, 'team_leader_id');
+        return $this->relatedOne(User::class, 'team_leader_id');
     }
 
-    public function members(): BelongsToMany
+    public function members(): DocumentIdRelation
     {
-        return $this->belongsToMany(User::class, 'workgroup_user');
+        return new DocumentIdRelation(User::class, $this, 'member_ids', fn (array $ids): array => app(UserRepository::class)->findMany($ids));
     }
 
-    public function tasks(): HasMany
+    /** Tasks live in Firestore, so this is read as a property: $workgroup->tasks. */
+    public function tasks(): Collection
     {
-        return $this->hasMany(Task::class);
+        return Task::forWorkgroup($this->id);
     }
 
-    public function reports(): HasMany
+    public function reports(): DocumentQuery
     {
-        return $this->hasMany(Report::class);
+        return $this->relatedMany(Report::class, fn (): array => app(ReportRepository::class)->forWorkgroup($this->id), ['workgroup_id' => $this->id]);
     }
 
-    public function progressTrends(): HasMany
+    public function progressTrends(): DocumentQuery
     {
-        return $this->hasMany(ProgressTrend::class);
+        return $this->relatedMany(ProgressTrend::class, fn (): array => app(ProgressTrendRepository::class)->forWorkgroup($this->id), ['workgroup_id' => $this->id]);
     }
 
-    public function finalReport(): BelongsTo
+    public function finalReport(): ?Report
     {
-        return $this->belongsTo(Report::class, 'final_report_id');
+        return $this->final_report_id === null ? null : Report::find($this->final_report_id);
     }
 
     /**
@@ -105,7 +131,7 @@ class Workgroup extends Model
      *
      * @return \Illuminate\Support\Collection<int, User>
      */
-    public function everyone(): \Illuminate\Support\Collection
+    public function everyone(): Collection
     {
         return $this->members->concat([$this->teamLeader])->filter()->unique('id')->values();
     }

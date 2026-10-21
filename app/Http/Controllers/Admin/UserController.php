@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -39,7 +38,7 @@ class UserController extends Controller
             'password' => ['required', Password::min(8)],
         ]);
 
-        $user = DB::transaction(fn (): User => User::create($validated));
+        $user = value(fn (): User => User::create($validated));
 
         return response()->json(['user' => $user], 201);
     }
@@ -55,7 +54,7 @@ class UserController extends Controller
             'password' => ['sometimes', 'nullable', Password::min(8)],
         ]);
 
-        $user = DB::transaction(function () use ($validated, $user): User|JsonResponse {
+        $user = value(function () use ($validated, $user): User|JsonResponse {
             $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
 
             if (
@@ -89,7 +88,7 @@ class UserController extends Controller
             return response()->json(['message' => 'You cannot delete your own account.'], 409);
         }
 
-        return DB::transaction(function () use ($user): JsonResponse {
+        return value(function () use ($user): JsonResponse {
             $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
 
             if (
@@ -105,7 +104,7 @@ class UserController extends Controller
                 ], 409);
             }
 
-            $lockedUser->workgroups()->detach();
+            $lockedUser->leaveAllWorkgroups();
             $lockedUser->delete();
 
             return response()->json([], 204);
@@ -116,7 +115,7 @@ class UserController extends Controller
     {
         return $user->ledWorkgroups()->exists()
             || $user->lecturedWorkgroups()->exists()
-            || $user->assignedTasks()->exists()
+            || $user->assignedTasks->isNotEmpty()
             || $user->academicRecords()->exists()
             || $user->generatedReports()->exists()
             || $user->historyEvents()->exists()

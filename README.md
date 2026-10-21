@@ -21,12 +21,20 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
-## Firestore mirror
+## Firestore
 
-MySQL is the source of truth. Run `php artisan firestore:mirror-all --prune` to copy every table to Firestore and delete stale `sql-*` documents (keep `php artisan queue:work` running for live updates). The only seeder is `DemoSeeder`; see `docs/development-seeding.md`.
+Firestore is the source of truth for users, subjects, classes, workgroups, tasks, reports, plagiarism checks, progress trends, history events and academic records (collections `app_*` and `workgroup_tasks`). There is no SQL-to-Firestore mirror any more. The only seeder is `DemoSeeder`; see `docs/development-seeding.md`.
 
-The application still uses its SQL/Eloquent models for login and normal application operations. Lecturers can create workgroups from the dashboard; each is written to SQL and to a `workgroups/sql-{id}` Firestore document containing its subject, students, and lecturer. Existing subjects can be selected or a new subject name entered. Tasks are stored beneath their Firestore workgroup at `workgroups/{workgroupDocumentId}/tasks/{taskId}`, with task name, deadline, assigned members, the task-specific team leader, and status. The task form's Subject-labeled entry is saved as the task name. Team Leader is stored only on that task's member entry; it does not change the student's account role. Students can be searched by typing their name, and only members of the selected lecturer workgroup can be assigned. To move existing documents from the former top-level `Tasks` collection, run `php artisan firestore:tasks-to-workgroups` to validate the transfer, then `php artisan firestore:tasks-to-workgroups --force` to move them. Firestore is not the general production datastore yet; complete and test the repository/authentication migration before relying on Firestore for other app flows.
+All application data, sessions and password-reset tokens are in Firestore (REST transport); see `CLAUDE.md` for the collection list and `docs/development-seeding.md` for seeding.
 
+### Setup for a new machine
+
+1. `composer install`, then copy `.env.example` to `.env` and run `php artisan key:generate`.
+2. Create the empty SQLite file `database/database.sqlite` (Laravel needs a default connection; no domain data is stored in it), then `php artisan migrate`.
+3. Put the Firebase service-account JSON at the path in `FIREBASE_CREDENTIALS` (get it from the team privately; it is gitignored).
+4. Everyone who uses the same Firebase project shares the same data. For a private copy, use your own Firebase project, or the emulator, and run `php artisan db:seed --class=DemoSeeder` (needs `APP_ENV=local`).
+5. Each Firestore call takes about 0.3-1.5 s, so pages can take several seconds. Raise `max_execution_time` in `php.ini` to at least 120 to avoid a 500 on slow pages.
+6. Uploaded files use `UPLOADS_DISK` / `UPLOADS_PUBLIC_DISK` (default: the local disk of the machine), so uploads are not shared between machines.
 Keep `.env` and `storage/app/firebase/service-account.json` out of version control. Use environment-specific service-account credentials in deployment secret storage, and never use the local seed password or demo accounts in production.
 
 ## Learning Laravel

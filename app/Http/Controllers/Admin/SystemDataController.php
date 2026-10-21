@@ -3,10 +3,21 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AcademicRecord;
+use App\Session\SessionRepository;
+use App\Models\CourseClass;
+use App\Models\HistoryEvent;
+use App\Models\PlagiarismCheck;
+use App\Models\ProgressTrend;
+use App\Models\Report;
+use App\Models\Subject;
+use App\Models\Task;
+use App\Models\User;
+use App\Models\Workgroup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -14,42 +25,34 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SystemDataController extends Controller
 {
-    private const BACKUP_TABLES = [
-        'subjects',
-        'workgroups',
-        'workgroup_user',
-        'tasks',
-        'reports',
-        'plagiarism_checks',
-        'progress_trends',
-        'history_events',
-        'academic_records',
-    ];
-
     public function backup(): StreamedResponse|JsonResponse
     {
         $data = [
             'generated_at' => now()->toIso8601String(),
-            'users' => DB::table('users')
-                ->select('id', 'name', 'email', 'institution', 'course', 'role', 'created_at', 'updated_at')
-                ->get(),
+            // All application data lives in Firestore.
+            'users' => User::all()->map(fn (User $user): array => Arr::only($user->toArray(), ['id', 'name', 'email', 'institution', 'course', 'role', 'created_at', 'updated_at']))->all(),
+            'subjects' => Subject::all()->map->toArray()->all(),
+            'workgroups' => Workgroup::all()->map->toArray()->all(),
+            'course_classes' => CourseClass::all()->map->toArray()->all(),
+            'tasks' => Task::all()->map->toArray()->all(),
+            'reports' => Report::query()->get()->map->toArray()->all(),
+            'plagiarism_checks' => PlagiarismCheck::query()->get()->map->toArray()->all(),
+            'progress_trends' => ProgressTrend::query()->get()->map->toArray()->all(),
+            'history_events' => HistoryEvent::query()->get()->map->toArray()->all(),
+            'academic_records' => AcademicRecord::query()->get()->map->toArray()->all(),
         ];
-
-        foreach (self::BACKUP_TABLES as $table) {
-            $data[$table] = DB::table($table)->get();
-        }
 
         $path = 'backups/edutrack-backup-'.now()->format('Ymd-His').'-'.Str::uuid().'.json';
         $contents = json_encode($data, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
 
-        abort_unless(Storage::disk('local')->put($path, $contents), 500, 'Unable to write the system backup.');
+        abort_unless(Storage::disk(config('filesystems.uploads'))->put($path, $contents), 500, 'Unable to write the system backup.');
 
-        return Storage::disk('local')->download($path, basename($path));
+        return Storage::disk(config('filesystems.uploads'))->download($path, basename($path));
     }
 
     public function archiveReports(): BinaryFileResponse|JsonResponse
     {
-        $files = collect(Storage::disk('local')->allFiles('reports'));
+        $files = collect(Storage::disk(config('filesystems.uploads'))->allFiles('reports'));
 
         if ($files->isEmpty()) {
             return response()->json(['message' => 'No reports to archive.'], 404);
@@ -66,54 +69,72 @@ class SystemDataController extends Controller
             return response()->json(['message' => 'Unable to create archive.'], 500);
         }
 
+        $disk = Storage::disk(config('filesystems.uploads'));
+        $temporary = [];
+        $cleanup = function () use ($zipPath, &$temporary): void {
+            foreach ($temporary as $tmp) {
+                @unlink($tmp);
+            }
+            @unlink($zipPath);
+        };
+
+        // Files are copied to a temp file first so this works for any disk, not only a local one.
         foreach ($files as $file) {
-            if (! $zip->addFile(Storage::disk('local')->path($file), $file)) {
+            $stream = $disk->readStream($file);
+            $tmp = tempnam(sys_get_temp_dir(), 'rpt');
+            $temporary[] = $tmp;
+
+            if (! is_resource($stream) || file_put_contents($tmp, $stream) === false || ! $zip->addFile($tmp, $file)) {
+                if (is_resource($stream)) {
+                    fclose($stream);
+                }
                 $zip->close();
-                @unlink($zipPath);
+                $cleanup();
 
                 return response()->json(['message' => 'Unable to add a report to the archive.'], 500);
             }
+            fclose($stream);
         }
 
         if (! $zip->close()) {
-            @unlink($zipPath);
+            $cleanup();
 
             return response()->json(['message' => 'Unable to finish the report archive.'], 500);
+        }
+
+        foreach ($temporary as $tmp) {
+            @unlink($tmp);
         }
 
         return response()->download($zipPath, basename($zipPath))->deleteFileAfterSend();
     }
 
-    public function sessions(): JsonResponse
+    public function sessions(SessionRepository $store): JsonResponse
     {
-        if (config('session.driver') !== 'database' || ! DB::getSchemaBuilder()->hasTable('sessions')) {
+        if (config('session.driver') !== 'firestore') {
             return response()->json([
                 'status' => 'unavailable',
                 'driver' => config('session.driver'),
-                'message' => 'Active sessions are only available when the database session driver is enabled.',
+                'message' => 'Active sessions are only available when the firestore session driver is enabled.',
                 'count' => null,
                 'sessions' => [],
             ]);
         }
 
         $activeSince = now()->subMinutes((int) config('session.lifetime'))->timestamp;
-        $rows = DB::table('sessions')
-            ->where('last_activity', '>=', $activeSince)
-            ->orderByDesc('last_activity')
-            ->limit(50)
-            ->get(['id', 'user_id', 'ip_address', 'last_activity']);
+        $rows = $store->active($activeSince, 50);
 
-        $names = DB::table('users')->pluck('name', 'id');
+        $names = User::all()->pluck('name', 'id')->all();
 
         return response()->json([
             'status' => 'available',
-            'driver' => 'database',
-            'count' => DB::table('sessions')->where('last_activity', '>=', $activeSince)->count(),
-            'sessions' => $rows->map(fn ($row): array => [
-                'id' => substr($row->id, 0, 8),
-                'user' => $row->user_id !== null ? ($names[$row->user_id] ?? null) : 'Guest',
-                'ip_address' => $row->ip_address,
-                'last_activity' => date('Y-m-d H:i:s', (int) $row->last_activity),
+            'driver' => 'firestore',
+            'count' => $store->countActive($activeSince),
+            'sessions' => collect($rows)->map(fn (array $row): array => [
+                'id' => substr($row['id'], 0, 8),
+                'user' => $row['user_id'] !== null ? ($names[$row['user_id']] ?? null) : 'Guest',
+                'ip_address' => $row['ip_address'],
+                'last_activity' => date('Y-m-d H:i:s', (int) $row['last_activity']),
             ]),
         ]);
     }

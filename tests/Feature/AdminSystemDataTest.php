@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Session\SessionRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -27,7 +27,7 @@ class AdminSystemDataTest extends TestCase
         $backup = json_decode(Storage::disk('local')->get($backupPath), true, flags: JSON_THROW_ON_ERROR);
 
         $this->assertArrayHasKey('academic_records', $backup);
-        $this->assertArrayHasKey('workgroup_user', $backup);
+        $this->assertArrayHasKey('workgroups', $backup);
         $this->assertArrayNotHasKey('password', $backup['users'][0]);
         $this->assertArrayNotHasKey('remember_token', $backup['users'][0]);
         $this->assertSame($response->headers->get('content-disposition') !== null, true);
@@ -43,24 +43,21 @@ class AdminSystemDataTest extends TestCase
             ->assertJsonPath('status', 'unavailable')
             ->assertJsonPath('count', null);
 
-        config(['session.driver' => 'database', 'session.lifetime' => 120]);
-        DB::table('sessions')->insert([
-            [
-                'id' => 'active-session-id',
-                'user_id' => $admin->id,
-                'ip_address' => '127.0.0.1',
-                'user_agent' => 'test',
-                'payload' => '',
-                'last_activity' => now()->timestamp,
-            ],
-            [
-                'id' => 'expired-session-id',
-                'user_id' => $admin->id,
-                'ip_address' => '127.0.0.1',
-                'user_agent' => 'test',
-                'payload' => '',
-                'last_activity' => now()->subHours(3)->timestamp,
-            ],
+        config(['session.driver' => 'firestore', 'session.lifetime' => 120]);
+        $store = $this->app->make(SessionRepository::class);
+        $store->save('active-session-id', [
+            'user_id' => $admin->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'test',
+            'payload' => '',
+            'last_activity' => now()->timestamp,
+        ]);
+        $store->save('expired-session-id', [
+            'user_id' => $admin->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'test',
+            'payload' => '',
+            'last_activity' => now()->subHours(3)->timestamp,
         ]);
 
         $this->getJson(route('admin.system-data.sessions'))

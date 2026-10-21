@@ -60,7 +60,7 @@
             <div class="profile-picture-block">
                 <p class="field-label">Profile Picture</p>
                 @if (auth()->user()->profile_photo_path)
-                    <img src="{{ Storage::url(auth()->user()->profile_photo_path) }}" alt="Profile photo" class="profile-picture" id="profilePicturePreview">
+                    <img src="{{ Storage::disk(config('filesystems.uploads_public'))->url(auth()->user()->profile_photo_path) }}" alt="Profile photo" class="profile-picture" id="profilePicturePreview">
                 @else
                     <svg viewBox="0 0 100 100" class="profile-picture" id="profilePicturePlaceholder" aria-hidden="true">
                         <circle cx="50" cy="50" r="50" fill="#dcdcdc"></circle>

@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
- * Local demo data for the EduTrack presentation (MySQL only, no Firestore).
+ * Local demo data for the EduTrack presentation (written to Firestore through the repositories).
  *
  *   php artisan migrate:fresh
  *   php artisan db:seed --class=DemoSeeder
@@ -90,7 +90,12 @@ class DemoSeeder extends Seeder
             );
             $studentIds = $members->pluck('id')->push($leader->id)->all();
             $workgroup->members()->sync($studentIds);
-            $workgroup->tasks()->delete();
+            foreach (Task::forWorkgroup($workgroup) as $oldTask) {
+                $oldTask->submissions->each->delete();
+                $oldTask->comments->each->delete();
+                $oldTask->activityLogs->each->delete();
+                $oldTask->delete();
+            }
 
             foreach ($studentIds as $studentId) {
                 $roster[$studentId] = ['subject_id' => $subject->id];
@@ -140,7 +145,7 @@ class DemoSeeder extends Seeder
         }
 
         foreach ($workgroups as [$workgroup, $leader, $members]) {
-            $firstTask = $workgroup->tasks()->first();
+            $firstTask = Task::forWorkgroup($workgroup)->first();
 
             if ($firstTask !== null) {
                 $contributions->recalculateForTask($firstTask);

@@ -6,8 +6,6 @@ use App\Models\CourseClass;
 use App\Models\Subject;
 use App\Models\User;
 use App\Models\Workgroup;
-use App\Services\FirestoreWorkgroupCatalog;
-use App\Services\FirestoreWorkgroupStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -37,11 +35,6 @@ class LecturerClassBrowserTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        $this->mock(FirestoreWorkgroupCatalog::class, function ($mock): void {
-            $mock->shouldReceive('existingInFirestore')->andReturnUsing(fn ($workgroups) => $workgroups);
-        });
-        $this->mock(\App\Services\FirestoreClassStore::class)->shouldIgnoreMissing();
 
         $this->lecturer = User::factory()->create(['role' => 'lecturer', 'name' => 'Sir Firdaus']);
         $this->otherLecturer = User::factory()->create(['role' => 'lecturer', 'name' => 'Madam Other']);
@@ -201,8 +194,6 @@ class LecturerClassBrowserTest extends TestCase
 
     public function test_lecturer_picks_a_class_when_creating_a_workgroup(): void
     {
-        $this->mock(FirestoreWorkgroupStore::class, fn ($mock) => $mock->shouldReceive('create'));
-
         // The dropdown lists the lecturer's classes.
         $this->actingAs($this->lecturer)->get(route('lecturer.dashboard'))
             ->assertSee('name="course_class_id"', false)

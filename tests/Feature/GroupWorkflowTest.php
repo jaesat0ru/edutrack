@@ -11,7 +11,6 @@ use App\Models\TaskSubmission;
 use App\Models\User;
 use App\Models\Workgroup;
 use App\Services\ContributionService;
-use App\Services\FirestoreTaskStore;
 use App\Services\PlagiarismService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -85,7 +84,7 @@ class GroupWorkflowTest extends TestCase
             ])
             ->assertRedirect(route('tasks.show', $task));
 
-        return TaskSubmission::query()->where('task_id', $task->id)->latest('id')->firstOrFail();
+        return TaskSubmission::forTask($task->id)->last();
     }
 
     private function approve(User $leader, TaskSubmission $submission): void
@@ -136,10 +135,6 @@ class GroupWorkflowTest extends TestCase
         $newLeader = User::factory()->create(['role' => 'team_member']);
         $this->workgroup->members()->attach($newLeader->id);
 
-        $store = Mockery::mock(FirestoreTaskStore::class);
-        $store->shouldReceive('create')->once()->andReturn('firestore-id');
-        $this->app->instance(FirestoreTaskStore::class, $store);
-
         $this->actingAs($this->lecturer)
             ->post(route('lecturer.tasks.store'), [
                 'workgroup_id' => $this->workgroup->id,
@@ -153,35 +148,16 @@ class GroupWorkflowTest extends TestCase
 
         $this->assertSame($newLeader->id, $this->workgroup->fresh()->team_leader_id);
         $this->assertSame('team_member', $newLeader->fresh()->role);
-        $this->assertDatabaseHas('tasks', [
+        $this->assertFirestoreHas('tasks', [
             'workgroup_id' => $this->workgroup->id,
             'assigned_to' => $this->member->id,
             'title' => 'Design database',
             'requires_proof' => 1,
         ]);
-        $this->assertDatabaseHas('tasks', ['assigned_to' => $newLeader->id, 'title' => 'Design database']);
+        $this->assertFirestoreHas('tasks', ['assigned_to' => $newLeader->id, 'title' => 'Design database']);
 
         $this->actingAs($this->member)->get(route('tasks.index'))->assertOk()->assertSee('Design database');
         $this->actingAs($newLeader)->get(route('workgroups.tasks.index', $this->workgroup))->assertOk();
-    }
-
-    public function test_task_is_still_saved_in_sql_when_firestore_fails(): void
-    {
-        $store = Mockery::mock(FirestoreTaskStore::class);
-        $store->shouldReceive('create')->once()->andThrow(new RuntimeException('offline'));
-        $this->app->instance(FirestoreTaskStore::class, $store);
-
-        $this->actingAs($this->lecturer)
-            ->post(route('lecturer.tasks.store'), [
-                'workgroup_id' => $this->workgroup->id,
-                'task_name' => 'Offline task',
-                'member_ids' => [$this->member->id, $this->leader->id],
-                'team_leader_id' => $this->leader->id,
-            ])
-            ->assertRedirect(route('lecturer.dashboard'))
-            ->assertSessionHas('warning');
-
-        $this->assertDatabaseHas('tasks', ['assigned_to' => $this->member->id, 'title' => 'Offline task']);
     }
 
     // ----- group page access -----
@@ -210,7 +186,7 @@ class GroupWorkflowTest extends TestCase
             ])
             ->assertRedirect(route('workgroups.tasks.index', $this->workgroup));
 
-        $this->assertDatabaseHas('tasks', ['title' => 'Write chapter 4', 'requires_proof' => 1]);
+        $this->assertFirestoreHas('tasks', ['title' => 'Write chapter 4', 'requires_proof' => 1]);
 
         // A person outside the workgroup cannot be assigned.
         $this->actingAs($this->leader)
@@ -263,7 +239,7 @@ class GroupWorkflowTest extends TestCase
             ])
             ->assertSessionHasErrors('file');
 
-        $this->assertDatabaseCount('task_submissions', 0);
+        $this->assertFirestoreCount('task_submissions', 0);
     }
 
     public function test_proof_upload_shows_clear_message_when_php_rejects_the_file(): void
@@ -284,7 +260,7 @@ class GroupWorkflowTest extends TestCase
             ->post(route('submissions.store', $this->memberTask), ['file' => $tooBig])
             ->assertSessionHasErrors(['file' => 'The file must not be larger than 10 MB.']);
 
-        $this->assertDatabaseCount('task_submissions', 0);
+        $this->assertFirestoreCount('task_submissions', 0);
         @unlink($path);
     }
 
@@ -300,7 +276,7 @@ class GroupWorkflowTest extends TestCase
     {
         $this->submitProof($this->leader, $this->leaderTask);
 
-        $this->assertDatabaseHas('task_submissions', ['task_id' => $this->leaderTask->id, 'user_id' => $this->leader->id]);
+        $this->assertFirestoreHas('task_submissions', ['task_id' => $this->leaderTask->id, 'user_id' => $this->leader->id]);
     }
 
     public function test_proof_files_are_private_to_the_uploader_leader_and_lecturer(): void
@@ -503,10 +479,6 @@ class GroupWorkflowTest extends TestCase
 
     public function test_lecturer_sees_final_submissions_in_the_plagiarism_checker(): void
     {
-        $this->mock(\App\Services\FirestoreWorkgroupCatalog::class, function ($mock): void {
-            $mock->shouldReceive('existingInFirestore')->andReturnUsing(fn ($workgroups) => $workgroups);
-        });
-
         $report = Report::create([
             'workgroup_id' => $this->workgroup->id,
             'generated_by' => $this->leader->id,
@@ -570,14 +542,14 @@ class GroupWorkflowTest extends TestCase
         $this->actingAs($this->leader)->delete(route('submissions.destroy', $submission))->assertForbidden();
         $this->actingAs($this->outsider)->delete(route('submissions.destroy', $submission))->assertForbidden();
         $this->actingAs($this->lecturer)->delete(route('submissions.destroy', $submission))->assertForbidden();
-        $this->assertDatabaseHas('task_submissions', ['id' => $submission->id]);
+        $this->assertFirestoreHas('task_submissions', ['id' => $submission->id]);
 
         $this->actingAs($this->member)
             ->delete(route('submissions.destroy', $submission))
             ->assertRedirect(route('tasks.show', $this->memberTask))
             ->assertSessionHas('status', 'Your upload was deleted. You can upload the correct file now.');
 
-        $this->assertDatabaseMissing('task_submissions', ['id' => $submission->id]);
+        $this->assertFirestoreMissing('task_submissions', ['id' => $submission->id]);
         Storage::disk('local')->assertMissing($submission->file_path);
 
         // The member can upload the correct file afterwards.
@@ -601,7 +573,7 @@ class GroupWorkflowTest extends TestCase
         $this->workgroup->update(['finalized_at' => now()]);
         $this->actingAs($this->leader)->delete(route('submissions.destroy', $waiting))->assertForbidden();
 
-        $this->assertDatabaseCount('task_submissions', 3);
+        $this->assertFirestoreCount('task_submissions', 3);
     }
 
     public function test_people_can_delete_only_their_own_comments(): void
@@ -609,8 +581,8 @@ class GroupWorkflowTest extends TestCase
         $this->actingAs($this->member)->post(route('tasks.comments.store', $this->memberTask), ['body' => 'Member note']);
         $this->actingAs($this->lecturer)->post(route('tasks.comments.store', $this->memberTask), ['body' => 'Lecturer note']);
 
-        $memberComment = TaskComment::query()->where('body', 'Member note')->firstOrFail();
-        $lecturerComment = TaskComment::query()->where('body', 'Lecturer note')->firstOrFail();
+        $memberComment = TaskComment::forTask($this->memberTask->id)->firstWhere('body', 'Member note');
+        $lecturerComment = TaskComment::forTask($this->memberTask->id)->firstWhere('body', 'Lecturer note');
 
         $this->actingAs($this->leader)->delete(route('tasks.comments.destroy', $memberComment))->assertForbidden();
         $this->actingAs($this->outsider)->delete(route('tasks.comments.destroy', $memberComment))->assertForbidden();
@@ -624,15 +596,11 @@ class GroupWorkflowTest extends TestCase
 
         $this->actingAs($this->lecturer)->delete(route('tasks.comments.destroy', $lecturerComment))->assertRedirect();
 
-        $this->assertDatabaseCount('task_comments', 0);
+        $this->assertFirestoreCount('task_comments', 0);
     }
 
     public function test_only_the_owning_lecturer_can_reopen_a_final_file(): void
     {
-        $this->mock(\App\Services\FirestoreWorkgroupCatalog::class, function ($mock): void {
-            $mock->shouldReceive('existingInFirestore')->andReturnUsing(fn ($workgroups) => $workgroups);
-        });
-
         $report = Report::create([
             'workgroup_id' => $this->workgroup->id,
             'generated_by' => $this->leader->id,

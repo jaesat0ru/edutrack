@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Report;
+use App\Models\Task;
 use App\Models\Workgroup;
 use App\Services\HistoryService;
 use App\Services\PlagiarismService;
@@ -37,10 +38,9 @@ class FinalSubmissionController extends Controller
             ]);
         }
 
-        $total = $workgroup->tasks()->count();
-        $unapproved = $workgroup->tasks()
-            ->whereDoesntHave('submissions', fn ($query) => $query->where('status', 'approved'))
-            ->count();
+        $tasks = $workgroup->tasks;
+        $total = $tasks->count();
+        $unapproved = $tasks->reject(fn (Task $task): bool => $task->hasApprovedSubmission())->count();
 
         if ($total === 0 || $unapproved > 0) {
             throw ValidationException::withMessages([
@@ -65,7 +65,7 @@ class FinalSubmissionController extends Controller
         ]);
 
         $file = $request->file('file');
-        $path = $file->store('reports', 'local');
+        $path = $file->store('reports', config('filesystems.uploads'));
 
         if ($path === false) {
             throw ValidationException::withMessages([
@@ -144,10 +144,10 @@ class FinalSubmissionController extends Controller
         $report = $workgroup->finalReport;
 
         abort_unless(
-            $report !== null && Storage::disk('local')->exists($report->file_path),
+            $report !== null && Storage::disk(config('filesystems.uploads'))->exists($report->file_path),
             404
         );
 
-        return Storage::disk('local')->download($report->file_path, basename($report->file_path));
+        return Storage::disk(config('filesystems.uploads'))->download($report->file_path, basename($report->file_path));
     }
 }

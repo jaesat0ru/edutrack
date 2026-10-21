@@ -6,7 +6,6 @@ use App\Http\Requests\StoreTaskRequest;
 use App\Http\Requests\UpdateTaskRequest;
 use App\Models\Task;
 use App\Models\TaskActivityLog;
-use App\Models\TaskSubmission;
 use App\Models\User;
 use App\Models\Workgroup;
 use App\Services\ContributionService;
@@ -29,10 +28,7 @@ class TaskController extends Controller
     {
         $user = $request->user();
 
-        $tasks = $user->assignedTasks()
-            ->with(['workgroup.subject', 'latestSubmission'])
-            ->orderByRaw('due_date IS NULL, due_date ASC')
-            ->get();
+        $tasks = Task::sortByDeadline($user->assignedTasks);
 
         return view('tasks.index', [
             'tasks' => $tasks,
@@ -50,13 +46,9 @@ class TaskController extends Controller
         $user = $request->user();
         $workgroup->load(['subject', 'teamLeader', 'lecturer', 'members', 'finalReport']);
 
-        $tasks = $workgroup->tasks()
-            ->with(['assignee', 'latestSubmission.user'])
-            ->withExists(['submissions as has_approved' => fn ($query) => $query->where('status', TaskSubmission::STATUS_APPROVED)])
-            ->orderByRaw('due_date IS NULL, due_date ASC')
-            ->get();
+        $tasks = Task::sortByDeadline($workgroup->tasks);
 
-        $approvedCount = $tasks->where('has_approved', true)->count();
+        $approvedCount = $tasks->filter(fn (Task $task): bool => $task->hasApprovedSubmission())->count();
 
         return view('tasks.workgroup', [
             'workgroup' => $workgroup,
@@ -95,7 +87,7 @@ class TaskController extends Controller
             ]);
         }
 
-        $task = $workgroup->tasks()->create($data + ['requires_proof' => true]);
+        $task = Task::create($data + ['workgroup_id' => $workgroup->id, 'requires_proof' => true]);
 
         if ($task->assignee !== null) {
             $history->record(

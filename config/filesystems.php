@@ -15,6 +15,11 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    // Disks for user uploads: private files (proofs, reports) and public profile photos.
+    // Point these at a bucket disk later without touching the code.
+    'uploads' => env('UPLOADS_DISK', 'local'),
+    'uploads_public' => env('UPLOADS_PUBLIC_DISK', 'public'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

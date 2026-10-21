@@ -10,7 +10,6 @@ use App\Models\Workgroup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -21,7 +20,7 @@ class WorkgroupController extends Controller
     {
         return view('admin.manage-workgroups', [
             'workgroups' => Workgroup::query()
-                ->with(['subject', 'courseClass', 'teamLeader', 'lecturer', 'members', 'tasks:id,workgroup_id,assigned_to'])
+                ->with(['subject', 'courseClass', 'teamLeader', 'lecturer', 'members'])
                 ->orderBy('name')
                 ->get(),
             'subjects' => Subject::query()->orderBy('code')->get(['id', 'code', 'name']),
@@ -40,12 +39,10 @@ class WorkgroupController extends Controller
         $memberIds = $this->memberIds($validated);
         $this->assertInClassRoster((int) $validated['course_class_id'], $memberIds);
 
-        DB::transaction(function () use ($validated, $memberIds): void {
-            $workgroup = Workgroup::create(Arr::only($validated, [
-                'subject_id', 'course_class_id', 'name', 'lecturer_id', 'team_leader_id',
-            ]));
-            $workgroup->members()->sync($memberIds);
-        });
+        // One write, so a failure cannot leave a workgroup without its members.
+        Workgroup::create(Arr::only($validated, [
+            'subject_id', 'course_class_id', 'name', 'lecturer_id', 'team_leader_id',
+        ]) + ['member_ids' => $memberIds]);
 
         return back()->with('status', 'Workgroup created.');
     }
@@ -55,10 +52,10 @@ class WorkgroupController extends Controller
         $validated = $this->validated($request, $workgroup);
         $memberIds = $this->memberIds($validated);
         $this->assertInClassRoster((int) $validated['course_class_id'], $memberIds);
-        $assignedMemberIds = $workgroup->tasks()
-            ->whereNotNull('assigned_to')
-            ->distinct()
+        $assignedMemberIds = $workgroup->tasks
             ->pluck('assigned_to')
+            ->filter()
+            ->unique()
             ->map(fn ($id): int => (int) $id);
 
         if ($assignedMemberIds->diff($memberIds)->isNotEmpty()) {
@@ -67,26 +64,22 @@ class WorkgroupController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($workgroup, $validated, $memberIds): void {
-            $workgroup->update(Arr::only($validated, [
-                'subject_id', 'course_class_id', 'name', 'lecturer_id', 'team_leader_id',
-            ]));
-            $workgroup->members()->sync($memberIds);
-        });
+        $workgroup->update(Arr::only($validated, [
+            'subject_id', 'course_class_id', 'name', 'lecturer_id', 'team_leader_id',
+        ]) + ['member_ids' => array_values(array_unique(array_map('intval', $memberIds)))]);
 
         return back()->with('status', 'Workgroup updated.');
     }
 
     public function destroy(Workgroup $workgroup): RedirectResponse
     {
-        return DB::transaction(function () use ($workgroup): RedirectResponse {
+        return value(function () use ($workgroup): RedirectResponse {
             $lockedWorkgroup = Workgroup::query()->lockForUpdate()->findOrFail($workgroup->id);
 
-            if ($lockedWorkgroup->tasks()->exists() || $lockedWorkgroup->reports()->exists()) {
+            if ($lockedWorkgroup->tasks->isNotEmpty() || $lockedWorkgroup->reports()->exists()) {
                 return back()->with('error', 'Workgroups with tasks or reports cannot be deleted.');
             }
 
-            $lockedWorkgroup->members()->detach();
             $lockedWorkgroup->delete();
 
             return back()->with('status', 'Workgroup deleted.');
@@ -128,7 +121,7 @@ class WorkgroupController extends Controller
         }
 
         if ((int) $workgroup->team_leader_id === (int) $validated['user_id']
-            || $workgroup->tasks()->where('assigned_to', $validated['user_id'])->exists()) {
+            || $workgroup->tasks->contains('assigned_to', (int) $validated['user_id'])) {
             return back()->with('error', 'The workgroup leader or a student with assigned tasks cannot be removed.');
         }
 
@@ -175,7 +168,7 @@ class WorkgroupController extends Controller
     {
         $outside = User::query()
             ->whereIn('id', $memberIds)
-            ->whereNotIn('id', DB::table('course_class_user')->where('course_class_id', $classId)->select('user_id'))
+            ->whereNotIn('id', CourseClass::findOrFail($classId)->rosterIds())
             ->orderBy('name')
             ->pluck('name');
 
@@ -202,10 +195,9 @@ class WorkgroupController extends Controller
             }
 
             $normalizedNames = $names->map(fn (string $name): string => mb_strtolower($name));
-            $placeholders = implode(',', array_fill(0, $normalizedNames->count(), '?'));
             $matches = User::query()
                 ->whereIn('role', ['team_member', 'team_leader'])
-                ->whereRaw("LOWER(name) IN ({$placeholders})", $normalizedNames->all())
+                ->whereIn('name', $normalizedNames->all())
                 ->get(['id', 'name'])
                 ->groupBy(fn (User $user): string => mb_strtolower($user->name));
 

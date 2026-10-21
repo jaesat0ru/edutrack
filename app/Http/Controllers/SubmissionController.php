@@ -50,7 +50,7 @@ class SubmissionController extends Controller
         if ($request->hasFile('file')) {
             $file = $request->file('file');
             $originalName = $file->getClientOriginalName();
-            $path = $file->store('submissions/'.$task->id, 'local');
+            $path = $file->store('submissions/'.$task->id, config('filesystems.uploads'));
 
             if ($path === false) {
                 throw ValidationException::withMessages([
@@ -59,7 +59,8 @@ class SubmissionController extends Controller
             }
         }
 
-        $task->submissions()->create([
+        TaskSubmission::create([
+            'task_id' => $task->id,
             'user_id' => $request->user()->id,
             'file_path' => $path,
             'original_name' => $originalName,
@@ -101,12 +102,12 @@ class SubmissionController extends Controller
      */
     public function destroy(TaskSubmission $submission): RedirectResponse
     {
-        $task = $submission->task()->with('workgroup')->firstOrFail();
+        $task = $submission->task() ?? abort(404);
 
         Gate::authorize('deleteSubmission', [$task, $submission]);
 
         if ($submission->file_path !== null) {
-            Storage::disk('local')->delete($submission->file_path);
+            Storage::disk(config('filesystems.uploads'))->delete($submission->file_path);
         }
 
         $submission->delete();
@@ -125,7 +126,7 @@ class SubmissionController extends Controller
         ContributionService $contributions,
         HistoryService $history
     ): RedirectResponse {
-        $task = $submission->task()->with('workgroup')->firstOrFail();
+        $task = $submission->task() ?? abort(404);
 
         Gate::authorize('review', $task);
 
@@ -175,16 +176,16 @@ class SubmissionController extends Controller
      */
     public function download(Request $request, TaskSubmission $submission): StreamedResponse
     {
-        $task = $submission->task()->with('workgroup')->firstOrFail();
+        $task = $submission->task() ?? abort(404);
 
         Gate::authorize('viewSubmissions', $task);
 
         abort_unless(
-            $submission->file_path !== null && Storage::disk('local')->exists($submission->file_path),
+            $submission->file_path !== null && Storage::disk(config('filesystems.uploads'))->exists($submission->file_path),
             404
         );
 
-        return Storage::disk('local')->download(
+        return Storage::disk(config('filesystems.uploads'))->download(
             $submission->file_path,
             $submission->original_name ?? basename($submission->file_path)
         );

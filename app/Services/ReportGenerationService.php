@@ -67,7 +67,7 @@ class ReportGenerationService
         ];
 
         $path = 'reports/generated/'.now()->format('Ymd-His')."-workgroup-{$workgroup->id}.json";
-        Storage::disk('local')->put($path, json_encode($payload, JSON_PRETTY_PRINT));
+        Storage::disk(config('filesystems.uploads'))->put($path, json_encode($payload, JSON_PRETTY_PRINT));
 
         $report = Report::create([
             'workgroup_id' => $workgroup->id,

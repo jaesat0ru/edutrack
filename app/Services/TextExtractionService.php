@@ -21,7 +21,7 @@ class TextExtractionService
      */
     public function fromStoredFile(string $path): ?string
     {
-        if (! Storage::disk('local')->exists($path)) {
+        if (! Storage::disk(config('filesystems.uploads'))->exists($path)) {
             return null;
         }
 
@@ -31,7 +31,7 @@ class TextExtractionService
             return null;
         }
 
-        file_put_contents($temporary, Storage::disk('local')->get($path));
+        file_put_contents($temporary, Storage::disk(config('filesystems.uploads'))->get($path));
 
         try {
             return $this->extract($temporary, strtolower(pathinfo($path, PATHINFO_EXTENSION)));

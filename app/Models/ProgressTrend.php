@@ -2,20 +2,48 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Repositories\ProgressTrendRepository;
+use App\Support\DocumentQuery;
 
-class ProgressTrend extends Model
+class ProgressTrend extends Document
 {
-    protected $fillable = ['workgroup_id', 'completion_percentage', 'recorded_at'];
+    protected array $casts = [
+        'recorded_at' => 'date',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+    ];
 
-    protected function casts(): array
+    protected array $relationMethods = ['workgroup'];
+
+    protected array $singleRelations = ['workgroup'];
+
+    protected static function insertRecord(array $attributes): array
     {
-        return ['recorded_at' => 'date'];
+        return app(ProgressTrendRepository::class)->create($attributes);
     }
 
-    public function workgroup(): BelongsTo
+    protected static function findRecord(string $id): ?array
     {
-        return $this->belongsTo(Workgroup::class);
+        return app(ProgressTrendRepository::class)->find($id);
+    }
+
+    protected static function updateRecord(string $id, array $attributes): ?array
+    {
+        return app(ProgressTrendRepository::class)->update($id, $attributes);
+    }
+
+    protected static function deleteRecord(string $id): void
+    {
+        app(ProgressTrendRepository::class)->delete($id);
+    }
+
+    protected static function allRecords(): array
+    {
+        return app(ProgressTrendRepository::class)->all();
+    }
+
+    public function workgroup(): DocumentQuery
+    {
+        return $this->relatedOne(Workgroup::class, 'workgroup_id');
     }
 }

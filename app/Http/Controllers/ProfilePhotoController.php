@@ -16,7 +16,7 @@ class ProfilePhotoController extends Controller
         ]);
 
         $user = $request->user();
-        $path = $validated['profile_photo']->store('profile-photos', 'public');
+        $path = $validated['profile_photo']->store('profile-photos', config('filesystems.uploads_public'));
 
         if ($path === false) {
             abort(500, 'The profile photo could not be stored. Please try again.');
@@ -26,7 +26,7 @@ class ProfilePhotoController extends Controller
         $user->update(['profile_photo_path' => $path]);
 
         if ($previousPhoto) {
-            Storage::disk('public')->delete($previousPhoto);
+            Storage::disk(config('filesystems.uploads_public'))->delete($previousPhoto);
         }
 
         return back()->with('status', 'Profile photo updated.');

@@ -55,12 +55,12 @@ class TaskControllerTest extends TestCase
             ])
             ->assertRedirect(route('tasks.show', $task));
 
-        $this->assertDatabaseHas('tasks', [
+        $this->assertFirestoreHas('tasks', [
             'id' => $task->id,
             'title' => 'Updated task',
             'status' => 'completed',
         ]);
-        $this->assertDatabaseHas('task_activity_logs', [
+        $this->assertFirestoreHas('task_activity_logs', [
             'task_id' => $task->id,
             'user_id' => $user->id,
             'action' => 'progress_updated',
@@ -201,7 +201,7 @@ class TaskControllerTest extends TestCase
             ->assertRedirect(route('tasks.show', $task))
             ->assertSessionHasErrors(['title', 'status', 'completion_percentage']);
 
-        $this->assertDatabaseHas('tasks', [
+        $this->assertFirestoreHas('tasks', [
             'id' => $task->id,
             'title' => 'Original task',
             'status' => 'pending',
@@ -233,7 +233,7 @@ class TaskControllerTest extends TestCase
             ])
             ->assertRedirect(route('tasks.show', $task));
 
-        $this->assertDatabaseHas('tasks', [
+        $this->assertFirestoreHas('tasks', [
             'id' => $task->id,
             'actual_hours' => 8,
             'completion_percentage' => 100,

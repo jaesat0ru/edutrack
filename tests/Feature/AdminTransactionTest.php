@@ -17,6 +17,20 @@ class AdminTransactionTest extends TestCase
     {
         $this->assertSame('sqlite', DB::connection()->getDriverName());
 
+        // Membership and name are written in one document update, so a failed write changes nothing.
+        $failing = new class extends \Tests\Support\InMemoryWorkgroupRepository {
+            public bool $failing = false;
+
+            public function update(int|string $id, array $attributes): ?array
+            {
+                if (! $this->failing) {
+                    return parent::update($id, $attributes);
+                }
+
+                throw new \RuntimeException('simulated database failure');
+            }
+        };
+        $this->app->instance(\App\Repositories\WorkgroupRepository::class, $failing);
         $admin = User::factory()->create(['role' => 'admin']);
         $leader = User::factory()->create(['role' => 'team_leader', 'name' => 'Team Leader']);
         $member = User::factory()->create(['role' => 'team_member', 'name' => 'Team Member']);
@@ -31,10 +45,7 @@ class AdminTransactionTest extends TestCase
         ]);
         $workgroup->members()->sync([$leader->id]);
 
-        DB::unprepared(sprintf(
-            'CREATE TRIGGER reject_workgroup_member BEFORE INSERT ON workgroup_user WHEN NEW.user_id = %d BEGIN SELECT RAISE(ABORT, \'simulated database failure\'); END',
-            $member->id,
-        ));
+        $failing->failing = true;
 
         $this->actingAs($admin)
             ->put(route('admin.workgroups.update', $workgroup), [

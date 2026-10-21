@@ -18,7 +18,8 @@ class TaskCommentController extends Controller
             'body' => ['required', 'string', 'max:1000'],
         ]);
 
-        $task->comments()->create([
+        TaskComment::create([
+            'task_id' => $task->id,
             'user_id' => $request->user()->id,
             'body' => $validated['body'],
         ]);
@@ -28,7 +29,7 @@ class TaskCommentController extends Controller
 
     public function destroy(TaskComment $comment): RedirectResponse
     {
-        $task = $comment->task()->with('workgroup')->firstOrFail();
+        $task = $comment->task() ?? abort(404);
 
         Gate::authorize('deleteComment', [$task, $comment]);
 

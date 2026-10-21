@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Task;
+use App\Models\TaskSubmission;
 use App\Services\ContributionService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -27,18 +28,19 @@ class ContributionController extends Controller
         }
 
         // Approved parts and hours per member, so the page can show who did their part.
-        $tasks = Task::query()
-            ->whereIn('workgroup_id', $data['workgroups']->pluck('id'))
-            ->withExists(['submissions as has_approved' => fn ($query) => $query->where('status', 'approved')])
-            ->get(['id', 'workgroup_id', 'assigned_to', 'actual_hours', 'requires_proof']);
-
+        $tasks = Task::forWorkgroups($data['workgroups']->pluck('id'));
+        $approvedTaskIds = TaskSubmission::forTasks($tasks->pluck('id'))
+            ->filter(fn (TaskSubmission $submission): bool => $submission->status === TaskSubmission::STATUS_APPROVED)
+            ->pluck('task_id')
+            ->unique()
+            ->all();
         $summary = [];
 
         foreach ($tasks->groupBy('workgroup_id') as $workgroupId => $groupTasks) {
             foreach ($groupTasks->groupBy('assigned_to') as $userId => $memberTasks) {
                 $summary[$workgroupId][$userId] = [
                     'total' => $memberTasks->count(),
-                    'approved' => $memberTasks->where('has_approved', true)->count(),
+                    'approved' => $memberTasks->filter(fn (Task $task): bool => in_array($task->id, $approvedTaskIds, true))->count(),
                     'hours' => (float) $memberTasks->sum('actual_hours'),
                 ];
             }

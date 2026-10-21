@@ -7,7 +7,6 @@ use App\Models\Subject;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -37,7 +36,7 @@ class SubjectController extends Controller
 
     public function destroy(Subject $subject): RedirectResponse
     {
-        return DB::transaction(function () use ($subject): RedirectResponse {
+        return value(function () use ($subject): RedirectResponse {
             $lockedSubject = Subject::query()->lockForUpdate()->findOrFail($subject->id);
 
             if ($lockedSubject->workgroups()->exists()) {

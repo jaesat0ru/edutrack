@@ -24,7 +24,14 @@ class WorkgroupController extends Controller
                 'lecturer' => $workgroup->lecturer?->only(['id', 'name']),
             ],
             'members' => $workgroup->members->map(fn ($member) => $member->only(['id', 'name', 'email'])),
-            'tasks' => $workgroup->tasks()->get(['id', 'title', 'status', 'due_date', 'assigned_to', 'completion_percentage']),
+            'tasks' => $workgroup->tasks->map(fn ($task): array => [
+                'id' => $task->id,
+                'title' => $task->title,
+                'status' => $task->status,
+                'due_date' => $task->due_date,
+                'assigned_to' => $task->assigned_to,
+                'completion_percentage' => $task->completion_percentage,
+            ])->values(),
         ]);
     }
 
@@ -47,7 +54,7 @@ class WorkgroupController extends Controller
 
         return response()->json([
             'workgroup' => $workgroup->only(['id', 'name']),
-            'average_completion_percentage' => (int) round((float) ($workgroup->tasks()->avg('completion_percentage') ?? 0)),
+            'average_completion_percentage' => (int) round((float) ($workgroup->tasks->avg('completion_percentage') ?? 0)),
             'trends' => $workgroup->progressTrends()
                 ->orderBy('recorded_at')
                 ->get(['recorded_at', 'completion_percentage'])
@@ -68,7 +75,7 @@ class WorkgroupController extends Controller
         ]);
 
         $percentage = $validated['completion_percentage']
-            ?? (int) round((float) ($workgroup->tasks()->avg('completion_percentage') ?? 0));
+            ?? (int) round((float) ($workgroup->tasks->avg('completion_percentage') ?? 0));
 
         $trend = $workgroup->progressTrends()->updateOrCreate(
             ['recorded_at' => $validated['recorded_at'] ?? today()],

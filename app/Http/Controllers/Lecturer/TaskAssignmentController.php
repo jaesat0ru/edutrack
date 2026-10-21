@@ -8,12 +8,9 @@ use App\Models\Subject;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workgroup;
-use App\Services\FirestoreTaskStore;
-use App\Services\FirestoreWorkgroupStore;
 use App\Services\HistoryService;
 use App\Services\LecturerClassCatalog;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,7 +23,6 @@ class TaskAssignmentController extends Controller
 {
     public function dashboard(Request $request, LecturerClassCatalog $classCatalog): View
     {
-        // MySQL is the source of truth; Firestore is only a mirror and must not hide groups.
         $workgroups = Workgroup::query()
             ->where('lecturer_id', $request->user()->id)
             ->with(['subject', 'members', 'courseClass'])
@@ -92,8 +88,7 @@ class TaskAssignmentController extends Controller
 
         $lecturer = $request->user();
         $subjectName = trim($validated['subject_name']);
-        $firestoreFailed = false;
-        DB::transaction(function () use ($validated, $lecturer, $subjectName, &$firestoreFailed): void {
+        value(function () use ($validated, $lecturer, $subjectName): void {
             if (! empty($validated['subject_id'])) {
                 $subject = Subject::query()->findOrFail($validated['subject_id']);
             } else {
@@ -143,32 +138,11 @@ class TaskAssignmentController extends Controller
                 'lecturer_id' => $lecturer->id,
             ]);
             $workgroup->members()->sync($students->pluck('id'));
-
-            try {
-                app(FirestoreWorkgroupStore::class)->create(
-                    $workgroup,
-                    $subject,
-                    $students->map(fn (User $student): array => [
-                        'student_id' => (string) $student->id,
-                        'name' => $student->name,
-                        'email' => $student->email,
-                    ])->all(),
-                );
-            } catch (\Throwable $exception) {
-                $firestoreFailed = true;
-                Log::warning('Firestore workgroup mirror failed', ['message' => $exception->getMessage()]);
-            }
         });
 
-        $redirect = redirect()
+        return redirect()
             ->route('lecturer.dashboard')
             ->with('status', 'Workgroup created successfully.');
-
-        if ($firestoreFailed) {
-            $redirect->with('warning', 'The workgroup was saved, but the Firestore copy could not be updated.');
-        }
-
-        return $redirect;
     }
 
     public function store(Request $request, HistoryService $history): RedirectResponse
@@ -230,35 +204,41 @@ class TaskAssignmentController extends Controller
             ? Carbon::parse($validated['deadline'])->toIso8601String()
             : null;
 
-        // MySQL is the source of truth: students, leaders and contribution pages read
-        // these rows. Firestore below is only a mirror.
-        DB::transaction(function () use ($workgroup, $memberIds, $leaderId, $validated, $dueDate): void {
+        // Workgroup and leader live in Firestore.
+        value(function () use ($workgroup, $leaderId): void {
             // The lecturer decides who leads the workgroup. The student's account role stays the same.
             $workgroup->update([
                 'team_leader_id' => (int) $leaderId,
                 'finalized_at' => null,
             ]);
+        });
+
+        try {
+            $existing = Task::forWorkgroup($workgroup);
 
             foreach ($memberIds as $memberId) {
-                $task = Task::firstOrCreate(
-                    [
+                $task = $existing->first(fn (Task $task): bool => $task->assigned_to === (int) $memberId
+                    && $task->title === $validated['task_name']);
+
+                if ($task === null) {
+                    Task::create([
                         'workgroup_id' => $workgroup->id,
                         'assigned_to' => (int) $memberId,
                         'title' => $validated['task_name'],
-                    ],
-                    [
                         'description' => 'Assigned by your lecturer. Your team leader can describe your part here.',
                         'status' => 'pending',
                         'due_date' => $dueDate !== null ? Carbon::parse($dueDate) : null,
                         'requires_proof' => true,
-                    ]
-                );
-
-                if (! $task->wasRecentlyCreated && $dueDate !== null) {
+                    ]);
+                } elseif ($dueDate !== null) {
                     $task->update(['due_date' => Carbon::parse($dueDate)]);
                 }
             }
-        });
+        } catch (\Throwable $exception) {
+            Log::error('Saving tasks to Firestore failed', ['message' => $exception->getMessage()]);
+
+            return back()->withInput()->with('error', 'The task could not be saved. Please try again.');
+        }
 
         foreach ($workgroup->members->whereIn('id', $memberIds->map(fn (string $id): int => (int) $id)->all()) as $student) {
             $history->record(
@@ -270,31 +250,6 @@ class TaskAssignmentController extends Controller
                     : 'Assigned in '.$workgroup->name.'.',
                 $workgroup,
             );
-        }
-
-        try {
-            app(FirestoreTaskStore::class)->create($workgroup, [
-                'title' => $validated['task_name'],
-                'assigned_to' => $members,
-                'due_date' => $dueDate,
-                'task_name' => $validated['task_name'],
-                'deadline' => $dueDate,
-                'members' => $members,
-                'member_ids' => $memberIds->all(),
-                'team_leader_id' => $leaderId,
-                'team_leader' => collect($members)->firstWhere('student_id', $leaderId),
-                'status' => 'pending',
-                'lecturer_id' => (string) $request->user()->id,
-                'created_at' => now()->toIso8601String(),
-            ]);
-        } catch (\Throwable $exception) {
-            // The task is already saved in MySQL, so the student side keeps working.
-            Log::warning('Firestore task mirror failed', ['message' => $exception->getMessage()]);
-
-            return redirect()
-                ->route('lecturer.dashboard')
-                ->with('status', 'Task assigned successfully.')
-                ->with('warning', 'The task was saved, but the Firestore copy could not be updated.');
         }
 
         return redirect()

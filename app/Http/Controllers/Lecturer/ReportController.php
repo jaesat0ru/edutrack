@@ -60,8 +60,8 @@ class ReportController extends Controller
     {
         Gate::authorize('view', $report->workgroup);
 
-        abort_unless(Storage::disk('local')->exists($report->file_path), 404);
+        abort_unless(Storage::disk(config('filesystems.uploads'))->exists($report->file_path), 404);
 
-        return Storage::disk('local')->download($report->file_path, basename($report->file_path));
+        return Storage::disk(config('filesystems.uploads'))->download($report->file_path, basename($report->file_path));
     }
 }

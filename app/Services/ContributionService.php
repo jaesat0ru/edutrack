@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Task;
 use App\Models\TaskActivityLog;
+use App\Models\TaskSubmission;
 use App\Models\User;
 use App\Models\Workgroup;
 use Illuminate\Support\Collection;
@@ -14,15 +15,9 @@ class ContributionService
 
     private const ACTIVITY_WEIGHT = 0.5;
 
-    /**
-     * Completion only counts toward contribution when the task does not need proof
-     * (older tasks) or when its proof has been approved by the team leader.
-     */
-    private const COUNTED_COMPLETION = "CASE WHEN tasks.requires_proof = 0 OR EXISTS (SELECT 1 FROM task_submissions WHERE task_submissions.task_id = tasks.id AND task_submissions.status = 'approved') THEN tasks.completion_percentage ELSE 0 END";
-
     public function recalculateForTask(Task $task): void
     {
-        $tasks = $task->workgroup->tasks()->get();
+        $tasks = Task::forWorkgroup($task->workgroup_id);
         $totalHours = (float) $tasks->sum(fn (Task $workgroupTask): float => (float) ($workgroupTask->actual_hours ?? 0));
 
         foreach ($tasks as $workgroupTask) {
@@ -57,33 +52,40 @@ class ContributionService
             return collect();
         }
 
-        $taskStats = Task::query()
-            ->where('workgroup_id', $workgroup->id)
-            ->whereIn('assigned_to', $memberIds)
-            ->selectRaw(
-                'assigned_to, SUM('.self::COUNTED_COMPLETION.') AS completion_points, AVG('.self::COUNTED_COMPLETION.') AS average_completion'
-            )
+        $tasks = Task::forWorkgroup($workgroup);
+        $approvedTaskIds = TaskSubmission::forTasks($tasks->pluck('id'))
+            ->filter(fn (TaskSubmission $submission): bool => $submission->status === TaskSubmission::STATUS_APPROVED)
+            ->pluck('task_id')
+            ->unique()
+            ->all();
+
+        // Completion only counts when the task needs no proof (older tasks) or its proof was approved.
+        $taskStats = $tasks
+            ->filter(fn (Task $task): bool => in_array($task->assigned_to, $memberIds, true))
             ->groupBy('assigned_to')
-            ->get()
-            ->keyBy('assigned_to');
+            ->map(function (Collection $memberTasks) use ($approvedTaskIds): array {
+                $counted = $memberTasks->map(fn (Task $task): int => ! $task->requires_proof || in_array($task->id, $approvedTaskIds, true)
+                    ? $task->completion_percentage
+                    : 0);
 
-        $activityStats = TaskActivityLog::query()
-            ->join('tasks', 'tasks.id', '=', 'task_activity_logs.task_id')
-            ->where('tasks.workgroup_id', $workgroup->id)
-            ->whereIn('task_activity_logs.user_id', $memberIds)
-            ->selectRaw('task_activity_logs.user_id, COUNT(*) AS activity_count, MAX(task_activity_logs.created_at) AS latest_activity_at')
-            ->groupBy('task_activity_logs.user_id')
-            ->get()
-            ->keyBy('user_id');
+                return ['completion_points' => $counted->sum(), 'average_completion' => $counted->avg()];
+            });
 
+        $activityStats = TaskActivityLog::forTasks($tasks->pluck('id'))
+            ->filter(fn (TaskActivityLog $log): bool => in_array($log->user_id, $memberIds, true))
+            ->groupBy('user_id')
+            ->map(fn (Collection $logs): array => [
+                'activity_count' => $logs->count(),
+                'latest_activity_at' => $logs->max(fn (TaskActivityLog $log) => $log->created_at),
+            ]);
         $totalCompletionPoints = (float) $taskStats->sum('completion_points');
         $totalActivityCount = (int) $activityStats->sum('activity_count');
 
         return $members->map(function (User $member) use ($taskStats, $activityStats, $totalCompletionPoints, $totalActivityCount): array {
             $taskStat = $taskStats->get($member->id);
             $activityStat = $activityStats->get($member->id);
-            $completionPoints = (float) ($taskStat?->completion_points ?? 0);
-            $activityCount = (int) ($activityStat?->activity_count ?? 0);
+            $completionPoints = (float) ($taskStat['completion_points'] ?? 0);
+            $activityCount = (int) ($activityStat['activity_count'] ?? 0);
             $hasCompletionData = $totalCompletionPoints > 0;
             $hasActivityData = $totalActivityCount > 0;
 
@@ -98,7 +100,7 @@ class ContributionService
                 $hasActivityData => $activityShare * 100,
                 default => 0,
             };
-            $latestActivityAt = $activityStat?->latest_activity_at;
+            $latestActivityAt = $activityStat['latest_activity_at'] ?? null;
             $isRecentlyActive = $latestActivityAt !== null
                 && \Illuminate\Support\Carbon::parse($latestActivityAt)->gte(now()->subDays(14));
 
@@ -106,7 +108,7 @@ class ContributionService
                 'id' => $member->id,
                 'name' => $member->name,
                 'contribution' => round($contribution, 2),
-                'task_completion' => round((float) ($taskStat?->average_completion ?? 0), 2),
+                'task_completion' => round((float) ($taskStat['average_completion'] ?? 0), 2),
                 'activity_count' => $activityCount,
                 'status' => $isRecentlyActive || $completionPoints > 0 ? 'Active' : 'Inactive',
             ];
@@ -121,7 +123,7 @@ class ContributionService
             ->values();
         $workgroups = Workgroup::query()
             ->whereIn('id', $workgroupIds)
-            ->with(['subject', 'members', 'tasks.assignee'])
+            ->with(['subject', 'members'])
             ->orderBy('name')
             ->get();
         $heatmap = $workgroups->map(function (Workgroup $workgroup): array {
