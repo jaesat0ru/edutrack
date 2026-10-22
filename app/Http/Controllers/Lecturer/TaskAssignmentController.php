@@ -105,9 +105,8 @@ class TaskAssignmentController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            // The subject is taken from the class; these older fields are still accepted.
+            // The subject is taken from the class; subject_id is only a consistency check.
             'subject_id' => ['nullable', 'integer', 'exists:subjects,id'],
-            'subject_name' => ['nullable', 'string', 'max:255'],
             'course_class_id' => [
                 'required',
                 'integer',

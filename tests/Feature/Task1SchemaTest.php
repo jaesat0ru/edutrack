@@ -10,45 +10,11 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\Workgroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class Task1SchemaTest extends TestCase
 {
     use RefreshDatabase;
-
-    public function test_task_one_tables_and_relationship_columns_exist(): void
-    {
-        foreach ([
-            'users',
-            'subjects',
-            'workgroups',
-            'tasks',
-            'reports',
-            'plagiarism_checks',
-            'progress_trends',
-            'workgroup_user',
-        ] as $table) {
-            $this->assertTrue(Schema::hasTable($table), "Missing table: {$table}");
-        }
-
-        foreach ([
-            'users' => ['institution', 'course', 'role'],
-            'workgroups' => ['subject_id', 'lecturer_id', 'team_leader_id'],
-            'tasks' => ['workgroup_id', 'assigned_to', 'actual_hours', 'completion_percentage', 'contribution_score'],
-            'reports' => ['workgroup_id', 'generated_by'],
-            'plagiarism_checks' => ['report_id'],
-            'progress_trends' => ['workgroup_id'],
-            'workgroup_user' => ['workgroup_id', 'user_id'],
-        ] as $table => $columns) {
-            foreach ($columns as $column) {
-                $this->assertTrue(
-                    Schema::hasColumn($table, $column),
-                    "Missing column {$table}.{$column}"
-                );
-            }
-        }
-    }
 
     public function test_task_one_model_relationships_resolve(): void
     {

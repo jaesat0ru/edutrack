@@ -4,6 +4,10 @@
 
 @section('content')
     @php
+        // Read each collection once; the per-user lookups below are then answered from memory.
+        \App\Models\Workgroup::query()->get();
+        \App\Models\CourseClass::query()->get();
+        \App\Models\Subject::query()->get();
         $users = \App\Models\User::query()
             ->with([
                 'workgroups:id,name,subject_id', 'workgroups.subject:id,code',

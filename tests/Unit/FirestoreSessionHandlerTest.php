@@ -34,6 +34,27 @@ class FirestoreSessionHandlerTest extends TestCase
         $this->assertSame('', $handler->read('old'));
     }
 
+    public function test_an_unchanged_recent_session_is_not_rewritten_but_a_changed_or_old_one_is(): void
+    {
+        $store = new InMemorySessionRepository;
+        $store->save('abc', ['payload' => base64_encode('same'), 'user_id' => null, 'ip_address' => null, 'user_agent' => null, 'last_activity' => $recent = time() - 10]);
+        $handler = $this->handler($store);
+
+        $handler->read('abc');
+        $handler->write('abc', 'same');
+        $this->assertSame($recent, $store->find('abc')['last_activity']);
+
+        $handler->read('abc');
+        $handler->write('abc', 'changed');
+        $this->assertSame('changed', base64_decode($store->find('abc')['payload']));
+        $this->assertGreaterThan($recent, $store->find('abc')['last_activity']);
+
+        $store->save('abc', ['payload' => base64_encode('same'), 'user_id' => null, 'ip_address' => null, 'user_agent' => null, 'last_activity' => $old = time() - 120]);
+        $handler->read('abc');
+        $handler->write('abc', 'same');
+        $this->assertGreaterThan($old, $store->find('abc')['last_activity']);
+    }
+
     public function test_destroy_removes_the_session(): void
     {
         $handler = $this->handler($store = new InMemorySessionRepository);

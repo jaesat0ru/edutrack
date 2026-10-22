@@ -17,15 +17,6 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
-/**
- * Local demo data for the EduTrack presentation (written to Firestore through the repositories).
- *
- *   php artisan migrate:fresh
- *   php artisan db:seed --class=DemoSeeder
- *
- * Every demo account uses the password "password".
- * The seeder refuses to run outside the local environment.
- */
 class DemoSeeder extends Seeder
 {
     private const PASSWORD = 'password';
@@ -151,7 +142,6 @@ class DemoSeeder extends Seeder
                 $contributions->recalculateForTask($firstTask);
             }
 
-            // A small upward trend for the dashboard chart.
             foreach ([[5, 10], [3, 40], [1, 70]] as [$daysAgo, $percentage]) {
                 $workgroup->progressTrends()->updateOrCreate(
                     ['recorded_at' => today()->subDays($daysAgo)],
@@ -214,7 +204,7 @@ class DemoSeeder extends Seeder
             .'monitor the contribution of every student and detect free riders early. Team leaders divide the assignment '
             .'into parts, members upload their work as proof, and the leader approves each part before the final report '
             .'is combined and submitted. The lecturer then compares the final reports of different groups to protect '
-            .'academic integrity. The system uses Laravel for the backend, MySQL for the database and plain CSS for the interface. '
+            .'academic integrity. The system uses Laravel for the backend, Firebase Firestore for the database and plain CSS for the interface. '
             .'Testing was done with PHPUnit feature tests and manual smoke testing of every role.';
 
         return $changed

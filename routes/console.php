@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('history:deadline-reminders')->dailyAt('09:00');
 Schedule::command('history:risk-alerts')->dailyAt('09:00');
+Schedule::command('sessions:prune')->hourly();
