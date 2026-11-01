@@ -89,6 +89,15 @@ class MobileLayoutTest extends TestCase
         $this->assertStringContainsString("display: none;\n}", str_replace("\r\n", "\n", substr($css, 0, strpos($css, '@media'))));
     }
 
+    public function test_guest_pages_tell_phones_to_use_the_phone_layout(): void
+    {
+        foreach ([route('login'), route('register'), route('password.request'), route('password.reset', 'token')] as $url) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee('<meta name="viewport" content="width=device-width, initial-scale=1.0">', false);
+        }
+    }
+
     public function test_the_browser_tab_icon_is_a_real_icon_file(): void
     {
         $icon = file_get_contents(public_path('favicon.ico'));
