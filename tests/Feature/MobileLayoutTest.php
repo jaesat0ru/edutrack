@@ -94,8 +94,17 @@ class MobileLayoutTest extends TestCase
         foreach ([route('login'), route('register'), route('password.request'), route('password.reset', 'token')] as $url) {
             $this->get($url)
                 ->assertOk()
-                ->assertSee('<meta name="viewport" content="width=device-width, initial-scale=1.0">', false);
+                ->assertSee('<meta name="viewport" content="width=device-width, initial-scale=1.0">', false)
+                ->assertSee('css/login-mobile.css', false);
         }
+    }
+
+    public function test_login_photo_banner_only_applies_to_small_screens(): void
+    {
+        $css = file_get_contents(public_path('css/login-mobile.css'));
+
+        $this->assertSame(0, strpos(ltrim(substr($css, strpos($css, '*/') + 2)), '@media (max-width: 900px)'));
+        $this->assertSame(1, substr_count($css, '@media'));
     }
 
     public function test_the_browser_tab_icon_is_a_real_icon_file(): void
