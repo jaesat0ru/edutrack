@@ -7,8 +7,10 @@
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     @yield('page-css')
     @stack('styles')
+    <link rel="stylesheet" href="{{ asset('css/mobile.css') }}">
 </head>
 <body>
+    @include('partials.mobile-nav')
 
     <header class="topbar">
         <div class="topbar__logo">
