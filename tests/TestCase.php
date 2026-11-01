@@ -29,12 +29,15 @@ use Tests\Support\InMemoryTaskChildRepository;
 use Tests\Support\InMemoryTaskRepository;
 use Tests\Support\InMemoryUserRepository;
 use Tests\Support\InMemoryWorkgroupRepository;
+use Tests\Support\MonotonicClock;
 
 abstract class TestCase extends BaseTestCase
 {
     protected function setUp(): void
     {
         parent::setUp();
+
+        MonotonicClock::reset();
 
         // Tests log in and out a lot. Keep those fake events out of the real security log.
         config(['logging.channels.security.path' => storage_path('framework/testing/logs/security.log')]);
