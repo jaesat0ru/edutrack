@@ -441,6 +441,99 @@ class GroupWorkflowTest extends TestCase
             ->assertSee('Group Members Participation');
     }
 
+    public function test_heatmap_shows_a_box_for_each_task_and_only_approved_work_is_done(): void
+    {
+        TaskSubmission::create([
+            'task_id' => $this->memberTask->id,
+            'user_id' => $this->member->id,
+            'link' => 'https://example.com/proof',
+            'status' => TaskSubmission::STATUS_APPROVED,
+        ]);
+        $this->leaderTask->update(['status' => 'in_progress', 'completion_percentage' => 100]);
+        $this->makeTask($this->member, 'Not started part');
+
+        $this->actingAs($this->member)
+            ->get(route('contribution.index'))
+            ->assertOk()
+            ->assertSee('Leader part')
+            ->assertSee('Not started part')
+            ->assertSee('eu-heat--done', false)
+            ->assertSee('eu-heat--progress', false)
+            ->assertSee('eu-heat--todo', false)
+            ->assertDontSee('eu-bar__fill', false)
+            ->assertViewHas('taskGrid', function (array $taskGrid): bool {
+                $levels = array_column($taskGrid[$this->workgroup->id], 'level', 'title');
+
+                return $levels === ['Leader part' => 'progress', 'Member part' => 'done', 'Not started part' => 'todo'];
+            });
+    }
+
+    public function test_heatmap_keeps_each_members_share(): void
+    {
+        $this->actingAs($this->member)
+            ->get(route('contribution.index'))
+            ->assertOk()
+            ->assertSee('fair share is 50% each')
+            ->assertSee('Member Mina (you)');
+    }
+
+    public function test_heatmap_never_shows_another_groups_tasks(): void
+    {
+        $other = Workgroup::create([
+            'subject_id' => $this->workgroup->subject_id,
+            'lecturer_id' => $this->lecturer->id,
+            'team_leader_id' => $this->outsider->id,
+            'name' => 'Other Team',
+        ]);
+        $other->members()->sync([$this->outsider->id]);
+        Task::create([
+            'workgroup_id' => $other->id,
+            'assigned_to' => $this->outsider->id,
+            'title' => 'Secret part',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($this->member)
+            ->get(route('contribution.index'))
+            ->assertOk()
+            ->assertDontSee('Secret part')
+            ->assertViewHas('taskGrid', fn (array $taskGrid): bool => ! array_key_exists($other->id, $taskGrid));
+    }
+
+    public function test_heatmap_says_so_when_a_group_has_no_tasks(): void
+    {
+        $this->memberTask->delete();
+        $this->leaderTask->delete();
+
+        $this->actingAs($this->member)
+            ->get(route('contribution.index'))
+            ->assertOk()
+            ->assertSee('No tasks in this workgroup yet.')
+            ->assertSee('Member Mina');
+    }
+
+    public function test_each_sidebar_link_has_its_own_icon(): void
+    {
+        foreach ([$this->member, $this->leader] as $student) {
+            $html = $this->actingAs($student)->get(route('contribution.index'))->assertOk()->getContent();
+
+            preg_match_all('/<img src="[^"]*\/icons\/([^"]+)" alt="" class="sidebar__link-icon">/', $html, $icons);
+
+            $this->assertSame(array_unique($icons[1]), $icons[1]);
+            $this->assertContains('check-list.svg', $icons[1]);
+            $this->assertContains('chart.svg', $icons[1]);
+        }
+    }
+
+    public function test_contribution_page_explains_the_score_the_app_really_uses(): void
+    {
+        $this->actingAs($this->member)
+            ->get(route('contribution.index'))
+            ->assertOk()
+            ->assertSee("share of the group's approved task completion", false)
+            ->assertDontSee('50% activity');
+    }
+
     // ----- board -----
 
     public function test_member_moves_own_task_but_cannot_mark_it_done_without_approval(): void

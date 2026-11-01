@@ -9,6 +9,8 @@
 
 @section('content')
 
+    @php $heatLabels = ['done' => 'Done and approved', 'progress' => 'In progress', 'todo' => 'Not started']; @endphp
+
     <div class="contribution-header">
         <h1 class="page-title">Project Contribution</h1>
 
@@ -28,8 +30,8 @@
 
         <div class="contribution-section">
             <h2 class="card__title">Task Completion Heatmap</h2>
-            <p class="card__subtitle">Each bar is a member's share of the group's work.</p>
-            <p class="card__subtitle">Contribution = 50% approved task completion + 50% activity (progress updates and uploaded proof). Work only counts once the team leader approves it.</p>
+            <p class="card__subtitle">Each box is one task, in the row of the member it is assigned to.</p>
+            <p class="card__subtitle">Contribution is each member's share of the group's approved task completion. Work only counts once the team leader approves it.</p>
 
             @forelse ($heatmap as $group)
                 @php
@@ -42,27 +44,56 @@
                 @if ($group['members']->isEmpty())
                     <p class="eu-empty">No members in this workgroup yet.</p>
                 @else
-                    <div class="eu-bars">
-                        @foreach ($group['members'] as $member)
-                            @php
-                                $value = (float) $member['contribution'];
-                                $barClass = $value <= 0 ? 'eu-bar__fill--zero' : ($value < $fairShare * 0.5 ? 'eu-bar__fill--low' : '');
-                            @endphp
-                            <div>
-                                <div class="eu-bar__head">
-                                    <strong>{{ $member['id'] === auth()->id() ? $member['name'].' (you)' : $member['name'] }}</strong>
-                                    <span>{{ number_format($value, 1) }}%</span>
-                                </div>
-                                <div class="eu-bar" role="img" aria-label="{{ $member['name'] }} contributed {{ number_format($value, 1) }} percent">
-                                    <div class="eu-bar__fill {{ $barClass }}" style="width: {{ min(100, max(0, $value)) }}%"></div>
-                                </div>
-                            </div>
-                        @endforeach
+                    @php $groupTasks = $taskGrid[$group['workgroup_id']] ?? []; @endphp
+
+                    @if ($groupTasks === [])
+                        <p class="eu-empty">No tasks in this workgroup yet.</p>
+                    @endif
+
+                    <div class="eu-table-wrap">
+                        <table class="eu-heatmap">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Member</th>
+                                    @foreach ($groupTasks as $box)
+                                        <th scope="col" title="{{ $box['title'] }}">{{ \Illuminate\Support\Str::limit($box['title'], 16) }}</th>
+                                    @endforeach
+                                    <th scope="col">Share</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($group['members'] as $member)
+                                    @php
+                                        $value = (float) $member['contribution'];
+                                        $shareClass = $value <= 0 ? 'eu-heatmap__share--zero' : ($value < $fairShare * 0.5 ? 'eu-heatmap__share--low' : '');
+                                    @endphp
+                                    <tr>
+                                        <th scope="row">{{ $member['id'] === auth()->id() ? $member['name'].' (you)' : $member['name'] }}</th>
+                                        @foreach ($groupTasks as $box)
+                                            <td>
+                                                @if ($box['assigned_to'] === $member['id'])
+                                                    <span class="eu-heat eu-heat--{{ $box['level'] }}" role="img" title="{{ $box['title'] }}: {{ $heatLabels[$box['level']] }}" aria-label="{{ $box['title'] }}: {{ $heatLabels[$box['level']] }}"></span>
+                                                @endif
+                                            </td>
+                                        @endforeach
+                                        <td class="eu-heatmap__share {{ $shareClass }}">{{ number_format($value, 1) }}%</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
                     </div>
                 @endif
             @empty
                 <p class="not-ready">You are not in a workgroup yet.</p>
             @endforelse
+
+            @if ($heatmap->isNotEmpty())
+                <ul class="eu-heat-legend">
+                    @foreach ($heatLabels as $level => $label)
+                        <li><span class="eu-heat eu-heat--{{ $level }}"></span>{{ $label }}</li>
+                    @endforeach
+                </ul>
+            @endif
         </div>
 
         <hr class="contribution-divider">

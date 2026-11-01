@@ -61,7 +61,7 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $user = $request->user();
 
-            if (! $user->is_active) {
+            if ($user->is_active === false) {
                 Log::channel('security')->notice('login_rejected_inactive', ['user_id' => $user->id]);
                 Auth::logout();
 

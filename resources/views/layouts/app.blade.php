@@ -50,7 +50,7 @@
                     $currentGroupId = (int) ($routeGroup instanceof \App\Models\Workgroup ? $routeGroup->id : $routeGroup);
                 @endphp
                 <a href="{{ route('tasks.index') }}" class="sidebar__link {{ request()->routeIs('tasks.*') ? 'sidebar__link--active' : '' }}">
-                    <img src="{{ asset('icons/clipboard-text.png') }}" alt="" class="sidebar__link-icon">
+                    <img src="{{ asset('icons/check-list.svg') }}" alt="" class="sidebar__link-icon">
                     <span>My Tasks</span>
                 </a>
                 @foreach ($navLedGroups as $navLedGroup)
@@ -60,7 +60,7 @@
                     </a>
                 @endforeach
                 <a href="{{ route('contribution.index') }}" class="sidebar__link {{ request()->routeIs('contribution.index') ? 'sidebar__link--active' : '' }}">
-                    <img src="{{ asset('icons/people.png') }}" alt="" class="sidebar__link-icon">
+                    <img src="{{ asset('icons/chart.svg') }}" alt="" class="sidebar__link-icon">
                     <span>Contribution</span>
                 </a>
                 <a href="{{ route('cgpa-planner') }}" class="sidebar__link {{ request()->routeIs('cgpa-planner') ? 'sidebar__link--active' : '' }}">
