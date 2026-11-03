@@ -10,8 +10,10 @@
     <link rel="stylesheet" href="{{ asset('css/student-picker.css') }}">
     <link rel="stylesheet" href="{{ asset('css/lecturer-popups.css') }}">
     <link rel="stylesheet" href="{{ asset('css/lecturer-attention.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/mobile.css') }}">
 </head>
 <body>
+    @include('partials.mobile-nav')
     <header class="topbar">
         <a class="brand" href="{{ route('lecturer.dashboard') }}" aria-label="EduTrack lecturer dashboard">
             <img src="{{ asset('images/logo(3).png') }}" alt="" class="brand__mark">

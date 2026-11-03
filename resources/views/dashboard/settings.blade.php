@@ -6,6 +6,7 @@
     <link rel="stylesheet" href="{{ asset('css/settings.css') }}">
     <link rel="stylesheet" href="{{ asset('css/settings-alerts.css') }}">
     <link rel="stylesheet" href="{{ asset('css/settings-privacy.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/settings-photo.css') }}">
 @endsection
 
 @section('content')
@@ -71,6 +72,13 @@
                     </svg>
                 @endif
                 <button type="button" class="btn-edit-picture" id="editProfilePicture">Edit</button>
+                @if (auth()->user()->profile_photo_path)
+                    <form method="POST" action="{{ route('settings.profile-photo.destroy') }}" onsubmit="return confirm('Remove your profile photo?');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn-remove-picture">Remove photo</button>
+                    </form>
+                @endif
             </div>
         </div>
     </section>
