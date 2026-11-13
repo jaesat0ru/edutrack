@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>EduTrack Selenium Test Report</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 24px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { border: 1px solid #999; padding: 6px 8px; text-align: left; vertical-align: top; }
+th { background: #5938d9; color: #fff; }
+tr.pass td:nth-child(6) { color: #2e7d32; }
+tr.fail td { background: #fdecea; }
+tr.fail td:nth-child(6) { color: #c62828; }
+</style></head><body>
+<h1>EduTrack - Automated Test Report (Selenium)</h1>
+<p><b>Date:</b> 14/11/2026 02:45<br>
+<b>Website tested:</b> http://127.0.0.1:8000<br>
+<b>Browser:</b> chrome 157.0.8103.78<br>
+<b>Selenium:</b> 4.52.0 &nbsp; <b>Python:</b> 3.15.2<br>
+<b>Operating system:</b> Windows-11-10.0.26200-SP0</p>
+<p><b>Total:</b> 22 &nbsp; <b>Passed:</b> 9 &nbsp; <b>Failed:</b> 13</p>
+<table>
+<tr><th>Test ID</th><th>Area</th><th>Test case</th><th>Expected result</th><th>Actual result</th><th>Status</th><th>Screenshot</th></tr>
+<tr class="pass"><td>ADM-01</td><td>Admin pages</td><td>Open the admin dashboard</td><td>Page opens without errors</td><td>Page opened normally (title: &#x27;Dashboard - EduTrack&#x27;)</td><td><b>PASS</b></td><td><a href="screenshots/ADM-01_PASS.png">ADM-01_PASS.png</a></td></tr>
+<tr class="pass"><td>ADM-02</td><td>Admin pages</td><td>Open Manage Subjects</td><td>Page opens without errors</td><td>Page opened normally (title: &#x27;Manage Subjects - EduTrack&#x27;)</td><td><b>PASS</b></td><td><a href="screenshots/ADM-02_PASS.png">ADM-02_PASS.png</a></td></tr>
+<tr class="pass"><td>ADM-03</td><td>Admin pages</td><td>Open Manage Workgroups</td><td>Page opens without errors</td><td>Page opened normally (title: &#x27;Manage Workgroups - EduTrack&#x27;)</td><td><b>PASS</b></td><td><a href="screenshots/ADM-03_PASS.png">ADM-03_PASS.png</a></td></tr>
+<tr class="pass"><td>ADM-04</td><td>Admin pages</td><td>Open Manage System Data</td><td>Page opens without errors</td><td>Page opened normally (title: &#x27;Manage System Data - EduTrack&#x27;)</td><td><b>PASS</b></td><td><a href="screenshots/ADM-04_PASS.png">ADM-04_PASS.png</a></td></tr>
+<tr class="fail"><td>ADM-05</td><td>Admin subjects</td><td>Create a subject</td><td>Subject created, &#x27;Subject created.&#x27; shown</td><td>Option &#x27;2026 Semester 1&#x27; not found in the &#x27;semester&#x27; list</td><td><b>FAIL</b></td><td><a href="screenshots/ADM-05_FAIL.png">ADM-05_FAIL.png</a></td></tr>
+<tr class="fail"><td>ADM-06</td><td>Admin subjects</td><td>Update a subject (name, credits)</td><td>Subject updated</td><td>Option &#x27;2026 Semester 1&#x27; not found in the &#x27;semester&#x27; list</td><td><b>FAIL</b></td><td><a href="screenshots/ADM-06_FAIL.png">ADM-06_FAIL.png</a></td></tr>
+<tr class="fail"><td>ADM-07</td><td>Admin subjects</td><td>Delete a subject without workgroups</td><td>Subject deleted</td><td>Option &#x27;2026 Semester 1&#x27; not found in the &#x27;semester&#x27; list</td><td><b>FAIL</b></td><td><a href="screenshots/ADM-07_FAIL.png">ADM-07_FAIL.png</a></td></tr>
+<tr class="fail"><td>ADM-08</td><td>Admin subjects</td><td>View subject list</td><td>Subjects listed with lecturer and workgroup count</td><td>The page shows an error message (&#x27;Exception trace&#x27;)</td><td><b>FAIL</b></td><td><a href="screenshots/ADM-08_FAIL.png">ADM-08_FAIL.png</a></td></tr>
+<tr class="fail"><td>ADM-09</td><td>Admin subjects</td><td>Assign a lecturer to a subject</td><td>Lecturer saved for the subject</td><td>Option &#x27;2026 Semester 1&#x27; not found in the &#x27;semester&#x27; list</td><td><b>FAIL</b></td><td><a href="screenshots/ADM-09_FAIL.png">ADM-09_FAIL.png</a></td></tr>
+<tr class="fail"><td>ADM-10</td><td>Admin workgroups</td><td>Create a workgroup with members</td><td>Workgroup created with members</td><td>The test could not finish: InvalidElementStateException Message: invalid element state</td><td><b>FAIL</b></td><td><a href="screenshots/ADM-10_FAIL.png">ADM-10_FAIL.png</a></td></tr>
+<tr class="fail"><td>ADM-11</td><td>Admin workgroups</td><td>Update a workgroup (name, members)</td><td>Workgroup updated</td><td>The test could not finish: InvalidElementStateException Message: invalid element state</td><td><b>FAIL</b></td><td><a href="screenshots/ADM-11_FAIL.png">ADM-11_FAIL.png</a></td></tr>
+<tr class="fail"><td>ADM-12</td><td>Admin workgroups</td><td>Add a member to a workgroup (Edit form, add a name)</td><td>Member added</td><td>The test could not finish: InvalidElementStateException Message: invalid element state</td><td><b>FAIL</b></td><td><a href="screenshots/ADM-12_FAIL.png">ADM-12_FAIL.png</a></td></tr>
+<tr class="fail"><td>ADM-13</td><td>Admin workgroups</td><td>Remove a member with the Remove button</td><td>Member removed</td><td>The test could not finish: InvalidElementStateException Message: invalid element state</td><td><b>FAIL</b></td><td><a href="screenshots/ADM-13_FAIL.png">ADM-13_FAIL.png</a></td></tr>
+<tr class="pass"><td>ADM-14</td><td>Admin workgroups</td><td>View workgroup list</td><td>Workgroups listed with subject, leader, lecturer and members</td><td>3 workgroups listed with subject, leader, lecturer and members</td><td><b>PASS</b></td><td><a href="screenshots/ADM-14_PASS.png">ADM-14_PASS.png</a></td></tr>
+<tr class="fail"><td>ADM-15</td><td>Admin workgroups</td><td>Create a workgroup using member names</td><td>Students matched by name and added with the leader</td><td>The test could not finish: InvalidElementStateException Message: invalid element state</td><td><b>FAIL</b></td><td><a href="screenshots/ADM-15_FAIL.png">ADM-15_FAIL.png</a></td></tr>
+<tr class="pass"><td>ADM-16</td><td>Admin workgroups</td><td>Create a workgroup with leader only</td><td>Workgroup created with the leader as only member</td><td>Workgroup &#x27;Auto WG 41845&#x27; created with the leader as the only member</td><td><b>PASS</b></td><td><a href="screenshots/ADM-16_PASS.png">ADM-16_PASS.png</a></td></tr>
+<tr class="fail"><td>ADM-17</td><td>Admin workgroups</td><td>Delete a workgroup</td><td>Workgroup removed, &#x27;Workgroup deleted.&#x27; shown</td><td>No &#x27;delete&#x27; button found in the row of &#x27;Auto WG 18736&#x27;</td><td><b>FAIL</b></td><td><a href="screenshots/ADM-17_FAIL.png">ADM-17_FAIL.png</a></td></tr>
+<tr class="pass"><td>ADM-18</td><td>Admin system data</td><td>Download system backup</td><td>JSON backup file downloaded</td><td>Backup downloaded: edutrack-backup-20261114-024341-8ef739f2-7bc0-484d-b843-be5b3e9525cd.json</td><td><b>PASS</b></td><td><a href="screenshots/ADM-18_PASS.png">ADM-18_PASS.png</a></td></tr>
+<tr class="fail"><td>ADM-19</td><td>Admin system data</td><td>Archive reports</td><td>ZIP file with the reports downloaded</td><td>Nothing was downloaded after clicking Archive Reports. The address /admin/system-data/archive-reports answers: HTTP 404, type: application/json, no file name header</td><td><b>FAIL</b></td><td><a href="screenshots/ADM-19_FAIL.png">ADM-19_FAIL.png</a></td></tr>
+<tr class="fail"><td>ADM-20</td><td>Admin system data</td><td>View active sessions</td><td>Sessions listed with user, IP address and last activity</td><td>After clicking View Sessions no sessions list appeared. Pop-ups: []. What changed on the page: &#x27;Active sessions | Active sessions are only available when the firestore session driver is enabled.&#x27;. The sessions address returns: {&quot;status&quot;:&quot;unavailable&quot;,&quot;driver&quot;:&quot;database&quot;,&quot;message&quot;:&quot;Active sessions are only available when the firestore session dri</td><td><b>FAIL</b></td><td><a href="screenshots/ADM-20_FAIL.png">ADM-20_FAIL.png</a></td></tr>
+<tr class="pass"><td>ADM-21</td><td>Admin system data</td><td>View system logs</td><td>Latest log lines are displayed</td><td>Latest log lines displayed</td><td><b>PASS</b></td><td><a href="screenshots/ADM-21_PASS.png">ADM-21_PASS.png</a></td></tr>
+<tr class="pass"><td>ADM-22</td><td>Admin system data</td><td>Clear system logs</td><td>Logs cleared and confirmation shown</td><td>Logs cleared; confirmation shown</td><td><b>PASS</b></td><td><a href="screenshots/ADM-22_PASS.png">ADM-22_PASS.png</a></td></tr>
+</table></body></html>

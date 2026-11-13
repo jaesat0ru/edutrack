@@ -1,0 +1,23 @@
+﻿Test ID,Area,Test case,Expected result,Actual result,Status,Screenshot
+ADM-01,Admin pages,Open the admin dashboard,Page opens without errors,Page opened normally (title: 'Dashboard - EduTrack'),PASS,ADM-01_PASS.png
+ADM-02,Admin pages,Open Manage Subjects,Page opens without errors,Page opened normally (title: 'Manage Subjects - EduTrack'),PASS,ADM-02_PASS.png
+ADM-03,Admin pages,Open Manage Workgroups,Page opens without errors,Page opened normally (title: 'Manage Workgroups - EduTrack'),PASS,ADM-03_PASS.png
+ADM-04,Admin pages,Open Manage System Data,Page opens without errors,Page opened normally (title: 'Manage System Data - EduTrack'),PASS,ADM-04_PASS.png
+ADM-05,Admin subjects,Create a subject,"Subject created, 'Subject created.' shown",Option '2026 Semester 1' not found in the 'semester' list,FAIL,ADM-05_FAIL.png
+ADM-06,Admin subjects,"Update a subject (name, credits)",Subject updated,Option '2026 Semester 1' not found in the 'semester' list,FAIL,ADM-06_FAIL.png
+ADM-07,Admin subjects,Delete a subject without workgroups,Subject deleted,Option '2026 Semester 1' not found in the 'semester' list,FAIL,ADM-07_FAIL.png
+ADM-08,Admin subjects,View subject list,Subjects listed with lecturer and workgroup count,The page shows an error message ('Exception trace'),FAIL,ADM-08_FAIL.png
+ADM-09,Admin subjects,Assign a lecturer to a subject,Lecturer saved for the subject,Option '2026 Semester 1' not found in the 'semester' list,FAIL,ADM-09_FAIL.png
+ADM-10,Admin workgroups,Create a workgroup with members,Workgroup created with members,The test could not finish: InvalidElementStateException Message: invalid element state,FAIL,ADM-10_FAIL.png
+ADM-11,Admin workgroups,"Update a workgroup (name, members)",Workgroup updated,The test could not finish: InvalidElementStateException Message: invalid element state,FAIL,ADM-11_FAIL.png
+ADM-12,Admin workgroups,"Add a member to a workgroup (Edit form, add a name)",Member added,The test could not finish: InvalidElementStateException Message: invalid element state,FAIL,ADM-12_FAIL.png
+ADM-13,Admin workgroups,Remove a member with the Remove button,Member removed,The test could not finish: InvalidElementStateException Message: invalid element state,FAIL,ADM-13_FAIL.png
+ADM-14,Admin workgroups,View workgroup list,"Workgroups listed with subject, leader, lecturer and members","3 workgroups listed with subject, leader, lecturer and members",PASS,ADM-14_PASS.png
+ADM-15,Admin workgroups,Create a workgroup using member names,Students matched by name and added with the leader,The test could not finish: InvalidElementStateException Message: invalid element state,FAIL,ADM-15_FAIL.png
+ADM-16,Admin workgroups,Create a workgroup with leader only,Workgroup created with the leader as only member,Workgroup 'Auto WG 41845' created with the leader as the only member,PASS,ADM-16_PASS.png
+ADM-17,Admin workgroups,Delete a workgroup,"Workgroup removed, 'Workgroup deleted.' shown",No 'delete' button found in the row of 'Auto WG 18736',FAIL,ADM-17_FAIL.png
+ADM-18,Admin system data,Download system backup,JSON backup file downloaded,Backup downloaded: edutrack-backup-20261114-024341-8ef739f2-7bc0-484d-b843-be5b3e9525cd.json,PASS,ADM-18_PASS.png
+ADM-19,Admin system data,Archive reports,ZIP file with the reports downloaded,"Nothing was downloaded after clicking Archive Reports. The address /admin/system-data/archive-reports answers: HTTP 404, type: application/json, no file name header",FAIL,ADM-19_FAIL.png
+ADM-20,Admin system data,View active sessions,"Sessions listed with user, IP address and last activity","After clicking View Sessions no sessions list appeared. Pop-ups: []. What changed on the page: 'Active sessions | Active sessions are only available when the firestore session driver is enabled.'. The sessions address returns: {""status"":""unavailable"",""driver"":""database"",""message"":""Active sessions are only available when the firestore session dri",FAIL,ADM-20_FAIL.png
+ADM-21,Admin system data,View system logs,Latest log lines are displayed,Latest log lines displayed,PASS,ADM-21_PASS.png
+ADM-22,Admin system data,Clear system logs,Logs cleared and confirmation shown,Logs cleared; confirmation shown,PASS,ADM-22_PASS.png

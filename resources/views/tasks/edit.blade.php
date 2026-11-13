@@ -7,6 +7,11 @@
 @endsection
 
 @section('content')
+    @php
+        $statusLabels = ['pending' => 'To do', 'in_progress' => 'In progress', 'completed' => 'Done'];
+        $isAssignee = (int) $task->assigned_to === (int) auth()->id();
+    @endphp
+
     <div class="eu-page-header">
         <div>
             <p class="eu-eyebrow">{{ $task->workgroup->name }}</p>
@@ -24,18 +29,29 @@
             @csrf
             @method('PUT')
 
-            {{-- Progress values stay as they are; only the leader's fields change here. --}}
-            <input type="hidden" name="status" value="{{ $task->status }}">
             <input type="hidden" name="completion_percentage" value="{{ (int) $task->completion_percentage }}">
 
             <div class="eu-field eu-field--wide">
                 <label for="title">Task title</label>
-                <input id="title" type="text" name="title" value="{{ old('title', $task->title) }}" maxlength="255" required>
+                <input id="title" type="text" name="title" value="{{ old('title', $task->title) }}" maxlength="255" required @readonly(!$isLeader)>
             </div>
 
             <div class="eu-field eu-field--wide">
                 <label for="description">Description</label>
-                <textarea id="description" name="description">{{ old('description', $task->description) }}</textarea>
+                <textarea id="description" name="description" @readonly(!$isLeader)>{{ old('description', $task->description) }}</textarea>
+            </div>
+
+            <div class="eu-field">
+                <label for="status">Status</label>
+                <select id="status" name="status" required>
+                    @foreach (['pending', 'in_progress', 'completed'] as $status)
+                        @if ($isLeader || $status !== 'completed' || $task->status === 'completed')
+                            <option value="{{ $status }}" @selected(old('status', $task->status) === $status)>
+                                {{ $statusLabels[$status] }}
+                            </option>
+                        @endif
+                    @endforeach
+                </select>
             </div>
 
             @if ($isLeader)
@@ -53,7 +69,16 @@
                 <div class="eu-field">
                     <label for="due_date">Deadline</label>
                     <input id="due_date" type="datetime-local" name="due_date"
-                           value="{{ old('due_date', optional($task->due_date)->format('Y-m-d\\TH:i')) }}">
+                           value="{{ old('due_date', optional($task->due_date)->format('Y-m-d\TH:i')) }}">
+                </div>
+            @endif
+
+            @if ($isLeader || $isAssignee)
+                <div class="eu-field">
+                    <label for="actual_hours">Hours worked</label>
+                    <input id="actual_hours" type="number" name="actual_hours" min="0" step="0.01"
+                           value="{{ old('actual_hours', $task->actual_hours) }}">
+                    <span class="eu-hint">For your own record. Not used for scores.</span>
                 </div>
             @endif
 
