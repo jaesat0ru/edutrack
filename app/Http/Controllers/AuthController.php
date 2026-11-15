@@ -31,10 +31,11 @@ class AuthController extends Controller
         User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
+            'password' => $password,
             'institution' => $validated['institution'],
             'course' => $validated['course'],
             'role' => 'team_member',
+            'is_active' => true,
         ]);
 
         // Not logged in automatically: the student confirms the new account by logging in.

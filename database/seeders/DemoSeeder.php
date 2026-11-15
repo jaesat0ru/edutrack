@@ -46,6 +46,7 @@ class DemoSeeder extends Seeder
                 'password' => $password,
                 'institution' => 'German-Malaysian Institute',
                 'course' => $role === 'lecturer' ? 'Software Engineering' : 'Diploma in Software Engineering',
+                'is_active' => true,
             ]
         );
 
@@ -215,7 +216,7 @@ class DemoSeeder extends Seeder
             .'into parts, members upload their work as proof, and the leader approves each part before the final report '
             .'is combined and submitted. The lecturer then compares the final reports of different groups to protect '
             .'academic integrity. The system uses Laravel for the backend, MySQL for the database and plain CSS for the interface. '
-            .'Testing was done with PHPUnit feature tests and manual smoke testing of every role.';
+            .'Testing was done with PHPUnit feature tests, manual smoke testing and selenium to test the functionalityof every role.';
 
         return $changed
             ? str_replace(['web based', 'free riders'], ['web-based', 'free-riders'], $text).' Future work includes email notifications.'
