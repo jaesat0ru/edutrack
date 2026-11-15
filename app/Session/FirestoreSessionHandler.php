@@ -25,24 +25,50 @@ class FirestoreSessionHandler implements SessionHandlerInterface
         return true;
     }
 
+    /** @var array{id: string, payload: string, user_id: ?int, last_activity: int}|null What this request read, to skip identical writes. */
+    private ?array $loaded = null;
+
+    /** A session untouched for less than this many seconds is not rewritten when nothing changed. */
+    private const REFRESH_AFTER = 60;
+
     public function read($id): string|false
     {
         $record = $this->sessions->find($id);
 
         if ($record === null || ($record['last_activity'] ?? 0) <= time() - $this->minutes * 60) {
+            $this->loaded = null;
+
             return '';
         }
 
-        return (string) base64_decode((string) ($record['payload'] ?? ''), true);
+        $this->loaded = [
+            'id' => $id,
+            'payload' => (string) ($record['payload'] ?? ''),
+            'user_id' => isset($record['user_id']) ? (int) $record['user_id'] : null,
+            'last_activity' => (int) ($record['last_activity'] ?? 0),
+        ];
+
+        return (string) base64_decode($this->loaded['payload'], true);
     }
 
     public function write($id, $data): bool
     {
+        $payload = base64_encode($data);
+        $userId = $this->userId();
+
+        if ($this->loaded !== null
+            && $this->loaded['id'] === $id
+            && $this->loaded['payload'] === $payload
+            && $this->loaded['user_id'] === $userId
+            && time() - $this->loaded['last_activity'] < self::REFRESH_AFTER) {
+            return true;
+        }
+
         $request = $this->container->bound('request') ? $this->container->make('request') : null;
 
         $this->sessions->save($id, [
-            'payload' => base64_encode($data),
-            'user_id' => $this->userId(),
+            'payload' => $payload,
+            'user_id' => $userId,
             'ip_address' => $request?->ip(),
             'user_agent' => $request ? substr((string) $request->userAgent(), 0, 500) : null,
             'last_activity' => time(),

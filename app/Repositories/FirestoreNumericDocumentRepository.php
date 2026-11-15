@@ -32,6 +32,23 @@ abstract class FirestoreNumericDocumentRepository
 
     protected function findRecord(int|string $id): ?array
     {
+        $everything = $this->peekRead($this->collectionName(), 'query:'.serialize([null, '=', null]));
+
+        if (is_array($everything)) {
+            foreach ($everything as $record) {
+                if ((int) $record['id'] === (int) $id) {
+                    return $record;
+                }
+            }
+
+            return null;
+        }
+
+        // A second separate find means a loop of lookups: read the collection once instead.
+        if ($this->countReads($this->collectionName(), 'find:') >= 1) {
+            return collect($this->query())->first(fn (array $record): bool => (int) $record['id'] === (int) $id);
+        }
+
         return $this->remember($this->collectionName(), 'find:'.$this->documentId($id), function () use ($id): ?array {
             $snapshot = $this->collection()->document($this->documentId($id))->snapshot();
 
@@ -95,6 +112,21 @@ abstract class FirestoreNumericDocumentRepository
     /** @return list<array> */
     private function query(?string $field = null, mixed $value = null, string $operator = '='): array
     {
+        // After one full read of the collection, field lookups are answered from memory.
+        // A second separate field lookup means a loop of lookups, so read the collection once.
+        $supported = $field !== null && in_array($operator, ['=', 'array-contains'], true);
+        $everything = $field === null ? null : $this->peekRead($this->collectionName(), 'query:'.serialize([null, '=', null]));
+
+        if ($supported && $everything === null && $this->countReads($this->collectionName(), 'query:') >= 1) {
+            $everything = $this->query();
+        }
+
+        if (is_array($everything) && $supported) {
+            return array_values(array_filter($everything, fn (array $record): bool => $operator === '='
+                ? ($record[$field] ?? null) === $value
+                : is_array($record[$field] ?? null) && in_array($value, $record[$field], true)));
+        }
+
         return $this->remember(
             $this->collectionName(),
             'query:'.serialize([$field, $operator, $value]),

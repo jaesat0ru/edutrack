@@ -70,6 +70,17 @@ class FirestoreTaskRepository implements TaskRepository
 
     private function query(?string $field = null, ?string $value = null): array
     {
+        $everything = $field === null ? null : $this->peekRead('t', 'query:'.serialize([null, null]));
+
+        // A second separate lookup means a loop of lookups: read the collection once instead.
+        if ($field !== null && $everything === null && $this->countReads('t', 'query:') >= 1) {
+            $everything = $this->query();
+        }
+
+        if (is_array($everything)) {
+            return array_values(array_filter($everything, fn (array $task): bool => (string) ($task[$field] ?? '') === $value));
+        }
+
         return $this->remember('t', 'query:'.serialize([$field, $value]), fn (): array => $this->runQuery($field, $value));
     }
 

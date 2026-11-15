@@ -9,6 +9,12 @@ class MonotonicClock
 {
     private static ?Carbon $last = null;
 
+    /** Each test starts fresh, so one that freezes an earlier date never inherits a later test's time. */
+    public static function reset(): void
+    {
+        self::$last = null;
+    }
+
     public static function next(): string
     {
         $now = now()->utc();

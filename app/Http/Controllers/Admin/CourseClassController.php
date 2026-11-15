@@ -22,6 +22,11 @@ class CourseClassController extends Controller
 {
     public function index(): View
     {
+        // Read each collection once; the per-class lookups below are then answered from memory.
+        User::query()->get();
+        Workgroup::query()->get();
+        Subject::query()->get();
+
         return view('admin.manage-classes', [
             'classes' => CourseClass::query()
                 ->with(['subject:id,code,name,semester', 'lecturer:id,name,profile_photo_path', 'students:id,name,profile_photo_path'])

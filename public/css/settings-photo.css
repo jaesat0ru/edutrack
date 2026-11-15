@@ -1,0 +1,15 @@
+/* Remove photo button: same size as the Edit button above it, in the app's red outline style. */
+.btn-remove-picture {
+    background: #fff;
+    color: #d12b2b;
+    border: 2px solid #d12b2b;
+    border-radius: 8px;
+    padding: 6px 16px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-remove-picture:hover {
+    background: #fdecec;
+}

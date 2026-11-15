@@ -7,8 +7,10 @@
     <link rel="stylesheet" href="{{ asset('css/lecturer-dashboard.css') }}">
     <link rel="stylesheet" href="{{ asset('css/lecturer-sidebar.css') }}">
     @yield('page-css')
+    <link rel="stylesheet" href="{{ asset('css/mobile.css') }}">
 </head>
 <body>
+    @include('partials.mobile-nav')
     <header class="topbar">
         <a class="brand" href="{{ route('lecturer.dashboard') }}" aria-label="EduTrack lecturer dashboard">
             <img src="{{ asset('images/logo(3).png') }}" alt="" class="brand__mark">

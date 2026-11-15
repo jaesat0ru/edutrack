@@ -35,8 +35,20 @@ class ContributionController extends Controller
             ->unique()
             ->all();
         $summary = [];
+        $taskGrid = [];
 
         foreach ($tasks->groupBy('workgroup_id') as $workgroupId => $groupTasks) {
+            // One heatmap box per assigned task. This only shows progress; it never changes a score.
+            $taskGrid[$workgroupId] = $groupTasks
+                ->filter(fn (Task $task): bool => $task->assigned_to !== null)
+                ->map(fn (Task $task): array => [
+                    'title' => $task->title,
+                    'assigned_to' => $task->assigned_to,
+                    'level' => $this->boxLevel($task, $approvedTaskIds),
+                ])
+                ->values()
+                ->all();
+
             foreach ($groupTasks->groupBy('assigned_to') as $userId => $memberTasks) {
                 $summary[$workgroupId][$userId] = [
                     'total' => $memberTasks->count(),
@@ -48,7 +60,18 @@ class ContributionController extends Controller
 
         return view('dashboard.contribution', $data + [
             'summary' => $summary,
+            'taskGrid' => $taskGrid,
             'selectedWorkgroupId' => $selectedId,
         ]);
+    }
+
+    /** Same rule as the score: work is done once approved, or finished if it needs no proof. */
+    private function boxLevel(Task $task, array $approvedTaskIds): string
+    {
+        if (in_array($task->id, $approvedTaskIds, true) || (! $task->requires_proof && $task->status === 'completed')) {
+            return 'done';
+        }
+
+        return $task->completion_percentage > 0 ? 'progress' : 'todo';
     }
 }

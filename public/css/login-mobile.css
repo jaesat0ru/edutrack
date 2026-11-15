@@ -1,0 +1,29 @@
+/* Phones: the login photo sits above the form as a banner. Larger screens keep the side-by-side layout. */
+@media (max-width: 900px) {
+    .login-page {
+        flex-direction: column;
+    }
+
+    .login-visual {
+        display: block;
+        flex: 0 0 auto;
+        height: 190px;
+        min-height: 0;
+    }
+
+    .login-visual__brand {
+        gap: 0;
+        padding: 12px;
+    }
+
+    .login-visual__logo {
+        width: auto;
+        height: 150px;
+    }
+
+    .login-content {
+        flex: 1 0 auto;
+        align-items: flex-start;
+        padding: 20px 14px 32px;
+    }
+}

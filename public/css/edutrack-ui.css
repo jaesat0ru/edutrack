@@ -816,3 +816,81 @@
 @media (max-width: 640px) {
     .eu-review-list__item { align-items: flex-start; flex-direction: column; }
 }
+
+/* Contribution page: task heatmap grid (members in rows, tasks in columns). */
+.eu-heatmap {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    font-size: 14px;
+}
+
+.eu-heatmap th,
+.eu-heatmap td {
+    padding: 8px 10px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.eu-heatmap thead th {
+    color: #74737c;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.eu-heatmap thead th:first-child,
+.eu-heatmap tbody th {
+    text-align: left;
+}
+
+.eu-heatmap tbody th {
+    font-weight: 600;
+}
+
+.eu-heatmap__share {
+    font-weight: 700;
+}
+
+.eu-heatmap__share--low {
+    color: #b3261e;
+}
+
+.eu-heatmap__share--zero {
+    color: #d12b2b;
+}
+
+.eu-heat {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    vertical-align: middle;
+}
+
+.eu-heat--todo {
+    background: #ece9fb;
+}
+
+.eu-heat--progress {
+    background: #a28df0;
+}
+
+.eu-heat--done {
+    background: #41209c;
+}
+
+.eu-heat-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+    font-size: 14px;
+}
+
+.eu-heat-legend li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}

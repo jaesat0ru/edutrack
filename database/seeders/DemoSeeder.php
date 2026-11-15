@@ -17,15 +17,6 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
-/**
- * Local demo data for the EduTrack presentation (written to Firestore through the repositories).
- *
- *   php artisan migrate:fresh
- *   php artisan db:seed --class=DemoSeeder
- *
- * Every demo account uses the password "password".
- * The seeder refuses to run outside the local environment.
- */
 class DemoSeeder extends Seeder
 {
     private const PASSWORD = 'password';
@@ -152,7 +143,6 @@ class DemoSeeder extends Seeder
                 $contributions->recalculateForTask($firstTask);
             }
 
-            // A small upward trend for the dashboard chart.
             foreach ([[5, 10], [3, 40], [1, 70]] as [$daysAgo, $percentage]) {
                 $workgroup->progressTrends()->updateOrCreate(
                     ['recorded_at' => today()->subDays($daysAgo)],

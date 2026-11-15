@@ -55,6 +55,20 @@ class FirestoreTaskChildRepository implements TaskChildRepository
 
     public function forTask(string $collection, int|string $taskId): array
     {
+        $everything = $this->peekRead($collection, 'all');
+
+        // A second separate task lookup means a loop of lookups: read the collection once instead.
+        if ($everything === null && $this->countReads($collection, 'task:') >= 1) {
+            $everything = $this->all($collection);
+        }
+
+        if (is_array($everything)) {
+            $records = array_values(array_filter($everything, fn (array $r): bool => (string) ($r['task_id'] ?? '') === (string) $taskId));
+            usort($records, fn (array $a, array $b): int => strcmp((string) ($a['created_at'] ?? ''), (string) ($b['created_at'] ?? '')));
+
+            return $records;
+        }
+
         return $this->remember($collection, 'task:'.$taskId, fn (): array => $this->loadForTask($collection, $taskId));
     }
 

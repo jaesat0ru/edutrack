@@ -1,0 +1,15 @@
+.git
+.env
+.env.*
+!.env.example
+vendor
+node_modules
+tests
+public/storage
+database/*.sqlite
+storage/app/firebase
+storage/app/private
+storage/app/public
+storage/logs/*.log
+bootstrap/cache/*.php
+.phpunit.result.cache

@@ -10,8 +10,10 @@
     <link rel="stylesheet" href="{{ asset('css/student-picker.css') }}">
     <link rel="stylesheet" href="{{ asset('css/lecturer-popups.css') }}">
     <link rel="stylesheet" href="{{ asset('css/lecturer-attention.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/mobile.css') }}">
 </head>
 <body>
+    @include('partials.mobile-nav')
     <header class="topbar">
         <a class="brand" href="{{ route('lecturer.dashboard') }}" aria-label="EduTrack lecturer dashboard">
             <img src="{{ asset('images/logo(3).png') }}" alt="" class="brand__mark">
@@ -170,7 +172,7 @@
             @csrf
             <h2 id="create-workgroup-title" class="add-task-modal__title">Create Workgroup</h2>
 
-            @if ($errors->hasAny(['name', 'subject_id', 'subject_name', 'course_class_id', 'workgroup_member_ids', 'workgroup_member_ids.*']))
+            @if ($errors->hasAny(['name', 'subject_id', 'course_class_id', 'workgroup_member_ids', 'workgroup_member_ids.*']))
                 <div class="task-assignment-errors" role="alert">
                     <ul>
                         @foreach ($errors->all() as $error)
@@ -298,7 +300,7 @@
     <script
         data-class-rosters='@json($classRosters)'
         data-has-task-errors="{{ $errors->hasAny(['workgroup_id', 'task_name', 'deadline', 'member_ids', 'member_ids.*', 'team_leader_id']) ? 'true' : 'false' }}"
-        data-has-workgroup-errors="{{ $errors->hasAny(['name', 'subject_id', 'subject_name', 'course_class_id', 'workgroup_member_ids', 'workgroup_member_ids.*']) ? 'true' : 'false' }}"
+        data-has-workgroup-errors="{{ $errors->hasAny(['name', 'subject_id', 'course_class_id', 'workgroup_member_ids', 'workgroup_member_ids.*']) ? 'true' : 'false' }}"
     >
         const scriptConfig = document.currentScript.dataset;
         const overlay = document.getElementById('add-task-overlay');

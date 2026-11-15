@@ -149,6 +149,21 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_deactivated_user_cannot_log_in_but_active_user_can(): void
+    {
+        $active = User::factory()->create(['password' => 'password123', 'is_active' => true]);
+        $inactive = User::factory()->create(['password' => 'password123', 'is_active' => false]);
+
+        $this->from(route('login'))->post('/login', ['email' => $inactive->email, 'password' => 'password123'])
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors(['email' => 'This account has been deactivated. Please contact the administrator.']);
+        $this->assertGuest();
+
+        $this->post('/login', ['email' => $active->email, 'password' => 'password123'])
+            ->assertRedirect(route('student-dashboard'));
+        $this->assertAuthenticatedAs($active);
+    }
+
     public function test_signup_and_login_use_the_simple_student_account_label(): void
     {
         // Sign-up has no "Who are you?" choice any more: it always makes a student account.

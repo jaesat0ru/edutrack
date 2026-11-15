@@ -9,8 +9,10 @@
     <link rel="stylesheet" href="{{ asset('css/student-picker.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin-ui.css') }}">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/mobile.css') }}">
 </head>
 <body @if (old('_modal')) data-open-modal="{{ old('_modal') }}" @endif>
+    @include('partials.mobile-nav')
     <header class="admin-topbar">
         <a href="{{ route('admin.dashboard') }}" class="admin-topbar__brand">
             <img src="{{ asset('images/logo(3).png') }}" alt="" class="admin-topbar__logo-img">

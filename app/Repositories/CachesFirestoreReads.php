@@ -27,6 +27,23 @@ trait CachesFirestoreReads
         return $bucket[$full];
     }
 
+    /** Returns an already-read result without ever hitting the network. */
+    private function peekRead(string $scope, string $key): mixed
+    {
+        return (self::$readCache[$this->firestore] ?? [])[$scope.'|'.$key] ?? null;
+    }
+
+    /** How many cached results of this scope start with the given key prefix. */
+    private function countReads(string $scope, string $prefix): int
+    {
+        $needle = $scope.'|'.$prefix;
+
+        return count(array_filter(
+            array_keys(self::$readCache[$this->firestore] ?? []),
+            fn (string $k): bool => str_starts_with($k, $needle),
+        ));
+    }
+
     private function forgetReads(string $scope): void
     {
         self::$readCache ??= new WeakMap;

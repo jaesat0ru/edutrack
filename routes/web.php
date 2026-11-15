@@ -81,6 +81,7 @@ Route::middleware(['auth', 'role:team_member,team_leader,lecturer'])->group(func
     Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile.update');
     Route::put('/settings/alerts', [SettingsController::class, 'updateAlerts'])->name('settings.alerts.update');
     Route::post('/settings/profile-photo', [ProfilePhotoController::class, 'update'])->name('settings.profile-photo.update');
+    Route::delete('/settings/profile-photo', [ProfilePhotoController::class, 'destroy'])->name('settings.profile-photo.destroy');
 });
 
 // The team leader is decided per workgroup, so the policies (not the account role) decide.

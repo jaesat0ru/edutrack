@@ -14,8 +14,10 @@
     <script src="{{ asset('js/final-submissions.js') }}" defer></script>
     <script src="{{ asset('js/plagiarism-checker.js') }}" defer></script>
     <script src="{{ asset('js/plagiarism-compare.js') }}" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/mobile.css') }}">
 </head>
 <body>
+    @include('partials.mobile-nav')
     <header class="topbar">
         <a class="brand" href="{{ route('lecturer.dashboard') }}" aria-label="EduTrack lecturer dashboard">
             <img src="{{ asset('images/logo(3).png') }}" alt="" class="brand__mark">
