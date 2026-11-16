@@ -1,4 +1,70 @@
 ﻿Test ID,Area,Test case,Expected result,Actual result,Status,Screenshot
+AUTH-01,Authentication,Student logs in with valid details,Student is taken to the student dashboard,Logged in and landed on /student-dashboard,PASS,AUTH-01_PASS.png
+AUTH-02,Authentication,Team leader logs in with valid details,Team leader is taken to the student dashboard,Logged in and landed on /student-dashboard,PASS,AUTH-02_PASS.png
+AUTH-03,Authentication,Lecturer logs in with valid details,Lecturer is taken to the lecturer dashboard,Logged in and landed on /lecturer,PASS,AUTH-03_PASS.png
+AUTH-04,Authentication,Admin logs in with valid details,Admin is taken to the admin dashboard,Logged in and landed on /admin,PASS,AUTH-04_PASS.png
+AUTH-05,Authentication,Login with a wrong password,Login is refused and the user stays on the login page,Stayed on the login page,PASS,AUTH-05_PASS.png
+AUTH-06,Authentication,Login with an empty form,Form is not accepted,Empty form was not accepted,PASS,AUTH-06_PASS.png
+AUTH-07,Authentication,User clicks Log Out,Session ends and protected pages need a login again,Session ended: the dashboard now redirects to /login,PASS,AUTH-07_PASS.png
+AUTH-08,Authentication,Visitor (not logged in) opens protected pages,Visitor is sent to the login page,All protected pages redirected to /login,PASS,AUTH-08_PASS.png
+REG-01,Sign up,Open the sign-up page,Sign-up page opens,Sign-up page opened with a submit button,PASS,REG-01_PASS.png
+REG-02,Sign up,Submit the sign-up form empty,Form is not accepted,Empty sign-up form was not accepted,PASS,REG-02_PASS.png
+REG-03,Sign up,Register a new student,"Account created, redirected to to login, then the student can log in","Account auto27373@edutrack.test created, then logged in and landed on /student-dashboard",PASS,REG-03_PASS.png
+REG-05,Sign up,Register with an email that is already used,Sign-up is refused,Duplicate email was refused,PASS,REG-05_PASS.png
+ACC-01,Access control,Student tries to open the lecturer dashboard,Access is blocked,student was blocked from /lecturer,PASS,ACC-01_PASS.png
+ACC-02,Access control,Student tries to open the admin dashboard,Access is blocked,student was blocked from /admin,PASS,ACC-02_PASS.png
+ACC-03,Access control,Lecturer tries to open the student dashboard,Access is blocked,lecturer was blocked from /student-dashboard,PASS,ACC-03_PASS.png
+ACC-04,Access control,Lecturer tries to open the admin dashboard,Access is blocked,lecturer was blocked from /admin,PASS,ACC-04_PASS.png
+ACC-05,Access control,Team leader tries to open the admin dashboard,Access is blocked,leader was blocked from /admin,PASS,ACC-05_PASS.png
+ACC-06,Access control,Admin tries to open the lecturer dashboard,Access is blocked,admin was blocked from /lecturer,PASS,ACC-06_PASS.png
+STU-01,Student pages,Open the student dashboard,Page opens without errors,Page opened normally (title: 'Student Dashboard - EduTrack'),PASS,STU-01_PASS.png
+STU-02,Student pages,Open Project Contribution,Page opens without errors,Page opened normally (title: 'Project Contribution - EduTrack'),PASS,STU-02_PASS.png
+STU-03,Student pages,Open CGPA Planner,Page opens without errors,Page opened normally (title: 'CGPA Planner - EduTrack'),PASS,STU-03_PASS.png
+STU-04,Student pages,Open History,Page opens without errors,Page opened normally (title: 'Academic History Log - EduTrack'),PASS,STU-04_PASS.png
+STU-05,Student pages,Open Settings,Page opens without errors,Page opened normally (title: 'Settings - EduTrack'),PASS,STU-05_PASS.png
+STU-06,Student pages,Use the sidebar links,Each link opens the correct page,All 5 sidebar links open the correct page,PASS,STU-06_PASS.png
+STU-07,Student,View the student dashboard content,"Assigned tasks, workgroup, progress and participation are displayed",The page does not show: participation,FAIL,STU-07_FAIL.png
+STU-08,Student,View my tasks,Only the student's assigned tasks are listed (newest first),No rows/items are listed on the page,FAIL,STU-08_FAIL.png
+STU-09,Student,Open task details,Task details are displayed,Task details opened,PASS,STU-09_PASS.png
+STU-10,Student,View contribution,Contribution percentage per member is displayed,Page shows: content,PASS,STU-10_PASS.png
+STU-11,Student,View notification history,Latest notifications are listed (newest first),Page shows: content (4 rows),PASS,STU-11_PASS.png
+STU-12,Student,"Update profile (name, email, institution, course)",Profile updated and new values displayed,Profile was updated and the new values are displayed,PASS,STU-12_PASS.png
+STU-13,Student,Change password to NewPass123,"Password changed, user can log in with it",Password changed and the new password logs in,PASS,STU-13_PASS.png
+STU-14,Student,Update notification preferences,Preferences saved and kept after reload,The test could not finish: StaleElementReferenceException Message: stale element reference: stale element not found,FAIL,STU-14_FAIL.png
+STU-15,Student,Upload a profile photo (under 5 MB),Photo saved and shown on the profile,Photo uploaded and displayed,PASS,STU-15_PASS.png
+CGPA-01,CGPA Planner,Click Add New Subject,A new subject row is added,A new row was added (3 -> 4 rows),PASS,CGPA-01_PASS.png
+CGPA-02,CGPA Planner,Click the delete button on a row,That row is removed,A row was deleted (3 -> 2 rows),PASS,CGPA-02_PASS.png
+CGPA-03,CGPA Planner,Enter a CGPA goal of 3.5 and click Update,The gauge shows the goal 3.50,The gauge goal label showed '-' instead of '3.50',FAIL,CGPA-03_FAIL.png
+CGPA-04,CGPA Planner,Set CGPA goal 3.75 and save,'CGPA goal saved.' shown and a history entry is added,"Goal 3.75 saved, message shown and a history entry exists",PASS,CGPA-04_PASS.png
+TASK-01,Task management,Team leader creates a task,"Task saved, 'Task created successfully.' shown",Task 'Auto Task 46147' created and listed,PASS,TASK-01_PASS.png
+TASK-02,Task management,Team member updates own task and can act on it,'Task updated successfully.' shown,Member set In Progress with 3 h; success message shown,PASS,TASK-02_PASS.png
+TASK-03,Task management,"Team leader edits a workgroup task (title, due date)",Task updated successfully,Task title and due date were edited,PASS,TASK-03_PASS.png
+TASK-04,Task management,Team leader deletes a task,"'Task deleted successfully.' shown, task removed","No Delete button on the task card. URL /tasks | buttons/links: ['Dashboard', 'My Tasks', 'Manage FYP02', 'Manage FYP02', 'Manage FYP02', 'Contribution', 'CGPA Planner', 'History', 'Settings', 'Log Out', 'Manage Alpha Team', 'Manage Auto WG 18736', 'Manage Auto WG 41845', 'Auto Task 83892\nFYP02 · Alpha Team\nDue 28 Nov, 09:00 AM\nNo proof yet', 'Auto Task 11359\nFYP02 · Alpha Team\nDue 28 Nov, 09:00 AM\nNo proof yet', 'Auto Task 84416\nFYP02 · Alpha Team\nDue 28 Nov, 09:00 AM\nNo proof yet', 'Auto Task 85966\nFYP02 · Alpha Team\nDue 28 Nov, 09:00 AM\nNo proof yet', 'Auto Task 87674\nFYP02 · Alpha Team\nDue 28 Nov, 09:00 AM\nNo proof yet', 'Auto Task 92737\nFYP02 · Alpha Team\nDue 28 Nov, 09:00 AM\nNo proof yet', 'Auto Task 30669\nFYP02 · Alpha Team\nDue 28 Nov, 09:00 AM\nNo proof yet', 'Auto Task 96816\nFYP02 · Alpha Team\nDue 28 Nov, 09:00 AM\nNo proof yet', 'Auto Task 54984\nFYP02 · Alpha Team\nDue 28 Nov, 09:00 AM\nNo proof yet', 'Auto Task 73110\nFYP02 · Alpha Team\nDue 28 Nov, 09:00 AM\nNo proof yet', 'Auto Task 31820\nFYP02 · Alpha Team\nDue 28 Nov, 09:00 AM\nNo proof yet', 'Auto Task 46147\nFYP02 · Alpha Team\nDue 30 Nov, 09:00 AM\nNo proof yet'] | fields: []",FAIL,TASK-04_FAIL.png
+TASK-05,Task management,Contribution recalculated after an hours update (2 h/6 h -> 4 h/6 h),Contribution becomes 40% and 60%,Task 'Auto Task 65821' not found in the list,FAIL,TASK-05_FAIL.png
+WG-01,Workgroup (leader),Team leader renames the workgroup to Team Beta,Workgroup name updated,"Field not found: 'workgroup_name' (tried ['workgroup_name', 'name']). URL /workgroups/1 | buttons/links: [] | fields: []",FAIL,WG-01_FAIL.png
+WG-02,Workgroup (leader),Team leader records progress 55% for today,Progress saved for that date,Progress form or button not found on workgroup page.,FAIL,WG-02_FAIL.png
+WG-03,Workgroup (leader),Open workgroup details,"Name, subject, lecturer, members and tasks are displayed","Workgroup page shows name, subject, lecturer, members and tasks",PASS,WG-03_PASS.png
+WG-04,Workgroup (leader),View workgroup progress,Average completion and progress trend are displayed,No completion percentage is displayed,FAIL,WG-04_FAIL.png
+WG-05,Workgroup (leader),Update progress for an existing date,"Existing entry updated, no duplicate",Progress form or button not found on workgroup page.,FAIL,WG-05_FAIL.png
+WG-06,Workgroup (leader),View workgroup task list,All workgroup tasks are listed (newest first),No tasks are listed,FAIL,WG-06_FAIL.png
+WG-07,Workgroup (leader),Open task details,"Title, status, due date and hours are displayed","Task details (title, status, due date, hours) displayed",PASS,WG-07_PASS.png
+WG-08,Workgroup (leader),Open the create task form,Create task form is displayed,Button/link not found: create task / new task / add task,FAIL,WG-08_FAIL.png
+WG-09,Workgroup (leader),Assign a task to a team member,Task saved and shown under that member,Button/link not found: create task / new task / add task,FAIL,WG-09_FAIL.png
+WG-10,Workgroup (leader),Set a future task due date,Due date saved and displayed,Due date 2026-12-31 saved and displayed,PASS,WG-10_PASS.png
+WG-11,Workgroup (leader),Mark a task as Completed (100%),Task shows Completed 100% and workgroup progress updates,Task moved to In Progress (Completed needs proof approval),PASS,WG-11_PASS.png
+WG-12,Workgroup (leader),Update task actual hours to 5,Hours saved and contributions recalculated,Hours saved (5) and contributions displayed,PASS,WG-12_PASS.png
+WG-13,Workgroup (leader),View member contributions,Each member's contribution percentage is displayed,"Contribution percentages displayed: 25%, 50.0%, 50.0%, 0.0%, 0.0%, 100%",PASS,WG-13_PASS.png
+WG-14,Workgroup (leader),View leader dashboard,"Tasks, workgroup, progress and participation are displayed","Page shows: task, progress, participation",PASS,WG-14_PASS.png
+WG-15,Workgroup (leader),View notification history,Latest notifications are listed (newest first),Page shows: content (26 rows),PASS,WG-15_PASS.png
+LEC-01,Lecturer pages,Open the lecturer dashboard,Page opens without errors,Page opened normally (title: 'Dashboard | EduTrack'),PASS,LEC-01_PASS.png
+LEC-02,Lecturer pages,Open the plagiarism checker,Page opens without errors,Page opened normally (title: 'Plagiarism Checker | EduTrack'),PASS,LEC-02_PASS.png
+LEC-03,Lecturer pages,Open lecturer settings,Page opens without errors,The page says Not Found,FAIL,LEC-03_FAIL.png
+LEC-04,Lecturer,Record student CGPA 3.25 for today,CGPA record saved,"Field not found: 'student' (tried ['student_id', 'student']). URL /lecturer | buttons/links: ['Dashboard', 'Plagiarism Check', 'Settings', 'FYP02 · Alpha Team\nDSWE 5 · At Risk', 'FYP02 · Auto WG 18736\nDSWE 5 · On Track', 'FYP02 · Auto WG 41845\nDSWE 5 · On Track', 'FYP02 · Beta Team\nDSWE 5 · On Track', 'FYP02 · Gamma Team\nDSWE 5 · On Track', '+ Create Workgroup', '+ Add Task', 'Log out', 'FYP02', 'DSWE 5'] | fields: [('input', 'subject-search'), ('select', 'subject-filter')]",FAIL,LEC-04_FAIL.png
+LEC-05,Lecturer,Generate a progress report for own workgroup,Report created and downloadable,Button/link not found: generate,FAIL,LEC-05_FAIL.png
+LEC-06,Lecturer,Run plagiarism check on a PDF upload,Check completes with a similarity score,"Plagiarism check finished: 82%, 0%, 100%",PASS,LEC-06_PASS.png
+LEC-07,Lecturer,Run plagiarism check on an existing report,Check completes with a similarity score,No 'existing report' choice found on the plagiarism page (add its name to FIELDS),FAIL,LEC-07_FAIL.png
+LEC-08,Lecturer,View group monitoring dashboard,"Workgroups shown with progress, contribution and alerts",Could not reach the Group Monitoring page by clicking subject > class > group,FAIL,LEC-08_FAIL.png
+LEC-09,Lecturer,View subject progress trend,Progress trend per workgroup is displayed,No subject found on the lecturer dashboard to open a trend for,FAIL,LEC-09_FAIL.png
 ADM-01,Admin pages,Open the admin dashboard,Page opens without errors,Page opened normally (title: 'Dashboard - EduTrack'),PASS,ADM-01_PASS.png
 ADM-02,Admin pages,Open Manage Subjects,Page opens without errors,Page opened normally (title: 'Manage Subjects - EduTrack'),PASS,ADM-02_PASS.png
 ADM-03,Admin pages,Open Manage Workgroups,Page opens without errors,Page opened normally (title: 'Manage Workgroups - EduTrack'),PASS,ADM-03_PASS.png
@@ -6,17 +72,17 @@ ADM-04,Admin pages,Open Manage System Data,Page opens without errors,Page opened
 ADM-05,Admin subjects,Create a subject,"Subject created, 'Subject created.' shown",Option '2026 Semester 1' not found in the 'semester' list,FAIL,ADM-05_FAIL.png
 ADM-06,Admin subjects,"Update a subject (name, credits)",Subject updated,Option '2026 Semester 1' not found in the 'semester' list,FAIL,ADM-06_FAIL.png
 ADM-07,Admin subjects,Delete a subject without workgroups,Subject deleted,Option '2026 Semester 1' not found in the 'semester' list,FAIL,ADM-07_FAIL.png
-ADM-08,Admin subjects,View subject list,Subjects listed with lecturer and workgroup count,The page shows an error message ('Exception trace'),FAIL,ADM-08_FAIL.png
+ADM-08,Admin subjects,View subject list,Subjects listed with lecturer and workgroup count,1 subjects listed by code with lecturer and workgroup count,PASS,ADM-08_PASS.png
 ADM-09,Admin subjects,Assign a lecturer to a subject,Lecturer saved for the subject,Option '2026 Semester 1' not found in the 'semester' list,FAIL,ADM-09_FAIL.png
 ADM-10,Admin workgroups,Create a workgroup with members,Workgroup created with members,The test could not finish: InvalidElementStateException Message: invalid element state,FAIL,ADM-10_FAIL.png
 ADM-11,Admin workgroups,"Update a workgroup (name, members)",Workgroup updated,The test could not finish: InvalidElementStateException Message: invalid element state,FAIL,ADM-11_FAIL.png
 ADM-12,Admin workgroups,"Add a member to a workgroup (Edit form, add a name)",Member added,The test could not finish: InvalidElementStateException Message: invalid element state,FAIL,ADM-12_FAIL.png
 ADM-13,Admin workgroups,Remove a member with the Remove button,Member removed,The test could not finish: InvalidElementStateException Message: invalid element state,FAIL,ADM-13_FAIL.png
-ADM-14,Admin workgroups,View workgroup list,"Workgroups listed with subject, leader, lecturer and members","3 workgroups listed with subject, leader, lecturer and members",PASS,ADM-14_PASS.png
+ADM-14,Admin workgroups,View workgroup list,"Workgroups listed with subject, leader, lecturer and members","5 workgroups listed with subject, leader, lecturer and members",PASS,ADM-14_PASS.png
 ADM-15,Admin workgroups,Create a workgroup using member names,Students matched by name and added with the leader,The test could not finish: InvalidElementStateException Message: invalid element state,FAIL,ADM-15_FAIL.png
-ADM-16,Admin workgroups,Create a workgroup with leader only,Workgroup created with the leader as only member,Workgroup 'Auto WG 41845' created with the leader as the only member,PASS,ADM-16_PASS.png
-ADM-17,Admin workgroups,Delete a workgroup,"Workgroup removed, 'Workgroup deleted.' shown",No 'delete' button found in the row of 'Auto WG 18736',FAIL,ADM-17_FAIL.png
-ADM-18,Admin system data,Download system backup,JSON backup file downloaded,Backup downloaded: edutrack-backup-20261114-024341-8ef739f2-7bc0-484d-b843-be5b3e9525cd.json,PASS,ADM-18_PASS.png
+ADM-16,Admin workgroups,Create a workgroup with leader only,Workgroup created with the leader as only member,Workgroup 'Auto WG 10156' created with the leader as the only member,PASS,ADM-16_PASS.png
+ADM-17,Admin workgroups,Delete a workgroup,"Workgroup removed, 'Workgroup deleted.' shown",No 'delete' button found in the row of 'Auto WG 76923',FAIL,ADM-17_FAIL.png
+ADM-18,Admin system data,Download system backup,JSON backup file downloaded,Backup downloaded: edutrack-backup-20261116-071140-3646dbef-23ff-4e12-b2af-adc4739b85f9.json,PASS,ADM-18_PASS.png
 ADM-19,Admin system data,Archive reports,ZIP file with the reports downloaded,"Nothing was downloaded after clicking Archive Reports. The address /admin/system-data/archive-reports answers: HTTP 404, type: application/json, no file name header",FAIL,ADM-19_FAIL.png
 ADM-20,Admin system data,View active sessions,"Sessions listed with user, IP address and last activity","After clicking View Sessions no sessions list appeared. Pop-ups: []. What changed on the page: 'Active sessions | Active sessions are only available when the firestore session driver is enabled.'. The sessions address returns: {""status"":""unavailable"",""driver"":""database"",""message"":""Active sessions are only available when the firestore session dri",FAIL,ADM-20_FAIL.png
 ADM-21,Admin system data,View system logs,Latest log lines are displayed,Latest log lines displayed,PASS,ADM-21_PASS.png
