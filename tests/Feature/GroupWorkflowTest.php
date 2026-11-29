@@ -431,6 +431,23 @@ class GroupWorkflowTest extends TestCase
         $this->assertGreaterThan($rows[$this->leader->id]['contribution'], $rows[$this->member->id]['contribution']);
     }
 
+    public function test_member_photos_appear_on_contribution_and_workgroup_pages(): void
+    {
+        $this->member->update(['profile_photo_path' => 'profile-photos/member.webp']);
+        $url = asset('storage/profile-photos/member.webp');
+
+        $response = $this->actingAs($this->leader)->get(route('contribution.index'))
+            ->assertOk()
+            ->assertSee($url, false)
+            ->assertSee('aria-hidden="true">L</span>', false);
+        $this->assertSame(2, substr_count($response->getContent(), $url));
+
+        $this->actingAs($this->leader)->get(route('workgroups.tasks.index', $this->workgroup))
+            ->assertOk()
+            ->assertSee($url, false)
+            ->assertSee('aria-hidden="true">L</span>', false);
+    }
+
     public function test_contribution_page_shows_real_member_names(): void
     {
         $this->actingAs($this->member)

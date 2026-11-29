@@ -5,6 +5,8 @@
 @section('page-css')
     <link rel="stylesheet" href="{{ asset('css/contribution.css') }}">
     <link rel="stylesheet" href="{{ asset('css/edutrack-ui.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/student-picker.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/member-photos.css') }}">
 @endsection
 
 @section('content')
@@ -68,7 +70,12 @@
                                         $shareClass = $value <= 0 ? 'eu-heatmap__share--zero' : ($value < $fairShare * 0.5 ? 'eu-heatmap__share--low' : '');
                                     @endphp
                                     <tr>
-                                        <th scope="row">{{ $member['id'] === auth()->id() ? $member['name'].' (you)' : $member['name'] }}</th>
+                                        <th scope="row">
+                                            <span class="member-photo-name">
+                                                @include('admin.partials.avatar', ['user' => $member, 'size' => 'sm'])
+                                                <span>{{ $member['id'] === auth()->id() ? $member['name'].' (you)' : $member['name'] }}</span>
+                                            </span>
+                                        </th>
                                         @foreach ($groupTasks as $box)
                                             <td>
                                                 @if ($box['assigned_to'] === $member['id'])
@@ -125,7 +132,12 @@
                                     $badge = $value <= 0 ? 'rejected' : ($member['status'] === 'Active' ? 'approved' : 'waiting');
                                 @endphp
                                 <tr>
-                                    <td>{{ $member['id'] === auth()->id() ? 'You ('.$member['name'].')' : $member['name'] }}</td>
+                                    <td>
+                                        <span class="member-photo-name">
+                                            @include('admin.partials.avatar', ['user' => $member, 'size' => 'sm'])
+                                            <span>{{ $member['id'] === auth()->id() ? 'You ('.$member['name'].')' : $member['name'] }}</span>
+                                        </span>
+                                    </td>
                                     <td>{{ $group['workgroup'] }}</td>
                                     <td>{{ $mine['approved'] }} of {{ $mine['total'] }}</td>
                                     <td>{{ rtrim(rtrim(number_format($mine['hours'], 2), '0'), '.') ?: '0' }}</td>

@@ -134,6 +134,18 @@ class LecturerClassBrowserTest extends TestCase
         $this->actingAs($this->lecturer)->get(route('lecturer.classes.show', [$this->otherSubject, 'SWE 1']))->assertForbidden();
     }
 
+    public function test_monitoring_page_shows_member_photos_and_initials(): void
+    {
+        $this->student->update(['profile_photo_path' => 'profile-photos/aina.webp']);
+        $otherMember = User::factory()->create(['role' => 'team_member', 'name' => 'Bala', 'profile_photo_path' => null]);
+        $this->alpha->members()->attach($otherMember->id);
+
+        $this->actingAs($this->lecturer)->get(route('lecturer.workgroups.monitor', $this->alpha))
+            ->assertOk()
+            ->assertSee(asset('storage/profile-photos/aina.webp'), false)
+            ->assertSee('aria-hidden="true">B</span>', false);
+    }
+
     public function test_monitoring_page_shows_group_stats_to_the_owning_lecturer_only(): void
     {
         $this->actingAs($this->lecturer)->get(route('lecturer.workgroups.monitor', $this->alpha))

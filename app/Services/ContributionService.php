@@ -50,7 +50,7 @@ class ContributionService
      * approved task completion. Task updates only decide Active / Inactive.
      *
      * @param  Collection<int, User>  $members
-     * @return Collection<int, array{id: int, name: string, contribution: float, task_completion: float, activity_count: int, status: string}>
+     * @return Collection<int, array{id: int, name: string, profile_photo_path: ?string, contribution: float, task_completion: float, activity_count: int, status: string}>
      */
     public function memberRowsFor(Workgroup $workgroup, Collection $members): Collection
     {
@@ -103,6 +103,7 @@ class ContributionService
             return [
                 'id' => $member->id,
                 'name' => $member->name,
+                'profile_photo_path' => $member->profile_photo_path,
                 'contribution' => round($contribution, 2),
                 'task_completion' => round((float) ($taskStat['average_completion'] ?? 0), 2),
                 'activity_count' => $activityCount,

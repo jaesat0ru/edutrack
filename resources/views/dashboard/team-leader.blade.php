@@ -5,6 +5,8 @@
 @section('page-css')
     <link rel="stylesheet" href="{{ asset('css/team-leader-dashboard.css') }}">
     <link rel="stylesheet" href="{{ asset('css/edutrack-ui.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/student-picker.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/member-photos.css') }}">
 @endsection
 
 @section('content')
@@ -82,7 +84,10 @@
                     @php $shownContribution = \App\Services\ContributionService::wholePercentages(collect($workgroup['members'])->pluck('contribution')->all()); @endphp
                     @forelse ($workgroup['members'] as $member)
                         <div class="team-member">
-                            <span>{{ $member['name'] }}</span>
+                            <span class="member-photo-name">
+                                @include('admin.partials.avatar', ['user' => $member, 'size' => 'sm'])
+                                <span>{{ $member['name'] }}</span>
+                            </span>
                             <span>{{ $shownContribution[$loop->index] ?? 0 }}%</span>
                         </div>
                     @empty

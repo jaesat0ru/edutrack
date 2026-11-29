@@ -122,7 +122,7 @@ class GroupMonitoringService
     /**
      * @param  Collection<int, User>  $members
      * @param  Collection<int, Task>  $tasks
-     * @return Collection<int, array{id: int, name: string, contribution: float, task_completion: float, activity_count: int, status: string, deadline_status: string, academic_risk: array}>
+     * @return Collection<int, array{id: int, name: string, profile_photo_path: ?string, contribution: float, task_completion: float, activity_count: int, status: string, deadline_status: string, academic_risk: array}>
      */
     private function memberRows(Workgroup $workgroup, Collection $members, Collection $tasks, Collection $cgpaRecords): Collection
     {
@@ -149,6 +149,7 @@ class GroupMonitoringService
             return [
                 'id' => $member->id,
                 'name' => $member->name,
+                'profile_photo_path' => $member->profile_photo_path,
                 'contribution' => $contribution['contribution'] ?? 0,
                 'task_completion' => $contribution['task_completion'] ?? 0,
                 'activity_count' => $contribution['activity_count'] ?? 0,

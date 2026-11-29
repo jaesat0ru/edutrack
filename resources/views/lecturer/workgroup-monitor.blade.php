@@ -5,6 +5,8 @@
 @section('page-css')
     <link rel="stylesheet" href="{{ asset('css/lecturer-classes.css') }}">
     <link rel="stylesheet" href="{{ asset('css/lecturer-analytics.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/student-picker.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/member-photos.css') }}">
 @endsection
 
 @section('content')
@@ -117,8 +119,13 @@
                         @foreach ($stats['members'] as $member)
                             <tr>
                                 <td>
-                                    {{ $member['name'] }}
-                                    @if ((int) $member['id'] === (int) $workgroup->team_leader_id) <small class="lc-leader-tag">Leader</small> @endif
+                                    <span class="member-photo-name">
+                                        @include('admin.partials.avatar', ['user' => $member, 'size' => 'sm'])
+                                        <span>
+                                            {{ $member['name'] }}
+                                            @if ((int) $member['id'] === (int) $workgroup->team_leader_id) <small class="lc-leader-tag">Leader</small> @endif
+                                        </span>
+                                    </span>
                                 </td>
                                 <td>
                                     <span class="contribution-bar"><span class="contribution-bar__fill" style="display:block; width: {{ min(100, max(0, $member['contribution'])) }}%"></span></span>

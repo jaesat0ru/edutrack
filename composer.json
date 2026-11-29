@@ -11,6 +11,7 @@
         "kreait/laravel-firebase": "^7.2",
         "laravel/framework": "^13.8",
         "laravel/tinker": "^3.0",
+        "league/flysystem-aws-s3-v3": "3.0",
         "smalot/pdfparser": "^2.11"
     },
     "require-dev": {

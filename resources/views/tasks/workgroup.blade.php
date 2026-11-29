@@ -5,6 +5,8 @@
 
 @section('page-css')
     <link rel="stylesheet" href="{{ asset('css/edutrack-ui.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/student-picker.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/member-photos.css') }}">
     @if (auth()->user()->role === 'lecturer')
         <link rel="stylesheet" href="{{ asset('css/lecturer-classes.css') }}">
     @endif
@@ -120,10 +122,17 @@
                                 @endphp
                                 <tr>
                                     <td class="eu-person">
-                                        {{ $task->assignee?->name ?? 'Unassigned' }}
-                                        @if ($task->assigned_to && $workgroup->team_leader_id === $task->assigned_to)
-                                            <small>Team leader</small>
-                                        @endif
+                                        <span class="member-photo-name">
+                                            @if ($task->assignee)
+                                                @include('admin.partials.avatar', ['user' => $task->assignee, 'size' => 'sm'])
+                                            @endif
+                                            <span>
+                                                {{ $task->assignee?->name ?? 'Unassigned' }}
+                                                @if ($task->assigned_to && $workgroup->team_leader_id === $task->assigned_to)
+                                                    <small>Team leader</small>
+                                                @endif
+                                            </span>
+                                        </span>
                                     </td>
                                     <td>
                                         @if (auth()->user()->role === 'lecturer')

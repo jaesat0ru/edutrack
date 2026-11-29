@@ -15,6 +15,38 @@ class TeamLeaderDashboardTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_member_photos_and_initials_are_shown_on_the_leader_dashboard(): void
+    {
+        config([
+            'filesystems.uploads_public' => 'photos',
+            'filesystems.disks.photos' => [
+                'driver' => 's3',
+                'key' => 'test-key',
+                'secret' => 'test-secret',
+                'region' => 'auto',
+                'bucket' => 'photos',
+                'url' => 'https://photos.example.test',
+            ],
+        ]);
+        $leader = User::factory()->create(['role' => 'team_member']);
+        $withPhoto = User::factory()->create(['role' => 'team_member', 'name' => 'Alice', 'profile_photo_path' => 'profile-photos/alice.webp']);
+        $withoutPhoto = User::factory()->create(['role' => 'team_member', 'name' => 'Bob', 'profile_photo_path' => null]);
+        $workgroup = Workgroup::create(['team_leader_id' => $leader->id, 'name' => 'Photo Group']);
+        $workgroup->members()->sync([$withPhoto->id, $withoutPhoto->id]);
+
+        $this->actingAs($leader)->get(route('student-dashboard'))
+            ->assertOk()
+            ->assertSee('https://photos.example.test/profile-photos/alice.webp', false)
+            ->assertSee('aria-hidden="true">B</span>', false);
+
+        $withPhoto->update(['profile_photo_path' => 'profile-photos/updated.webp']);
+
+        $this->actingAs($leader)->get(route('student-dashboard'))
+            ->assertOk()
+            ->assertSee('https://photos.example.test/profile-photos/updated.webp', false)
+            ->assertDontSee('https://photos.example.test/profile-photos/alice.webp', false);
+    }
+
     public function test_team_leader_sees_aggregate_group_performance_and_plagiarism_flags(): void
     {
         /** @var User $leader */
