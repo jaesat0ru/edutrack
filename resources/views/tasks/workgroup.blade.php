@@ -33,11 +33,6 @@
         </div>
 
         <div class="eu-actions">
-            @if ($ledWorkgroups->count() > 1)
-                @foreach ($ledWorkgroups->where('id', '!=', $workgroup->id) as $other)
-                    <a class="eu-btn eu-btn--ghost eu-btn--small" href="{{ route('workgroups.tasks.index', $other) }}">{{ $other->name }}</a>
-                @endforeach
-            @endif
             @if (auth()->user()->role === 'lecturer')
                 <a class="eu-btn eu-btn--ghost" href="{{ route('lecturer.workgroups.monitor', $workgroup) }}">Back to monitoring</a>
             @else

@@ -65,17 +65,58 @@ class TeamLeaderPagesTest extends TestCase
             ->assertSee('<span>0%</span>', false);
     }
 
-    public function test_sidebar_has_a_manage_link_for_every_group_led(): void
+    public function test_sidebar_has_one_manage_group_item_that_lists_every_group_led(): void
     {
         $this->actingAs($this->leader)->get(route('student-dashboard'))
-            ->assertSee('Manage Group');
+            ->assertSee('Manage Group')
+            ->assertSee(route('workgroups.tasks.index', $this->alpha), false)
+            ->assertDontSee('data-nav-groups', false);
+
+        $beta = $this->group('DBS202', 'Beta Team');
+
+        $response = $this->actingAs($this->leader)->get(route('student-dashboard'))
+            ->assertSee('data-nav-groups', false)
+            ->assertSee('Choose a group')
+            ->assertSee(route('workgroups.tasks.index', $this->alpha), false)
+            ->assertSee(route('workgroups.tasks.index', $beta), false)
+            ->assertDontSee('Manage WAD201')
+            ->assertDontSee('Manage DBS202');
+
+        // Still one item in the sidebar, and one in the phone "More" sheet.
+        $this->assertSame(2, substr_count($response->getContent(), 'Manage Group'));
+    }
+
+    public function test_group_page_has_no_buttons_to_the_leaders_other_groups(): void
+    {
+        $this->group('DBS202', 'Beta Team');
+
+        $html = $this->actingAs($this->leader)->get(route('workgroups.tasks.index', $this->alpha))
+            ->assertOk()
+            ->assertSee('+ New task')
+            ->getContent();
+
+        // Switching group is done from "Manage Group" in the sidebar, not from the page header.
+        $start = strpos($html, '<div class="eu-actions">');
+        $this->assertNotFalse($start);
+        $actions = substr($html, $start, strpos($html, '</div>', $start) - $start);
+        $this->assertStringContainsString('Contribution', $actions);
+        $this->assertStringNotContainsString('Beta Team', $actions);
+    }
+
+    public function test_dashboard_shows_one_group_at_a_time_with_tabs_when_leading_several(): void
+    {
+        $this->actingAs($this->leader)->get(route('student-dashboard'))
+            ->assertDontSee('role="tablist"', false)
+            ->assertSee('class="team-group__actions"', false);
 
         $beta = $this->group('DBS202', 'Beta Team');
 
         $this->actingAs($this->leader)->get(route('student-dashboard'))
-            ->assertSee('Manage WAD201')
-            ->assertSee('Manage DBS202')
-            ->assertSee(route('workgroups.tasks.index', $beta), false);
+            ->assertSee('role="tablist"', false)
+            ->assertSee('id="group-tab-'.$this->alpha->id.'"', false)
+            ->assertSee('id="group-tab-'.$beta->id.'"', false)
+            ->assertSee('aria-controls="group-panel-'.$beta->id.'"', false)
+            ->assertSeeInOrder(['id="group-panel-'.$this->alpha->id.'"', 'Alpha Team', 'id="group-panel-'.$beta->id.'"', 'hidden', 'Beta Team', 'My Own Work'], false);
     }
 
     public function test_leader_sees_proof_waiting_for_review_and_members_do_not(): void

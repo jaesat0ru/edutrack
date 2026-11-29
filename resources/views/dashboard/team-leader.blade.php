@@ -17,8 +17,29 @@
             <p class="team-dashboard__intro">Monitor progress, contribution balance, and plagiarism risk across your groups.</p>
         </header>
 
+        @php $hasGroupTabs = count($workgroups) > 1; @endphp
+        @if ($hasGroupTabs)
+            {{-- Several groups: show one at a time and let the leader switch. --}}
+            <div class="eu-group-tabs" role="tablist" aria-label="Choose a group" data-group-tabs>
+                @foreach ($workgroups as $workgroup)
+                    <button type="button" role="tab" class="eu-group-tabs__tab"
+                        id="group-tab-{{ $workgroup['workgroup_id'] }}"
+                        aria-controls="group-panel-{{ $workgroup['workgroup_id'] }}"
+                        aria-selected="{{ $loop->first ? 'true' : 'false' }}"
+                        tabindex="{{ $loop->first ? '0' : '-1' }}">
+                        <strong>{{ $workgroup['subject'] }}</strong>
+                        <small>{{ $workgroup['name'] }}</small>
+                    </button>
+                @endforeach
+            </div>
+        @endif
+
         @forelse ($workgroups as $workgroup)
-            <article class="team-group" aria-labelledby="workgroup-{{ $workgroup['workgroup_id'] }}">
+            <article class="team-group" aria-labelledby="workgroup-{{ $workgroup['workgroup_id'] }}"
+                @if ($hasGroupTabs)
+                    id="group-panel-{{ $workgroup['workgroup_id'] }}" role="tabpanel" data-group-panel
+                    @unless ($loop->first) hidden @endunless
+                @endif>
                 <header class="team-group__header">
                     <div>
                         <p class="team-group__subject">{{ $workgroup['subject'] }}</p>
@@ -27,10 +48,10 @@
                     <span class="team-group__status">{{ $workgroup['status_label'] }}</span>
                 </header>
 
-                <p>
+                <div class="team-group__actions">
                     <a class="eu-btn eu-btn--ghost eu-btn--small" href="{{ route('workgroups.tasks.index', $workgroup['workgroup_id']) }}">Open group page</a>
                     <a class="eu-btn eu-btn--ghost eu-btn--small" href="{{ route('tasks.index') }}">My tasks</a>
-                </p>
+                </div>
 
                 <div class="team-group__metrics">
                     <section class="team-metric">
@@ -104,6 +125,35 @@
         @empty
             <div class="team-dashboard__empty" role="status">No data available</div>
         @endforelse
+
+        @if ($hasGroupTabs)
+            <script>
+                (function () {
+                    const tabs = Array.from(document.querySelectorAll('[data-group-tabs] [role="tab"]'));
+
+                    function select(tab) {
+                        tabs.forEach(other => {
+                            const on = other === tab;
+                            other.setAttribute('aria-selected', on ? 'true' : 'false');
+                            other.tabIndex = on ? 0 : -1;
+                            document.getElementById(other.getAttribute('aria-controls')).hidden = !on;
+                        });
+                    }
+
+                    tabs.forEach((tab, index) => {
+                        tab.addEventListener('click', () => select(tab));
+                        tab.addEventListener('keydown', event => {
+                            const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+                            if (step) {
+                                const next = tabs[(index + step + tabs.length) % tabs.length];
+                                select(next);
+                                next.focus();
+                            }
+                        });
+                    });
+                })();
+            </script>
+        @endif
     </section>
 
     {{-- A leader is also a student with their own tasks, status and trends. --}}

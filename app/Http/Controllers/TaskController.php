@@ -58,7 +58,6 @@ class TaskController extends Controller
             'tasks' => $tasks,
             'approvedCount' => $approvedCount,
             'canLead' => Gate::forUser($user)->allows('lead', $workgroup),
-            'ledWorkgroups' => $user->ledWorkgroups()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 

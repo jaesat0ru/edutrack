@@ -24,12 +24,29 @@
     </nav>
 
     <div class="mobile-more" id="mobileMore">
-        @foreach ($mobileLedGroups as $group)
-            <a href="{{ route('workgroups.tasks.index', $group) }}" class="mobile-more__link mobile-more__link--group">
+        @if ($mobileLedGroups->count() === 1)
+            <a href="{{ route('workgroups.tasks.index', $mobileLedGroups->first()) }}" class="mobile-more__link mobile-more__link--group">
                 <span class="mobile-more__icon"><img src="{{ asset('icons/people.png') }}" alt=""></span>
-                {{ $mobileLedGroups->count() > 1 ? 'Manage '.($group->subject?->code ?? $group->name) : 'Manage Group' }}
+                Manage Group
             </a>
-        @endforeach
+        @elseif ($mobileLedGroups->count() > 1)
+            {{-- One item; tapping it lists the groups underneath. --}}
+            <details class="mobile-groups">
+                <summary class="mobile-more__link mobile-more__link--group">
+                    <span class="mobile-more__icon"><img src="{{ asset('icons/people.png') }}" alt=""></span>
+                    Manage Group
+                    <svg class="nav-groups__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </summary>
+                <div class="mobile-groups__list">
+                    @foreach ($mobileLedGroups as $group)
+                        <a href="{{ route('workgroups.tasks.index', $group) }}" class="nav-groups__item">
+                            <strong>{{ $group->subject?->code ?? $group->name }}</strong>
+                            <small>{{ $group->name }}</small>
+                        </a>
+                    @endforeach
+                </div>
+            </details>
+        @endif
         <a href="{{ route('cgpa-planner') }}" class="mobile-more__link">
             <span class="mobile-more__icon"><img src="{{ asset('icons/book.png') }}" alt=""></span>
             CGPA Planner

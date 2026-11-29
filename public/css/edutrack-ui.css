@@ -894,3 +894,58 @@
     align-items: center;
     gap: 8px;
 }
+
+/* ---------- Team leader dashboard: group tabs and button row ---------- */
+
+.eu-group-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 18px;
+}
+
+.eu-group-tabs__tab {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 8px 16px;
+    border: 2px solid var(--eu-primary);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--eu-primary);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.eu-group-tabs__tab strong {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.eu-group-tabs__tab small {
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.eu-group-tabs__tab[aria-selected="true"] {
+    background: var(--eu-primary);
+    color: #fff;
+}
+
+.eu-group-tabs__tab:focus-visible {
+    outline: 3px solid rgba(89, 56, 217, 0.35);
+    outline-offset: 2px;
+}
+
+[data-group-panel][hidden] {
+    display: none;
+}
+
+.team-group__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 20px;
+}

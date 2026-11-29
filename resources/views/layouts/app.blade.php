@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     @yield('page-css')
     @stack('styles')
+    <link rel="stylesheet" href="{{ asset('css/group-nav.css') }}">
     <link rel="stylesheet" href="{{ asset('css/mobile.css') }}">
 </head>
 <body>
@@ -46,21 +47,69 @@
                     <span>Dashboard</span>
                 </a>
                 @php
-                    // One "Manage" link per group the student leads (a student can lead in several subjects).
+                    // One "Manage Group" item, whatever the number of groups the student leads.
+                    // With several groups it opens a small popup list to pick from.
                     $navLedGroups = auth()->user()?->ledWorkgroups()->with('subject:id,code')->orderBy('name')->get(['id', 'name', 'subject_id']) ?? collect();
                     $routeGroup = request()->route('workgroup');
                     $currentGroupId = (int) ($routeGroup instanceof \App\Models\Workgroup ? $routeGroup->id : $routeGroup);
+                    $onLedGroupPage = request()->routeIs('workgroups.tasks.*') && $navLedGroups->contains(fn ($group) => (int) $group->id === $currentGroupId);
                 @endphp
                 <a href="{{ route('tasks.index') }}" class="sidebar__link {{ request()->routeIs('tasks.*') ? 'sidebar__link--active' : '' }}">
                     <img src="{{ asset('icons/check-list.svg') }}" alt="" class="sidebar__link-icon">
                     <span>My Tasks</span>
                 </a>
-                @foreach ($navLedGroups as $navLedGroup)
-                    <a href="{{ route('workgroups.tasks.index', $navLedGroup) }}" class="sidebar__link {{ request()->routeIs('workgroups.tasks.*') && $currentGroupId === (int) $navLedGroup->id ? 'sidebar__link--active' : '' }}">
+                @if ($navLedGroups->count() === 1)
+                    <a href="{{ route('workgroups.tasks.index', $navLedGroups->first()) }}" class="sidebar__link {{ $onLedGroupPage ? 'sidebar__link--active' : '' }}">
                         <img src="{{ asset('icons/people.png') }}" alt="" class="sidebar__link-icon">
-                        <span>{{ $navLedGroups->count() > 1 ? 'Manage '.($navLedGroup->subject?->code ?? $navLedGroup->name) : 'Manage Group' }}</span>
+                        <span>Manage Group</span>
                     </a>
-                @endforeach
+                @elseif ($navLedGroups->count() > 1)
+                    <details class="nav-groups" data-nav-groups>
+                        <summary class="sidebar__link {{ $onLedGroupPage ? 'sidebar__link--active' : '' }}">
+                            <img src="{{ asset('icons/people.png') }}" alt="" class="sidebar__link-icon">
+                            <span>Manage Group</span>
+                            <svg class="nav-groups__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                        </summary>
+                        <div class="nav-groups__menu">
+                            <p class="nav-groups__title">Choose a group</p>
+                            @foreach ($navLedGroups as $navLedGroup)
+                                <a href="{{ route('workgroups.tasks.index', $navLedGroup) }}" class="nav-groups__item {{ $onLedGroupPage && $currentGroupId === (int) $navLedGroup->id ? 'nav-groups__item--active' : '' }}">
+                                    <strong>{{ $navLedGroup->subject?->code ?? $navLedGroup->name }}</strong>
+                                    <small>{{ $navLedGroup->name }}</small>
+                                </a>
+                            @endforeach
+                        </div>
+                    </details>
+                    <script>
+                        (function () {
+                            const box = document.currentScript.previousElementSibling;
+                            const summary = box.querySelector('summary');
+                            const menu = box.querySelector('.nav-groups__menu');
+
+                            // Show the list beside the sidebar, level with the item.
+                            box.addEventListener('toggle', () => {
+                                if (!box.open) {
+                                    return;
+                                }
+                                const item = summary.getBoundingClientRect();
+                                const sidebar = box.closest('.sidebar').getBoundingClientRect();
+                                menu.style.top = Math.max(8, item.top - 8) + 'px';
+                                menu.style.left = (sidebar.right + 8) + 'px';
+                            });
+                            document.addEventListener('click', event => {
+                                if (box.open && !box.contains(event.target)) {
+                                    box.open = false;
+                                }
+                            });
+                            document.addEventListener('keydown', event => {
+                                if (event.key === 'Escape' && box.open) {
+                                    box.open = false;
+                                    summary.focus();
+                                }
+                            });
+                        })();
+                    </script>
+                @endif
                 <a href="{{ route('contribution.index') }}" class="sidebar__link {{ request()->routeIs('contribution.index') ? 'sidebar__link--active' : '' }}">
                     <img src="{{ asset('icons/chart.svg') }}" alt="" class="sidebar__link-icon">
                     <span>Contribution</span>

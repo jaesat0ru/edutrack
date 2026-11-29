@@ -1,0 +1,109 @@
+/* One "Manage Group" item for students who lead several groups.
+   Sidebar: clicking it opens a small popup list beside the sidebar.
+   Phone "More" sheet: clicking it opens the list underneath. */
+
+.nav-groups > summary {
+    list-style: none;
+}
+
+.nav-groups > summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Chevron right next to "Manage Group"; flips up while the list is open. */
+.nav-groups__caret {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin-left: -6px;
+    transition: transform 0.15s ease;
+}
+
+.nav-groups[open] .nav-groups__caret {
+    transform: rotate(180deg);
+}
+
+.nav-groups[open] > summary {
+    opacity: 1;
+}
+
+.nav-groups__menu {
+    position: fixed;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 220px;
+    max-width: 300px;
+    padding: 8px;
+    border: 1px solid #e4def9;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 10px 30px rgba(40, 20, 120, 0.18);
+}
+
+.nav-groups__title {
+    margin: 4px 10px 6px;
+    color: #6b6b80;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.nav-groups__item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    color: #1b1b1b;
+    text-decoration: none;
+}
+
+.nav-groups__item strong {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.nav-groups__item small {
+    color: #6b6b80;
+    font-size: 13px;
+}
+
+.nav-groups__item:hover,
+.nav-groups__item:focus-visible {
+    background: #f1edff;
+}
+
+.nav-groups__item--active {
+    background: #f1edff;
+}
+
+.nav-groups__item--active strong {
+    color: #5938d9;
+}
+
+/* Phone "More" sheet: the list opens inline under the item. */
+.mobile-groups > summary {
+    list-style: none;
+}
+
+.mobile-groups > summary::-webkit-details-marker {
+    display: none;
+}
+
+.mobile-groups .nav-groups__caret {
+    margin-left: -4px;
+}
+
+.mobile-groups[open] .nav-groups__caret {
+    transform: rotate(180deg);
+}
+
+.mobile-groups__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0 0 6px 48px;
+}
