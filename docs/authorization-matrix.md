@@ -38,6 +38,14 @@ The team leader is decided **per workgroup** (`workgroups.team_leader_id`). The 
 
 The admin-only JSON endpoints support listing (paginated), viewing, creating, updating, and deleting users under `/admin/api/users`. Passwords are write-only, hashed by the user model, and never included in responses. User deletion is rejected when academic or workgroup records still depend on that user; self-deletion and removal/demotion of the last administrator are also rejected.
 
+## Daily alerts address (the one route without login)
+
+`GET /cron/daily-alerts/{token}` runs the daily deadline reminders and risk alerts. The host runs no scheduler, so an outside service (cron-job.org) opens this address once a day. It has no `auth` or `role` middleware on purpose; instead:
+
+- the `{token}` must equal the secret `CRON_TOKEN` (compared with `hash_equals`), and the address answers `404` when the token is wrong or when `CRON_TOKEN` is missing or shorter than 32 characters;
+- it runs at most once per day (a cache lock), so repeated calls never send double alerts;
+- it is rate limited (`throttle:10,1`) and returns only counts, never user data.
+
 ## Middleware usage
 
 ```php

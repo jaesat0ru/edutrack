@@ -57,7 +57,10 @@ class AlertsTest extends TestCase
             ->assertSee('action="'.route('settings.alerts.update').'"', false)
             ->assertSee('name="notify_contribution" value="1" checked', false)
             ->assertDontSee('name="notify_plagiarism" value="1" checked', false)
-            ->assertSee('Coming soon');
+            // Email notifications is a real switch now, off by default.
+            ->assertDontSee('Coming soon')
+            ->assertSee('name="email_alerts" value="1"', false)
+            ->assertDontSee('name="email_alerts" value="1" checked', false);
 
         $this->actingAs($this->member)
             ->put(route('settings.alerts.update'), [

@@ -106,7 +106,7 @@
 
         @php
             $alertSettings = [
-                'notify_deadlines' => ['Assignment deadline alerts', 'A day before a task is due, and when a task becomes overdue.'],
+                'notify_deadlines' => ['Assignment deadline alerts', 'Every day for the 3 days before a task is due, and when a task becomes overdue.'],
                 'notify_plagiarism' => ['Plagiarism alerts', 'When a similarity check finds a match with another group.'],
                 'notify_contribution' => ['Contribution alerts', 'When your work is approved or sent back. Team leaders also hear when someone submits work.'],
                 'notify_academic_risk' => ['Academic risk warnings', 'When you become At Risk or Need Attention (checked once a day).'],
@@ -130,10 +130,11 @@
                 <hr class="toggle-divider">
             @endforeach
 
-            <div class="toggle-row sa-soon-row">
-                <span class="toggle-label">Email notifications <span class="sa-soon">Coming soon</span><small class="sa-help">Alerts by email are planned. For now, every alert appears in your History.</small></span>
+            <div class="toggle-row">
+                <span class="toggle-label">Email notifications<small class="sa-help">Also send your deadline alerts to {{ auth()->user()->email }}. Needs assignment deadline alerts switched on.</small></span>
                 <label class="toggle-switch">
-                    <input type="checkbox" disabled aria-label="Email notifications (coming soon)">
+                    <input type="hidden" name="email_alerts" value="0">
+                    <input type="checkbox" name="email_alerts" value="1" @checked(auth()->user()->email_alerts) aria-label="Email notifications">
                     <span class="toggle-slider"></span>
                 </label>
             </div>

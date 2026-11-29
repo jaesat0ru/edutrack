@@ -52,7 +52,7 @@ class InMemoryUserRepository extends InMemoryNumericDocumentRepository implement
             $attributes['email'] = mb_strtolower(trim((string) $attributes['email']));
         }
 
-        foreach (['notify_deadlines', 'notify_plagiarism', 'notify_contribution', 'notify_academic_risk', 'notify_email'] as $key) {
+        foreach (['notify_deadlines', 'notify_plagiarism', 'notify_contribution', 'notify_academic_risk', 'notify_email', 'email_alerts'] as $key) {
             if (array_key_exists($key, $attributes) && $attributes[$key] !== null) {
                 $attributes[$key] = (bool) $attributes[$key];
             }

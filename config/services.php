@@ -39,4 +39,9 @@ return [
         'seed_password' => env('FIRESTORE_SEED_PASSWORD'),
     ],
 
+    // Secret key in the daily alerts address opened by cron-job.org (at least 32 characters).
+    'cron' => [
+        'token' => env('CRON_TOKEN'),
+    ],
+
 ];

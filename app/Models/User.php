@@ -35,6 +35,7 @@ class User extends Document implements AuthenticatableContract, AuthorizableCont
         'notify_contribution' => 'bool',
         'notify_academic_risk' => 'bool',
         'notify_email' => 'bool',
+        'email_alerts' => 'bool',
     ];
 
     protected array $relationMethods = ['ledWorkgroups', 'lecturedWorkgroups', 'workgroups', 'subjects', 'courseClasses', 'academicRecords', 'generatedReports', 'historyEvents', 'assignedTasks'];
@@ -54,6 +55,9 @@ class User extends Document implements AuthenticatableContract, AuthorizableCont
             'notify_contribution' => true,
             'notify_academic_risk' => true,
             'notify_email' => true,
+            // Deadline alerts by email. Off until the user switches it on in Settings.
+            // (A new field: the old notify_email was saved as true for everyone and never chosen.)
+            'email_alerts' => false,
         ];
     }
 

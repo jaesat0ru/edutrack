@@ -137,6 +137,7 @@ class SettingsController extends Controller
             'notify_contribution' => ['boolean'],
             'notify_academic_risk' => ['boolean'],
             'notify_email' => ['boolean'],
+            'email_alerts' => ['boolean'],
         ]);
 
         $request->user()->update($validated);

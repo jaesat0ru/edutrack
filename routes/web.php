@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\CgpaController;
 use App\Http\Controllers\ContributionController;
+use App\Http\Controllers\DailyAlertsController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\Lecturer;
 use App\Http\Controllers\FinalSubmissionController;
@@ -26,6 +27,12 @@ Route::get('/', function () {
         default => 'login',
     });
 })->name('home');
+
+// The only route without login: opened daily by cron-job.org, guarded by the secret CRON_TOKEN.
+// See docs/authorization-matrix.md ("Daily alerts address").
+Route::get('/cron/daily-alerts/{token}', DailyAlertsController::class)
+    ->middleware('throttle:10,1')
+    ->name('cron.daily-alerts');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
