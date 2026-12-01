@@ -1,0 +1,8 @@
+/* The "Choose a group" popup lives inside the fixed sidebar, so its own z-index only counts inside the sidebar.
+   Without this, page content painted later (text with opacity, cards while they animate) shows on top of it.
+   Lift the sidebar only while the popup is open, so other pop-ups on the page are not affected. */
+@media (min-width: 821px) {
+    .sidebar:has(.nav-groups[open]) {
+        z-index: 50;
+    }
+}

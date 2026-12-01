@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-motion="hover">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,6 +10,14 @@
     <link rel="stylesheet" href="{{ asset('css/admin-ui.css') }}">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/mobile.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/edutrack-motion.css') }}">
+    <script>
+        // Page motion is on unless the system asks for reduced motion; always show the page after 2.5s.
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            document.documentElement.classList.add('et-motion');
+            setTimeout(function () { document.documentElement.classList.add('et-motion-ready'); }, 2500);
+        }
+    </script>
 </head>
 <body @if (old('_modal')) data-open-modal="{{ old('_modal') }}" @endif>
     @include('partials.mobile-nav')
@@ -66,5 +74,6 @@
     </div>
 
     <script src="{{ asset('js/admin-ui.js') }}" defer></script>
+    <script src="{{ asset('js/edutrack-motion.js') }}" defer></script>
 </body>
 </html>

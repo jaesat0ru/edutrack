@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-motion="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,6 +15,14 @@
     <script src="{{ asset('js/plagiarism-checker.js') }}" defer></script>
     <script src="{{ asset('js/plagiarism-compare.js') }}" defer></script>
     <link rel="stylesheet" href="{{ asset('css/mobile.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/edutrack-motion.css') }}">
+    <script>
+        // Page motion is on unless the system asks for reduced motion; always show the page after 2.5s.
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            document.documentElement.classList.add('et-motion');
+            setTimeout(function () { document.documentElement.classList.add('et-motion-ready'); }, 2500);
+        }
+    </script>
 </head>
 <body>
     @include('partials.mobile-nav')
@@ -351,5 +359,8 @@
             <footer class="page-footer">PDFs are stored privately. Other groups can never open them.</footer>
         </main>
     </div>
+    <script src="{{ asset('js/vendor/gsap.min.js') }}" defer></script>
+    <script src="{{ asset('js/vendor/ScrollTrigger.min.js') }}" defer></script>
+    <script src="{{ asset('js/edutrack-motion.js') }}" defer></script>
 </body>
 </html>
