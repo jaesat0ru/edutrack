@@ -29,14 +29,15 @@
         <div class="admin-panel__header"><div><h2>Subject directory</h2><p class="admin-panel__hint">{{ $subjects->count() }} subjects</p></div></div>
         <div class="admin-table-wrap">
             <table class="admin-table admin-table--grid">
-                <thead><tr><th>Subject</th><th>Lecturer</th><th>Credits</th><th>Semester</th><th>Workgroups</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Subject</th><th class="admin-cell--left">Lecturer</th><th>Credits</th><th>Semester</th><th>Workgroups</th><th>Actions</th></tr></thead>
                 <tbody id="subjects-table">
                     @forelse ($subjects as $subject)
                         <tr data-filter-row
                             data-search="{{ mb_strtolower($subject->code.' '.$subject->name) }}"
                             data-semester="{{ mb_strtolower((string) $subject->semester) }}">
                             <td><strong>{{ $subject->code }}</strong><small class="admin-cell-subtitle">{{ $subject->name }}</small></td>
-                            <td>
+                            {{-- Left-aligned so the avatars line up whatever the length of the name. --}}
+                            <td class="admin-cell--left">
                                 @if ($subject->lecturer)
                                     <span class="admin-person">@include('admin.partials.avatar', ['user' => $subject->lecturer, 'size' => 'sm']){{ $subject->lecturer->name }}</span>
                                 @else
